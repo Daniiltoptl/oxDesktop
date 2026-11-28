@@ -274,6 +274,64 @@ if [ "$IS_LINUX" = 1 ]; then
 	rm -rf "$PREFIX"
 	mkdir -p "$(dirname "$PREFIX")"
 	mv "$APP_SRC" "$PREFIX"
+
+	# --- OpenSSL 1.1 compatibility for bundled Python 3.11 ---
+	# Older builds of oxDesktop link bundled Python against libcrypto.so.1.1,
+	# which is absent on modern distros (Linux Mint 22, Ubuntu 24.04, Fedora 40+, etc.).
+	if [ -f "$PREFIX/lib/libpython3.11.so.1.0" ]; then
+		# Is libcrypto.so.1.1 already available on the system or inside app/lib?
+		OSSL_PRESENT=0
+		if [ -f "$PREFIX/lib/libcrypto.so.1.1" ]; then
+			OSSL_PRESENT=1
+		elif command -v ldconfig >/dev/null 2>&1 && ldconfig -p 2>/dev/null | grep -q 'libcrypto\.so\.1\.1'; then
+			OSSL_PRESENT=1
+		elif find /usr/lib /lib /usr/lib64 -maxdepth 3 -name 'libcrypto.so.1.1' 2>/dev/null | grep -q .; then
+			OSSL_PRESENT=1
+		fi
+
+		if [ "$OSSL_PRESENT" = 0 ]; then
+			log_step "Bundling OpenSSL 1.1 compatibility libs..." "Установка библиотек совместимости OpenSSL 1.1..."
+
+			OSSL_TMP="$TMP/openssl"
+			mkdir -p "$OSSL_TMP/extract"
+			OSSL_DEB="$OSSL_TMP/libssl1.1.deb"
+
+			# Try primary archive first, then the NZ mirror
+			if ! fetch "http://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2_amd64.deb" "$OSSL_DEB" 2>/dev/null; then
+				fetch "http://nz2.archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2_amd64.deb" "$OSSL_DEB" \
+					|| log_fail "Failed to download OpenSSL 1.1 compatibility libs" "Не удалось скачать библиотеки совместимости OpenSSL 1.1"
+			fi
+
+			# Extract without installing the package system-wide
+			if command -v dpkg-deb >/dev/null 2>&1; then
+				dpkg-deb -x "$OSSL_DEB" "$OSSL_TMP/extract"
+			elif command -v ar >/dev/null 2>&1 && command -v tar >/dev/null 2>&1; then
+				(cd "$OSSL_TMP/extract" && ar x "$OSSL_DEB" && tar -xf data.tar.* 2>/dev/null) \
+					|| log_fail "Failed to extract libssl1.1 package" "Не удалось распаковать пакет libssl1.1"
+			else
+				log_fail "Neither dpkg-deb nor ar is installed" "Не найдены ни dpkg-deb, ни ar"
+			fi
+
+			for _lib in libcrypto.so.1.1 libssl.so.1.1; do
+				for _path in \
+					"$OSSL_TMP/extract/usr/lib/x86_64-linux-gnu/$_lib" \
+					"$OSSL_TMP/extract/usr/lib/$_lib" \
+					"$OSSL_TMP/extract/lib/x86_64-linux-gnu/$_lib"; do
+					if [ -f "$_path" ]; then
+						cp -f "$_path" "$PREFIX/lib/"
+						break
+					fi
+				done
+			done
+
+			if [ -f "$PREFIX/lib/libcrypto.so.1.1" ] && [ -f "$PREFIX/lib/libssl.so.1.1" ]; then
+				log_step "OpenSSL 1.1 libs installed into app/lib" "Библиотеки OpenSSL 1.1 установлены в app/lib"
+			else
+				log_fail "OpenSSL 1.1 libs not found after extraction" "После распаковки библиотеки OpenSSL 1.1 не найдены"
+			fi
+		fi
+	fi
+	# --- end OpenSSL 1.1 compatibility ---
 	
 	# Determine the real executable (packaged wrapper or raw binary)
 	APP_BIN="$PREFIX/oxDesktop-bin"
