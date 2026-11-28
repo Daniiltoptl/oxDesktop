@@ -274,12 +274,27 @@ if [ "$IS_LINUX" = 1 ]; then
 	rm -rf "$PREFIX"
 	mkdir -p "$(dirname "$PREFIX")"
 	mv "$APP_SRC" "$PREFIX"
+	
+	# Determine the real executable (packaged wrapper or raw binary)
+	APP_BIN="$PREFIX/oxDesktop-bin"
+	[ -x "$APP_BIN" ] || APP_BIN="$PREFIX/oxDesktop"
+	[ -x "$APP_BIN" ] || APP_BIN="$PREFIX/exDesktop"
+	[ -x "$APP_BIN" ] || log_fail "Executable not found in $PREFIX" "Исполняемый файл не найден в $PREFIX"
 
-	# Binary symlink in ~/.local/bin
+	# Generate a self-contained launcher in ~/.local/bin
 	mkdir -p "$HOME/.local/bin"
-	BIN_PATH="$PREFIX/oxDesktop"
-	[ -x "$BIN_PATH" ] || BIN_PATH="$PREFIX/exDesktop"
-	ln -sf "$BIN_PATH" "$HOME/.local/bin/oxdesktop"
+	LAUNCHER="$HOME/.local/bin/oxdesktop"
+	cat > "$LAUNCHER" <<EOF
+#!/bin/sh
+APP="$PREFIX"
+export LD_LIBRARY_PATH="\$APP/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
+if [ -d "\$APP/python311" ]; then
+	export PYTHONHOME="\$APP/python311"
+fi
+exec "$APP_BIN" "\$@"
+EOF
+	chmod +x "$LAUNCHER"
+	BIN_PATH="$LAUNCHER"
 
 	# Desktop entry and MIME integration
 	APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
