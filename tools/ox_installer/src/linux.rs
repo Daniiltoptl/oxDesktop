@@ -88,18 +88,6 @@ fn detect_installed_version(target_dir: &Path) -> Option<String> {
             return Some(trimmed.to_string());
         }
     }
-    if let Ok(output) = std::process::Command::new("oxdesktop").arg("--version").output() {
-        if output.status.success() {
-            let s = String::from_utf8_lossy(&output.stdout);
-            if let Some(line) = s.lines().next() {
-                let trimmed = line.trim();
-                if !trimmed.is_empty() {
-                    return Some(trimmed.to_string());
-                }
-            }
-        }
-    }
-
     let changelog = target_dir.join("changelog.txt");
     if let Ok(content) = fs::read_to_string(&changelog) {
         if let Some(line) = content.lines().next() {
