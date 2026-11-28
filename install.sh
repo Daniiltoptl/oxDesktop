@@ -132,12 +132,17 @@ log_step "Detected: $OS ($ARCH)" "Определено: $OS ($ARCH)"
 # Detect currently installed version
 INSTALLED_VER=""
 if [ "$IS_LINUX" = 1 ]; then
-	if command -v oxdesktop >/dev/null 2>&1; then
-		INSTALLED_VER="$(oxdesktop --version 2>/dev/null | head -n 1 || true)"
-	fi
-	if [ -z "$INSTALLED_VER" ] && [ -f "$PREFIX/changelog.txt" ]; then
-		INSTALLED_VER="$(head -n 1 "$PREFIX/changelog.txt" 2>/dev/null || true)"
-	fi
+	# Never launch the GUI just to read its version.
+	# Read it from files that the installer maintains, in order of preference.
+	for _vf in \
+		"$PREFIX/version.txt" \
+		"$DATA_DIR/version.txt" \
+		"$PREFIX/changelog.txt"; do
+		if [ -f "$_vf" ]; then
+			INSTALLED_VER="$(head -n 1 "$_vf" 2>/dev/null | tr -d '[:space:]' || true)"
+			[ -n "$INSTALLED_VER" ] && break
+		fi
+	done
 elif [ "$IS_WIN" = 1 ]; then
 	if [ -f "$PREFIX/changelog.txt" ]; then
 		INSTALLED_VER="$(head -n 1 "$PREFIX/changelog.txt" 2>/dev/null || true)"
@@ -274,7 +279,11 @@ if [ "$IS_LINUX" = 1 ]; then
 	rm -rf "$PREFIX"
 	mkdir -p "$(dirname "$PREFIX")"
 	mv "$APP_SRC" "$PREFIX"
-
+	# Persist version for future upgrade checks (no GUI invocation needed)
+	NEW_VER="$(printf '%s\n' "$FILENAME" | grep -oE '[0-9]+(\.[0-9]+)+' | head -n 1 || true)"
+	[ -n "$NEW_VER" ] || NEW_VER="unknown"
+	printf '%s\n' "$NEW_VER" > "$PREFIX/version.txt"
+	
 	# --- OpenSSL 1.1 compatibility for bundled Python 3.11 ---
 	# Older builds of oxDesktop link bundled Python against libcrypto.so.1.1,
 	# which is absent on modern distros (Linux Mint 22, Ubuntu 24.04, Fedora 40+, etc.).
