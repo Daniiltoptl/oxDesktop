@@ -275,10 +275,29 @@ if [ "$IS_LINUX" = 1 ]; then
 	fi
 
 	[ -n "$APP_SRC" ] || log_fail "Package archive is damaged or missing binary" "Архив повреждён или не содержит исполняемого файла"
-
+	
 	rm -rf "$PREFIX"
 	mkdir -p "$(dirname "$PREFIX")"
 	mv "$APP_SRC" "$PREFIX"
+
+	# Move any siblings of the app directory that came in the archive
+	# (e.g. ocr/). Otherwise they stay in $TMP and are wiped by the EXIT trap.
+	if [ -d "$TMP/unpack" ]; then
+		for _sib in "$TMP/unpack"/* "$TMP/unpack"/.[!.]*; do
+			[ -e "$_sib" ] || continue
+			_name="$(basename "$_sib")"
+			if [ -e "$PREFIX/$_name" ]; then
+				# Collision: merge directories, otherwise skip
+				if [ -d "$_sib" ] && [ -d "$PREFIX/$_name" ]; then
+					cp -a "$_sib/." "$PREFIX/$_name/"
+					rm -rf "$_sib"
+				fi
+			else
+				mv "$_sib" "$PREFIX/"
+			fi
+		done
+	fi
+	
 	# Persist version for future upgrade checks (no GUI invocation needed)
 	NEW_VER="$(printf '%s\n' "$FILENAME" | grep -oE '[0-9]+(\.[0-9]+)+' | head -n 1 || true)"
 	[ -n "$NEW_VER" ] || NEW_VER="unknown"
