@@ -47,7 +47,7 @@ curl -fsSL https://raw.githubusercontent.com/nanodevmc/oxDesktop/main/install.sh
 irm https://raw.githubusercontent.com/nanodevmc/oxDesktop/main/install.ps1 | iex
 ```
 
-The shell script also accepts `--prefix=DIR`, `--portable`, and `--quiet` when run from a downloaded file. The PowerShell script supports `-Portable` and `-Prefix`.
+Run a downloaded `install.sh` with `--prefix=DIR` or `--quiet` to customize Linux installation. Its `--portable` option applies to Windows environments such as Git Bash. The PowerShell script supports `-Portable` and `-Prefix`.
 
 ### Choose a release file
 

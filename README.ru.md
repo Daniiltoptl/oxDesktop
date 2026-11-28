@@ -47,7 +47,7 @@ curl -fsSL https://raw.githubusercontent.com/nanodevmc/oxDesktop/main/install.sh
 irm https://raw.githubusercontent.com/nanodevmc/oxDesktop/main/install.ps1 | iex
 ```
 
-Если скачать shell-скрипт в файл, ему можно передать `--prefix=DIR`, `--portable` и `--quiet`. PowerShell-скрипт поддерживает `-Portable` и `-Prefix`.
+Если скачать `install.sh` в файл, в Linux ему можно передать `--prefix=DIR` или `--quiet`. Параметр `--portable` действует в Windows-окружениях вроде Git Bash. PowerShell-скрипт поддерживает `-Portable` и `-Prefix`.
 
 ### Вручную из релиза
 
