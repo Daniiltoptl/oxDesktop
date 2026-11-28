@@ -137,14 +137,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          $archive = "oxDesktop-ThirdParty-win64-v2.7z"
-          $null = & gh release download ci-cache -R $env:GH_REPO --pattern $archive --dir . 2>&1
+          $archive = "oxDesktop-ThirdParty-win64-v3.7z"
+          $null = & gh release download ci-cache -R $env:GH_REPO --pattern "$archive.*" --dir . 2>&1
           $global:LASTEXITCODE = 0
-          if (Test-Path $archive) {
+          if ((Test-Path "$archive.001") -and (Test-Path "$archive.complete")) {
+            $expectedVolumes = [int](Get-Content "$archive.complete" -Raw).Trim()
+            $volumes = @(Get-ChildItem -Filter "$archive.*" -File | Where-Object { $_.Extension -match '^\.\d{3}$' })
+            if ($volumes.Count -ne $expectedVolumes) { throw "ThirdParty cache is missing volumes" }
             Write-Host "Found prebuilt libraries in release! Extracting..."
-            7z x $archive -y | Out-Null
+            7z x "$archive.001" -y | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "Failed to extract ThirdParty cache" }
-            Remove-Item $archive -Force
+            Get-ChildItem -Filter "$archive.*" -File | Remove-Item -Force
             $qtDir = Join-Path $env:GITHUB_WORKSPACE 'Libraries\win64\Qt-6.11.2'
             if (Test-Path $qtDir) {
               Get-ChildItem -Path "$qtDir\lib\cmake" -Filter "*Targets*.cmake" -Recurse | ForEach-Object {
@@ -167,6 +170,7 @@ jobs:
             "LIBS_SOURCE=release" >> $env:GITHUB_ENV
           } else {
             Write-Host "Prebuilt libraries not found in release, will use Actions Cache fallback."
+            Get-ChildItem -Filter "$archive.*" -File | Remove-Item -Force
             "LIBS_CACHE_HIT=false" >> $env:GITHUB_ENV
             "LIBS_SOURCE=none" >> $env:GITHUB_ENV
           }
@@ -251,30 +255,37 @@ jobs:
 
       - name: Publish ThirdParty libraries to Release (one-time)
         if: steps.diff_check.outputs.skip_cpp_build != 'true' && success() && env.LIBS_SOURCE != 'release'
+        continue-on-error: true
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          $archive = "oxDesktop-ThirdParty-win64-v2.7z"
+          $archive = "oxDesktop-ThirdParty-win64-v3.7z"
           Write-Host "Packaging prebuilt libraries to $archive with solid LZMA2 (non-destructive file exclusion list)..."
           $excludes = @('.git', '*.pdb', '*.zip', '*.tar.gz', '*.tgz', '*.7z', '*.crate')
           $excludes | Set-Content -Path 'exclude_libs.txt' -Encoding utf8
-          7z a -mx=5 -ms=on '-xr@exclude_libs.txt' $archive Libraries ThirdParty | Out-Null
-          if (Test-Path $archive) {
-            $item = Get-Item $archive
-            $mb = [math]::Round($item.Length / 1MB, 2)
-            Write-Host "Archive created successfully: $mb MB ($($item.Length) bytes)"
+          7z a -v1900m -mx=5 -ms=on '-xr@exclude_libs.txt' $archive Libraries ThirdParty | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "Failed to create ThirdParty cache archive" }
+          $volumes = @(Get-ChildItem -Filter "$archive.*" -File | Sort-Object Name)
+          if ($volumes.Count -gt 0) {
+            Write-Host "Archive created in $($volumes.Count) volumes"
             $view = & gh release view ci-cache -R $env:GH_REPO 2>&1
-            if ($LASTEXITCODE -eq 0) {
-              & gh release upload ci-cache $archive -R $env:GH_REPO --clobber
-            } else {
-              & gh release create ci-cache $archive -R $env:GH_REPO --title "CI Cache (Automated Prebuilt Assets)" --notes "Automated permanent prebuilt libraries and docker cache" --prerelease
-            }
             if ($LASTEXITCODE -ne 0) {
-              Write-Warning "Failed to upload $archive to ci-cache release."
+              & gh release create ci-cache -R $env:GH_REPO --title "CI Cache (Automated Prebuilt Assets)" --notes "Automated permanent prebuilt libraries and docker cache" --prerelease
+              if ($LASTEXITCODE -ne 0) { throw "Failed to create ci-cache release" }
             }
-            Remove-Item $archive -Force -ErrorAction SilentlyContinue
+            foreach ($volume in $volumes) {
+              & gh release upload ci-cache $volume.FullName -R $env:GH_REPO --clobber
+              if ($LASTEXITCODE -ne 0) { throw "Failed to upload $($volume.Name)" }
+            }
+            Set-Content -Path "$archive.complete" -Value $volumes.Count
+            & gh release upload ci-cache "$archive.complete" -R $env:GH_REPO --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Failed to publish ThirdParty cache marker" }
+            $volumes | Remove-Item -Force
+            Remove-Item "$archive.complete" -Force
+          } else {
+            throw "ThirdParty cache archive is empty"
           }
           Remove-Item 'exclude_libs.txt' -Force -ErrorAction SilentlyContinue
 
