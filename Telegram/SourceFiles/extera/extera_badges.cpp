@@ -249,6 +249,16 @@ void SaveToCache() {
 	}
 }
 
+void ScheduleSaveToCache() {
+	static const auto timer = [] {
+		const auto result = new QTimer(qApp);
+		result->setSingleShot(true);
+		QObject::connect(result, &QTimer::timeout, [] { SaveToCache(); });
+		return result;
+	}();
+	timer->start(2000);
+}
+
 void ApplyTrustedHashes(const QByteArray &bytes) {
 	const auto doc = QJsonDocument::fromJson(bytes);
 	if (!doc.isObject()) {
@@ -302,7 +312,7 @@ void RefreshProfiles(QNetworkAccessManager *manager) {
 		&State().badgesEtag,
 		[](const QByteArray &bytes) {
 			if (ApplyProfiles(bytes, false)) {
-				SaveToCache();
+				ScheduleSaveToCache();
 			}
 		});
 	FetchJsonWithEtag(
@@ -318,7 +328,7 @@ void RefreshProfiles(QNetworkAccessManager *manager) {
 		nullptr,
 		[](const QByteArray &bytes) {
 			if (ApplyProfiles(bytes, true)) {
-				SaveToCache();
+				ScheduleSaveToCache();
 			}
 		});
 }
@@ -356,8 +366,8 @@ void MaybeFetchProfile(not_null<PeerData*> peer) {
 	request.setTransferTimeout(8000);
 	Extera::WsProxy::PrepareFrontedRequest(request);
 	const auto reply = state.manager->get(request);
-	const auto session = &peer->session();
-	QObject::connect(reply, &QNetworkReply::finished, [reply, peer, session, bare] {
+	const auto weakSession = base::make_weak(&peer->session());
+	QObject::connect(reply, &QNetworkReply::finished, [reply, peer, weakSession, bare] {
 		reply->deleteLater();
 		auto &state = State();
 		state.requestedIds.erase(bare);
@@ -367,7 +377,7 @@ void MaybeFetchProfile(not_null<PeerData*> peer) {
 		if (reply->error() == QNetworkReply::NoError) {
 			const auto bytes = reply->readAll();
 			if (!bytes.isEmpty() && ApplyProfiles(bytes, true)) {
-				SaveToCache();
+				ScheduleSaveToCache();
 				applied = true;
 			}
 		} else if (httpCode == 404) {
@@ -390,11 +400,13 @@ void MaybeFetchProfile(not_null<PeerData*> peer) {
 				state.items[bare] = std::move(profile);
 			}
 		}
-		crl::on_main(session, [peer, session] {
-			session->changes().peerUpdated(
-				peer,
-				Data::PeerUpdate::Flag::EmojiStatus);
-		});
+		if (const auto session = weakSession.get()) {
+			crl::on_main(session, [peer, session] {
+				session->changes().peerUpdated(
+					peer,
+					Data::PeerUpdate::Flag::EmojiStatus);
+			});
+		}
 	});
 }
 
