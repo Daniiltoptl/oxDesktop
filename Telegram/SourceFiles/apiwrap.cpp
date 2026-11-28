@@ -4769,7 +4769,7 @@ void ApiWrap::sendMessage(
 		const auto hook = Extera::Plugins::OnSendMessage(
 			message.action.history,
 			message.textWithTags.text,
-			message.action.replyTo.messageId.msg);
+			message.action.replyTo.messageId.msg.bare);
 		if (hook.strategy == Extera::Plugins::SendStrategy::Cancel) {
 			return;
 		} else if (hook.strategy == Extera::Plugins::SendStrategy::Modify) {
