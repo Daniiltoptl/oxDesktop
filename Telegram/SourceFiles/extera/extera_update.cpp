@@ -119,6 +119,7 @@ State &Instance() {
 void RunInstaller(const QString &path) {
 	const auto started = QProcess::startDetached(path, {
 		u"/SILENT"_q,
+		u"/DIR="_q + QCoreApplication::applicationDirPath(),
 		u"/SUPPRESSMSGBOXES"_q,
 		u"/NORESTART"_q,
 		u"/CLOSEAPPLICATIONS"_q,

@@ -265,8 +265,17 @@ fn main() {
     if is_silent {
         let app_data = std::env::var("APPDATA").unwrap_or_else(|_| "C:\\".to_string());
         let default_target = std::path::PathBuf::from(app_data).join("oxDesktop");
+        let target_dir = args
+            .iter()
+            .find_map(|arg| {
+                arg.strip_prefix("/DIR=")
+                    .or_else(|| arg.strip_prefix("--prefix="))
+            })
+            .filter(|path| !path.is_empty())
+            .map(std::path::PathBuf::from)
+            .unwrap_or(default_target);
         let options = unpacker::InstallOptions {
-            target_dir: default_target,
+            target_dir,
             create_desktop_shortcut: true,
             create_start_menu_shortcut: true,
             hwnd: unpacker::SendHwnd(std::ptr::null_mut()),

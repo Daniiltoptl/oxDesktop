@@ -5,8 +5,6 @@
 
 <p align="center"><img src="docs/assets/readme-expressive.svg" width="100%" alt="Выразительный чат с полупрозрачной панелью ввода"></p>
 
-<p align="center"><em>Так выглядит настоящий клиент</em><br><img src="docs/screenshots/oxdesktop.png" width="100%" alt="oxDesktop на рабочем столе"></p>
-
 ## Чат, который хочется настроить под себя
 
 Интерфейс сочетает элементы Material Design 3 с собственными настройками oxDesktop: округлая полупрозрачная панель ввода, формы аватаров и размер стикеров, иконка приложения, системные шрифты и эмодзи. Можно скрыть вкладку «Все чаты». Фон переписки виден вокруг панели ввода.
@@ -26,6 +24,8 @@
 Часть функций включается отдельно в настройках или требует подключения соответствующего сервиса.
 
 <details><summary><strong>Ещё скриншоты: оформление, чаты, плагины, настройки</strong></summary>
+
+![Превью интерфейса oxDesktop](docs/screenshots/oxdesktop.png)
 
 <table><tr><td><img src="docs/screenshots/appearance.png" alt="Оформление"></td><td><img src="docs/screenshots/chats.png" alt="Чаты"></td></tr><tr><td><img src="docs/screenshots/plugins.png" alt="Плагины"></td><td><img src="docs/screenshots/settings.png" alt="Настройки"></td></tr></table>
 

@@ -5,8 +5,6 @@
 
 <p align="center"><img src="docs/assets/readme-expressive.svg" width="100%" alt="Expressive chat and translucent message composer"></p>
 
-<p align="center"><em>A closer look at the real client</em><br><img src="docs/screenshots/oxdesktop.png" width="100%" alt="oxDesktop running on the desktop"></p>
-
 ## Make every chat yours
 
 The interface combines Material Design 3 elements with controls made for oxDesktop: a rounded, translucent composer, adjustable avatars and sticker sizes, custom application icons, system fonts and emoji, and the option to hide the All Chats tab. Customize the client without losing the chat wallpaper behind the input bar.
@@ -26,6 +24,8 @@ The interface combines Material Design 3 elements with controls made for oxDeskt
 These options are available in the client settings; some require enabling their corresponding switches or configuring a service.
 
 <details><summary><strong>More screenshots: appearance, chats, plugins, settings</strong></summary>
+
+![oxDesktop interface preview](docs/screenshots/oxdesktop.png)
 
 <table><tr><td><img src="docs/screenshots/appearance.png" alt="Appearance"></td><td><img src="docs/screenshots/chats.png" alt="Chats"></td></tr><tr><td><img src="docs/screenshots/plugins.png" alt="Plugins"></td><td><img src="docs/screenshots/settings.png" alt="Settings"></td></tr></table>
 
