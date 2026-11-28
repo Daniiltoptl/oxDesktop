@@ -142,7 +142,9 @@ irm https://raw.githubusercontent.com/nanodevmc/oxDesktop/main/install.ps1 | iex
 | Platform | File |
 |:--|:--|
 | Windows | `oxDesktop-setup-x64.*.exe` installer or `oxDesktop-portable-x64.*.zip` portable version |
-| Linux | `oxDesktop-linux-x64.*.tar.gz`, run `oxDesktop` from the archive |
+| Linux | `oxDesktop-linux-x64.*.AppImage` (portable), `oxDesktop-setup-linux-x64.*` (installer), or `oxDesktop-linux-x64.*.tar.gz` |
+
+On Linux, mark the downloaded AppImage or installer executable (`chmod +x <file>`), then run it. The installer adds oxDesktop to the applications menu; run the same installer with `--uninstall` to remove it while keeping user data. AppImage execution requires FUSE 2 on distributions that do not provide it by default.
 
 All files are available on the [releases page](https://github.com/nanodevmc/oxDesktop/releases/latest). oxDesktop installs beside Telegram Desktop and keeps its data separate.
 

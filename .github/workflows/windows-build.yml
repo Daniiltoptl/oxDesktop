@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 360
     env:
       SCCACHE_DIR: "${{ github.workspace }}\\.sccache"
-      SCCACHE_CACHE_SIZE: "5G"
+      SCCACHE_CACHE_SIZE: "2G"
       SCCACHE_DIRECT: "true"
       SCCACHE_IDLE_TIMEOUT: "0"
       CLEAR_QT_BUILD_TREE: "1"
@@ -83,12 +83,13 @@ jobs:
           $needBuild = $true
           try {
             $lastRuns = gh run list --workflow="Windows build" --status=success --limit=1 -R "$env:GH_REPO" --json databaseId,headSha | ConvertFrom-Json
-            if ($lastRuns -and $lastRuns.Count -gt 0) {
+            if ($lastRuns -and $lastRuns.Count -gt 0 -and '${{ github.event_name }}' -ne 'release') {
               $lastSha = $lastRuns[0].headSha
               $lastRunId = $lastRuns[0].databaseId
               Write-Host "Last successful build: Run ID $lastRunId @ $lastSha"
               git fetch --depth=50 origin main 2>$null
-              $rawDiff = git diff --name-only "$lastSha" HEAD -- Telegram/SourceFiles/ cmake/ CMakeLists.txt Telegram/build/
+              $rawDiff = git diff --name-only "$lastSha" HEAD -- Telegram/SourceFiles/ Telegram/Resources/ Telegram/build/ cmake/ lib/ CMakeLists.txt version.txt .github/workflows/windows-build.yml
+              if ($LASTEXITCODE -ne 0) { throw "Could not compare against $lastSha" }
               $cppDiff = @($rawDiff | Where-Object {
                 $_ -notmatch '^Telegram/SourceFiles/extera/rust/' -and
                 $_ -notmatch '^Telegram/SourceFiles/extera/python/' -and
@@ -136,23 +137,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          $archive = "oxDesktop-ThirdParty-win64.7z"
+          $archive = "oxDesktop-ThirdParty-win64-v2.7z"
           $null = & gh release download ci-cache -R $env:GH_REPO --pattern $archive --dir . 2>&1
           $global:LASTEXITCODE = 0
           if (Test-Path $archive) {
             Write-Host "Found prebuilt libraries in release! Extracting..."
             7z x $archive -y | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Failed to extract ThirdParty cache" }
             Remove-Item $archive -Force
             $qtDir = Join-Path $env:GITHUB_WORKSPACE 'Libraries\win64\Qt-6.11.2'
             if (Test-Path $qtDir) {
-              $vsPath = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
-              $cl = Get-ChildItem "$vsPath\VC\Tools\MSVC" -Filter "cl.exe" -Recurse | Where-Object { $_.FullName -like "*HostX64\x64\cl.exe" } | Select-Object -First 1
-              $dummyC = Join-Path $env:TEMP "dummy_qt_stub.c"
-              Set-Content -Path $dummyC -Value "static int __dummy_qt_obj_stub = 0;"
-              $dummyObj = Join-Path $env:TEMP "dummy_qt_stub.obj"
-              if ($cl) {
-                & $cl.FullName /c /nologo /Fo$dummyObj $dummyC | Out-Null
-              }
               Get-ChildItem -Path "$qtDir\lib\cmake" -Filter "*Targets*.cmake" -Recurse | ForEach-Object {
                 $content = Get-Content $_.FullName -Raw
                 $patterns = @('\$\{_IMPORT_PREFIX\}\/([^"]+\.obj)', '((?:lib|plugins)[^"]*?objects-[^"]+\.obj)')
@@ -163,36 +157,7 @@ jobs:
                     $relPath = $rel.Replace('/', '\').TrimStart('\')
                     $fullPath = Join-Path $qtDir $relPath
                     if (-not (Test-Path $fullPath)) {
-                      $dir = Split-Path $fullPath
-                      if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-                      $compiledPlugin = $false
-                      if ($cl -and ($relPath -match '([A-Za-z0-9_]+Plugin)_init')) {
-                        $pluginName = $Matches[1]
-                        $tempCpp = Join-Path $env:TEMP "$pluginName`_init.cpp"
-                        Set-Content -Path $tempCpp -Value "#include <QtCore/qplugin.h>`r`nQ_IMPORT_PLUGIN($pluginName)`r`n"
-                        & $cl.FullName /c /nologo /O2 /MD /EHsc /std:c++17 /I"$qtDir\include" /I"$qtDir\include\QtCore" /Fo$fullPath $tempCpp | Out-Null
-                        if ($LASTEXITCODE -eq 0 -and (Test-Path $fullPath)) {
-                          Write-Host "Compiled genuine Qt plugin init for: $pluginName -> $relPath"
-                          $compiledPlugin = $true
-                        }
-                      } elseif ($cl -and ($relPath -match 'qrc_([A-Za-z0-9_]+)_init')) {
-                        $rscName = $Matches[1]
-                        $tempCpp = Join-Path $env:TEMP "qrc_$rscName`_init.cpp"
-                        Set-Content -Path $tempCpp -Value "extern int qInitResources_$rscName();`r`nnamespace { struct Init_$rscName { Init_$rscName() { qInitResources_$rscName(); } }; static const Init_$rscName init_$rscName; }`r`n"
-                        & $cl.FullName /c /nologo /O2 /MD /EHsc /std:c++17 /Fo$fullPath $tempCpp | Out-Null
-                        if ($LASTEXITCODE -eq 0 -and (Test-Path $fullPath)) {
-                          Write-Host "Compiled genuine Qt resource init for: $rscName -> $relPath"
-                          $compiledPlugin = $true
-                        }
-                      }
-                      if (-not $compiledPlugin) {
-                        if (Test-Path $dummyObj) {
-                          Copy-Item -Path $dummyObj -Destination $fullPath -Force | Out-Null
-                        } else {
-                          New-Item -ItemType File -Path $fullPath -Force | Out-Null
-                        }
-                        Write-Host "Created valid COFF stub for missing Qt object: $relPath"
-                      }
+                      throw "ThirdParty cache is incomplete: missing $relPath"
                     }
                   }
                 }
@@ -215,9 +180,7 @@ jobs:
           path: |
             Libraries
             ThirdParty
-          key: win-libs-v3-${{ hashFiles('tdesktop/Telegram/build/prepare/prepare.py', 'tdesktop/Telegram/build/prepare/win.bat') }}
-          restore-keys: |
-            win-libs-v3-
+          key: win-libs-v4-${{ hashFiles('tdesktop/Telegram/build/prepare/prepare.py', 'tdesktop/Telegram/build/prepare/win.bat') }}
 
       - name: Update LIBS_CACHE_HIT from fallback
         if: steps.diff_check.outputs.skip_cpp_build != 'true' && env.LIBS_CACHE_HIT != 'true' && steps.libs.outputs.cache-hit == 'true'
@@ -286,18 +249,6 @@ jobs:
           :skipAtlValidation
           tdesktop\Telegram\build\prepare\win.bat silent
 
-      - name: Remove temporary Qt build tree
-        if: steps.diff_check.outputs.skip_cpp_build != 'true'
-        shell: pwsh
-        run: |
-          $libraryRoot = Join-Path $env:GITHUB_WORKSPACE 'Libraries\win64'
-          $installedQt = Get-ChildItem -LiteralPath $libraryRoot -Directory -Filter 'Qt-*' | Select-Object -First 1
-          if (-not $installedQt) { throw "Installed Qt prefix not found under $libraryRoot." }
-
-          Get-ChildItem -LiteralPath $libraryRoot -Directory -Filter 'qt_*' | ForEach-Object {
-            Get-ChildItem -LiteralPath $_.FullName -Force | Remove-Item -Recurse -Force
-          }
-
       - name: Publish ThirdParty libraries to Release (one-time)
         if: steps.diff_check.outputs.skip_cpp_build != 'true' && success() && env.LIBS_SOURCE != 'release'
         shell: pwsh
@@ -305,7 +256,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          $archive = "oxDesktop-ThirdParty-win64.7z"
+          $archive = "oxDesktop-ThirdParty-win64-v2.7z"
           Write-Host "Packaging prebuilt libraries to $archive with solid LZMA2 (non-destructive file exclusion list)..."
           $excludes = @('.git', '*.pdb', '*.zip', '*.tar.gz', '*.tgz', '*.7z', '*.crate')
           $excludes | Set-Content -Path 'exclude_libs.txt' -Encoding utf8
@@ -360,8 +311,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .sccache
-          key: windows-sccache-${{ runner.os }}-${{ hashFiles('tdesktop/Telegram/**/*.cpp', 'tdesktop/Telegram/**/*.h', 'Telegram/**/*.cpp', 'Telegram/**/*.h') }}
+          key: windows-sccache-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
+            windows-sccache-v2-${{ runner.os }}-
             windows-sccache-${{ runner.os }}-
 
       - name: Check restored sccache size
@@ -397,42 +349,6 @@ jobs:
         shell: cmd
         run: cd /d %GITHUB_WORKSPACE%\tdesktop && python tools\sync_version.py
 
-      - name: Restore out build tree from Release (4 volumes)
-        if: steps.diff_check.outputs.skip_cpp_build != 'true'
-        id: restore_out_cache
-        continue-on-error: true
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          try {
-            $assets = & gh release view ci-cache -R $env:GH_REPO --json assets -q ".assets[].name" 2>$null
-            if ($assets -match "oxDesktop-out-win64\.7z\.") {
-              Write-Host "Found out cache volumes in ci-cache release! Downloading..."
-              & gh release download ci-cache -R $env:GH_REPO --pattern "oxDesktop-out-win64.7z.*" --dir .
-              $firstVol = "oxDesktop-out-win64.7z.001"
-              if (Test-Path $firstVol) {
-                Write-Host "Extracting out build tree..."
-                7z x $firstVol -y | Out-Null
-                Remove-Item "oxDesktop-out-win64.7z.*" -Force -ErrorAction SilentlyContinue
-                # Retain out build tree intact
-                [System.IO.File]::AppendAllText($env:GITHUB_ENV, "OUT_CACHE_HIT=true`n", [System.Text.Encoding]::ASCII)
-                Write-Host "Out build tree restored successfully."
-                exit 0
-              }
-            }
-          } catch {
-            Write-Host "Exception checking or restoring out cache: $_"
-          }
-          Write-Host "No out cache volumes found in ci-cache, starting fresh build."
-          [System.IO.File]::AppendAllText($env:GITHUB_ENV, "OUT_CACHE_HIT=false`n", [System.Text.Encoding]::ASCII)
-
-      - name: Restore Git modification times
-        if: steps.diff_check.outputs.skip_cpp_build != 'true'
-        shell: cmd
-        run: cd /d %GITHUB_WORKSPACE%\tdesktop && python tools\restore_mtime.py
-
       - name: Configure and build
         id: build
         if: steps.diff_check.outputs.skip_cpp_build != 'true'
@@ -442,7 +358,7 @@ jobs:
           API_HASH: ${{ secrets.TDESKTOP_API_HASH }}
         run: |
           call "%VCVARS64%" -vcvars_ver=14.44
-          set "SCCACHE_CACHE_SIZE=5G"
+          set "SCCACHE_CACHE_SIZE=2G"
           sccache --start-server
           sccache --show-stats
           set "CREDS=-DTDESKTOP_API_ID=%API_ID% -DTDESKTOP_API_HASH=%API_HASH%"
@@ -490,12 +406,8 @@ jobs:
             $restoredMb = [double]$env:RESTORED_SCCACHE_MB
           }
           Write-Host "Current sccache: $currentMb MB | Restored sccache: $restoredMb MB"
-          $minAllowed = $restoredMb - 100
           if ($currentMb -le 0) {
             Write-Host "Sccache directory is empty (0 MB). Skipping save."
-            "should_save=false" >> $env:GITHUB_OUTPUT
-          } elseif ($restoredMb -gt 100 -and $currentMb -lt $minAllowed) {
-            Write-Warning "Current sccache ($currentMb MB) is smaller than restored ($restoredMb MB) by more than 100 MB. Skipping save to preserve existing cache!"
             "should_save=false" >> $env:GITHUB_OUTPUT
           } else {
             Write-Host "Sccache size check passed. Saving cache."
@@ -503,11 +415,11 @@ jobs:
           }
 
       - name: Save Compiler cache (sccache)
-        if: always() && steps.diff_check.outputs.skip_cpp_build != 'true' && steps.check_sccache.outputs.should_save == 'true'
+        if: always() && steps.build.outcome == 'success' && steps.check_sccache.outputs.should_save == 'true'
         uses: actions/cache/save@v4
         with:
           path: .sccache
-          key: windows-sccache-${{ runner.os }}-${{ hashFiles('tdesktop/Telegram/**/*.cpp', 'tdesktop/Telegram/**/*.h', 'Telegram/**/*.cpp', 'Telegram/**/*.h') }}
+          key: windows-sccache-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Package
         shell: pwsh
@@ -587,26 +499,6 @@ jobs:
           Copy-Item $builtInstaller $finalInstaller -Force
           "BUILD_VERSION=$packageVersion" >> $env:GITHUB_ENV
 
-      - name: Prune older sccache entries
-        if: always() && steps.diff_check.outputs.skip_cpp_build != 'true'
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          try {
-            $cachesJson = gh api -H "Accept: application/vnd.github+json" "/repos/${{ github.repository }}/actions/caches?key=windows-sccache-${{ runner.os }}-"
-            $caches = ($cachesJson | ConvertFrom-Json).actions_caches | Sort-Object -Property last_accessed_at -Descending
-            if ($caches.Count -gt 1) {
-              $toDelete = $caches | Select-Object -Skip 1
-              foreach ($c in $toDelete) {
-                Write-Host "Pruning superseded sccache entry: $($c.key) (ID: $($c.id), Size: $([math]::Round($c.size_in_bytes / 1MB, 1)) MB)"
-                gh api -X DELETE "/repos/${{ github.repository }}/actions/caches/$($c.id)" | Out-Null
-              }
-            }
-          } catch {
-            Write-Host "Cache prune warning: $_"
-          }
-
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
@@ -627,35 +519,6 @@ jobs:
           name: oxWsProxy-windows-x64
           path: tdesktop/out/Release/oxWsProxy.exe
           compression-level: 9
-
-      - name: Publish out build tree to Release (4 volumes)
-        if: success() && steps.build.outcome == 'success'
-        continue-on-error: true
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          $outDir = 'tdesktop\out'
-          if (Test-Path $outDir) {
-            Write-Host "Packaging out build tree into 4 volumes (~1000M each)..."
-            $archiveBase = "oxDesktop-out-win64.7z"
-            $excludes = @('*.pdb', '*.tmp', '*.log', '*.pch', '*cmake_pch*.obj', 'Telegram.exe', 'oxDesktop.exe')
-            $excludes | Set-Content -Path 'exclude_out.txt' -Encoding utf8
-            7z a -v1000m -mx=3 '-xr@exclude_out.txt' $archiveBase $outDir | Out-Null
-            Remove-Item 'exclude_out.txt' -Force -ErrorAction SilentlyContinue
-
-            $volumes = Get-ChildItem -Filter "oxDesktop-out-win64.7z.*" | Sort-Object Name
-            if ($volumes.Count -gt 0) {
-              Write-Host "Uploading $($volumes.Count) volumes to ci-cache release..."
-              foreach ($vol in $volumes) {
-                Write-Host "Uploading $($vol.Name) ($([math]::Round($vol.Length / 1MB, 2)) MB)..."
-                & gh release upload ci-cache $vol.FullName -R $env:GH_REPO --clobber
-                Remove-Item $vol.FullName -Force
-              }
-              Write-Host "All out cache volumes uploaded to ci-cache successfully!"
-            }
-          }
 
       - name: Attach to release
         if: github.event_name == 'release' && !startsWith(github.event.release.tag_name, 'ci-cache') && !contains(github.event.release.tag_name, 'cache')

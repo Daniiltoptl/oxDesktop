@@ -72,25 +72,27 @@ jobs:
           mkdir -p release_assets/windows release_assets/linux release_assets/proxy
           
           echo "Fetching latest successful Windows build artifacts..."
-          WIN_RUN=$(gh run list --workflow="Windows build" --status=success --limit=1 --json databaseId -q '.[0].databaseId')
+          WIN_RUN=$(gh run list --workflow="Windows build" --status=success --commit "$GITHUB_SHA" --limit=1 --json databaseId -q '.[0].databaseId')
           if [ -n "$WIN_RUN" ]; then
             echo "Latest Windows run ID: $WIN_RUN"
-            gh run download "$WIN_RUN" -n oxDesktop-windows-installer --dir release_assets/windows || true
-            gh run download "$WIN_RUN" -n oxDesktop-windows-portable --dir release_assets/windows || true
+            gh run download "$WIN_RUN" -n oxDesktop-windows-installer --dir release_assets/windows
+            gh run download "$WIN_RUN" -n oxDesktop-windows-portable --dir release_assets/windows
             gh run download "$WIN_RUN" -n oxWsProxy-windows-x64 --dir release_assets/proxy || true
           else
-            echo "Warning: No successful Windows run found."
+            echo "No successful Windows build for $GITHUB_SHA; run the build workflow first."
+            exit 1
           fi
 
           echo "Fetching latest successful Linux build artifacts..."
-          LINUX_RUN=$(gh run list --workflow="Linux build" --status=success --limit=1 --json databaseId -q '.[0].databaseId')
+          LINUX_RUN=$(gh run list --workflow="Linux build" --status=success --commit "$GITHUB_SHA" --limit=1 --json databaseId -q '.[0].databaseId')
           if [ -n "$LINUX_RUN" ]; then
             echo "Latest Linux run ID: $LINUX_RUN"
-            gh run download "$LINUX_RUN" -n oxDesktop-linux-x64 --dir release_assets/linux || true
-            gh run download "$LINUX_RUN" -n oxDesktop-linux-portable --dir release_assets/linux || true
+            gh run download "$LINUX_RUN" -n oxDesktop-linux-x64 --dir release_assets/linux
+            gh run download "$LINUX_RUN" -n oxDesktop-linux-appimage --dir release_assets/linux
             gh run download "$LINUX_RUN" -n oxWsProxy-linux-x64 --dir release_assets/proxy || true
           else
-            echo "Warning: No successful Linux run found."
+            echo "No successful Linux build for $GITHUB_SHA; run the build workflow first."
+            exit 1
           fi
 
           VERSION="${{ steps.meta.outputs.VERSION }}"
