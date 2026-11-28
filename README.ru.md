@@ -56,7 +56,7 @@ irm https://raw.githubusercontent.com/nanodevmc/oxDesktop/main/install.ps1 | iex
 | Windows | `oxDesktop-setup-x64.*.exe` | Кастомный установщик. |
 | Windows | `oxDesktop-portable-x64.*.zip` | Портативная версия. |
 | Linux | `oxDesktop-linux-x64.*.AppImage` | Один файл: дать право на запуск и открыть. |
-| Linux | `oxDesktop-setup-linux-x64.*` | Кастомный установщик AppImage с ярлыком и `--uninstall`. |
+| Linux | `oxDesktop-setup-linux-x64.*` | Кастомный установщик AppImage с ярлыком, `--prefix=/абсолютный/путь` и `--uninstall`. |
 | Linux | `oxDesktop-linux-x64.*.tar.gz` | Архив для ручной установки или `install.sh`. |
 
 Файлы находятся на [странице релизов GitHub](https://github.com/nanodevmc/oxDesktop/releases). Их набор зависит от релиза. Пакетов macOS пока нет.

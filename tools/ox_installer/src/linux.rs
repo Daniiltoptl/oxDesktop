@@ -12,17 +12,33 @@ pub const INSTALLER_VERSION: &str = env!("OX_VERSION");
 
 pub fn run_linux_installer() {
     let args: Vec<String> = std::env::args().collect();
-    let silent = args.iter().any(|a| a == "-y" || a == "--silent" || a == "-s");
+    let silent = args
+        .iter()
+        .any(|a| a == "-y" || a == "--silent" || a == "-s");
 
     let home = std::env::var("HOME").unwrap_or_else(|_| ".".to_string());
     let default_dir = data_home(&home).join("oxDesktop");
+    let install_dir = match args.iter().find_map(|arg| arg.strip_prefix("--prefix=")) {
+        Some(prefix) => {
+            let path = PathBuf::from(prefix);
+            if !path.is_absolute() {
+                eprintln!("--prefix must be an absolute path");
+                std::process::exit(2);
+            }
+            path
+        }
+        None => default_dir,
+    };
 
     if args.iter().any(|arg| arg == "--uninstall") {
-        if let Err(error) = uninstall(&default_dir, &home) {
+        if let Err(error) = uninstall(&install_dir, &home) {
             eprintln!("Ошибка удаления: {}", error);
             std::process::exit(1);
         }
-        println!("oxDesktop удалён. Данные пользователя сохранены в {}", default_dir.display());
+        println!(
+            "oxDesktop удалён. Данные пользователя сохранены в {}",
+            install_dir.display()
+        );
         return;
     }
 
@@ -30,9 +46,9 @@ pub fn run_linux_installer() {
     let has_zenity = which("zenity");
 
     if is_gui && has_zenity && !silent {
-        run_zenity_flow(&default_dir, &home);
+        run_zenity_flow(&install_dir, &home);
     } else {
-        run_terminal_flow(&default_dir, &home, silent);
+        run_terminal_flow(&install_dir, &home, silent);
     }
 }
 
@@ -102,7 +118,12 @@ fn detect_installed_version(target_dir: &Path) -> Option<String> {
 }
 
 fn run_terminal_flow(target_dir: &Path, home: &str, silent: bool) {
-    let header = format!("oxDesktop v{}", INSTALLER_VERSION.strip_prefix('v').unwrap_or(INSTALLER_VERSION));
+    let header = format!(
+        "oxDesktop v{}",
+        INSTALLER_VERSION
+            .strip_prefix('v')
+            .unwrap_or(INSTALLER_VERSION)
+    );
     println!("\x1b[38;2;245;92;37m");
     println!("╭────────────────────────────────────────────────────────╮");
     println!("│{:^56}│", header);
@@ -117,9 +138,14 @@ fn run_terminal_flow(target_dir: &Path, home: &str, silent: bool) {
     if let Some(ref cur) = installed_ver {
         if is_downgrade_or_prerelease(cur, INSTALLER_VERSION) && !silent {
             let cur_clean = cur.strip_prefix('v').unwrap_or(cur);
-            let target_clean = INSTALLER_VERSION.strip_prefix('v').unwrap_or(INSTALLER_VERSION);
+            let target_clean = INSTALLER_VERSION
+                .strip_prefix('v')
+                .unwrap_or(INSTALLER_VERSION);
             println!("\x1b[33mВнимание:\x1b[0m Обнаружена более новая или предварительная (бета/dev) версия oxDesktop ({}).", cur_clean);
-            print!("Вы действительно хотите установить более раннюю версию ({})? [Y/N Д/Н]: ", target_clean);
+            print!(
+                "Вы действительно хотите установить более раннюю версию ({})? [Y/N Д/Н]: ",
+                target_clean
+            );
             let _ = std::io::stdout().flush();
             let mut input = String::new();
             let _ = std::io::stdin().read_line(&mut input);
@@ -153,7 +179,10 @@ fn run_terminal_flow(target_dir: &Path, home: &str, silent: bool) {
     install_desktop_integration(target_dir, home);
 
     println!("\x1b[38;2;245;92;37m[3/3]\x1b[0m Завершение...");
-    println!("\n\x1b[38;2;245;92;37m✔ oxDesktop успешно установлен в {}\x1b[0m", target_dir.display());
+    println!(
+        "\n\x1b[38;2;245;92;37m✔ oxDesktop успешно установлен в {}\x1b[0m",
+        target_dir.display()
+    );
     println!("Вы можете запустить клиент из меню приложений или командой:");
     println!("  {}\n", installed_binary(target_dir).display());
 }
@@ -188,7 +217,9 @@ fn run_zenity_flow(target_dir: &Path, home: &str) {
 
     let question = format!(
         "Установить oxDesktop v{} в:\n{}\n\nКанал: t.me/oxDesktop",
-        INSTALLER_VERSION.strip_prefix('v').unwrap_or(INSTALLER_VERSION),
+        INSTALLER_VERSION
+            .strip_prefix('v')
+            .unwrap_or(INSTALLER_VERSION),
         target_dir.display()
     );
 
@@ -249,8 +280,15 @@ fn extract_payload(dest_dir: &Path) -> Result<(), String> {
                 let _ = fs::create_dir_all(parent);
             }
             // Replace a running AppImage only after the complete new image is written.
-            let is_appimage = out_path.file_name().map(|n| n == "oxDesktop.AppImage").unwrap_or(false);
-            let write_path = if is_appimage { out_path.with_extension("AppImage.new") } else { out_path.clone() };
+            let is_appimage = out_path
+                .file_name()
+                .map(|n| n == "oxDesktop.AppImage")
+                .unwrap_or(false);
+            let write_path = if is_appimage {
+                out_path.with_extension("AppImage.new")
+            } else {
+                out_path.clone()
+            };
             let mut outfile = File::create(&write_path).map_err(|e| e.to_string())?;
             std::io::copy(&mut file, &mut outfile).map_err(|e| e.to_string())?;
             drop(outfile);
@@ -262,12 +300,16 @@ fn extract_payload(dest_dir: &Path) -> Result<(), String> {
                     .file_name()
                     .map(|n| {
                         let name = n.to_string_lossy().to_lowercase();
-                        name == "oxdesktop" || name == "oxdesktop-bin" || name.ends_with(".appimage") || name.ends_with(".sh")
+                        name == "oxdesktop"
+                            || name == "oxdesktop-bin"
+                            || name.ends_with(".appimage")
+                            || name.ends_with(".sh")
                     })
                     .unwrap_or(false);
 
                 if is_exec {
-                    fs::set_permissions(&write_path, fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
+                    fs::set_permissions(&write_path, fs::Permissions::from_mode(0o755))
+                        .map_err(|e| e.to_string())?;
                 }
             }
             if is_appimage {
@@ -318,7 +360,13 @@ fn install_desktop_integration(install_dir: &Path, home: &str) {
         Categories=Network;InstantMessaging;Chat;\n\
         MimeType=x-scheme-handler/tg;\n\
         Keywords=tg;telegram;chat;oxdesktop;\n",
-        binary_path.to_string_lossy().replace('\\', "\\\\").replace('"', "\\\"").replace('`', "\\`").replace('$', "\\$").replace('%', "%%")
+        binary_path
+            .to_string_lossy()
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"")
+            .replace('`', "\\`")
+            .replace('$', "\\$")
+            .replace('%', "%%")
     );
 
     let app_desktop = apps_dir.join("oxDesktop.desktop");

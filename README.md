@@ -56,7 +56,7 @@ Run a downloaded `install.sh` with `--prefix=DIR` or `--quiet` to customize Linu
 | Windows | `oxDesktop-setup-x64.*.exe` | Custom desktop installer. |
 | Windows | `oxDesktop-portable-x64.*.zip` | Portable application. |
 | Linux | `oxDesktop-linux-x64.*.AppImage` | Single-file application: make it executable and launch it. |
-| Linux | `oxDesktop-setup-linux-x64.*` | Custom AppImage installer with desktop integration and `--uninstall`. |
+| Linux | `oxDesktop-setup-linux-x64.*` | Custom AppImage installer with desktop integration, `--prefix=/absolute/path`, and `--uninstall`. |
 | Linux | `oxDesktop-linux-x64.*.tar.gz` | Unpacked application for manual installation or `install.sh`. |
 
 Find the files on [GitHub Releases](https://github.com/nanodevmc/oxDesktop/releases). The exact set depends on the release. macOS packages are not currently provided.
