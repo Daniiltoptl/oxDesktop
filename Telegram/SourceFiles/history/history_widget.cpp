@@ -336,7 +336,7 @@ HistoryWidget::HistoryWidget(
 , _forwardPanel(std::make_unique<ForwardPanel>([=] { updateField(); }))
 , _field(
 	this,
-	st::historyComposeField,
+	st::historyComposeFieldMd3,
 	Ui::InputField::Mode::MultiLine,
 	tr::lng_message_ph())
 , _richDraftPreview(std::make_unique<HistoryView::Controls::RichDraftPreview>(
@@ -11659,25 +11659,40 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 	}
 	p.setInactive(
 		controller()->isGifPausedAtLeastFor(Window::GifPauseReason::Any));
-	p.fillRect(myrtlrect(0, backy, width(), backh), st::historyReplyBg);
 	const auto inputOverride = Extera::Plugins::GetUiOverride(u"chat.input_bar"_q);
-	if (inputOverride || (Extera::Bool(u"material_design"_q) && Extera::Bool(u"ox_md3_chats"_q, true))) {
+	const auto material = Extera::Bool(u"material_design"_q)
+		&& Extera::Bool(u"ox_md3_chats"_q, true)
+		&& !_field->isHidden();
+	if (!material) {
+		p.fillRect(myrtlrect(0, backy, width(), backh), st::historyReplyBg);
+		if (!_field->isHidden()) {
+			p.fillRect(_field->geometry(), st::historyComposeAreaBg);
+		}
+	} else if (backy < _field->y() - st::historySendPadding) {
+		const auto headerBottom = _field->y() - st::historySendPadding;
+		p.fillRect(myrtlrect(0, backy, width(), headerBottom - backy), st::historyReplyBg);
+	}
+	if (inputOverride || material) {
 		auto hq = PainterHighQualityEnabler(p);
-		const auto pill = QRectF(
-			_field->x() - st::historySendPadding / 2.,
-			_field->y() - st::historySendPadding / 2.,
-			_field->width() + st::historySendPadding,
-			_field->height() + st::historySendPadding);
+		const auto margin = style::ConvertScale(6);
+		const auto pill = material
+			? QRectF(margin, _field->y() - st::historySendPadding / 2.,
+				width() - 2 * margin, _field->height() + st::historySendPadding)
+			: QRectF(_field->x() - st::historySendPadding / 2.,
+				_field->y() - st::historySendPadding / 2.,
+				_field->width() + st::historySendPadding,
+				_field->height() + st::historySendPadding);
 		auto fill = (inputOverride && inputOverride->bgColor)
 			? *inputOverride->bgColor
-			: st::windowBgOver->c;
-		fill.setAlpha((inputOverride && inputOverride->alpha >= 0) ? inputOverride->alpha : 130);
+			: st::historyComposeAreaBg->c;
+		fill.setAlpha((inputOverride && inputOverride->alpha >= 0) ? inputOverride->alpha : 218);
 		auto border = (inputOverride && inputOverride->borderColor)
 			? *inputOverride->borderColor
 			: st::windowBgActive->c;
 		border.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 90 : 40);
 		const auto bw = (inputOverride && inputOverride->borderWidth >= 0.) ? inputOverride->borderWidth : 1.0;
-		const auto rad = (inputOverride && inputOverride->cornerRadius >= 0.) ? inputOverride->cornerRadius : 16.;
+		const auto rad = (inputOverride && inputOverride->cornerRadius >= 0.)
+			? inputOverride->cornerRadius : (material ? pill.height() / 2. : 16.);
 		p.setPen(QPen(border, bw));
 		p.setBrush(fill);
 		p.drawRoundedRect(pill, rad, rad);

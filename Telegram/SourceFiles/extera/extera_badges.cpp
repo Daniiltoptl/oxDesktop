@@ -11,6 +11,7 @@
 
 #include <base/flat_set.h>
 #include <QtCore/QDir>
+#include <QtCore/QDateTime>
 #include <QtCore/QFile>
 #include <QtCore/QFileInfo>
 #include <QtCore/QJsonArray>
@@ -52,6 +53,7 @@ struct Profile {
 struct ProfilesState {
 	base::flat_map<uint64, Profile> items;
 	base::flat_set<uint64> requestedIds;
+	base::flat_map<uint64, qint64> nextProfileAttempt;
 	std::vector<TrustedSource> trustedSources;
 	base::flat_set<QString> trustedHashes;
 	int64 lastSyncTimestamp = 0;
@@ -330,7 +332,16 @@ void MaybeFetchProfile(not_null<PeerData*> peer) {
 		return;
 	}
 	auto &state = State();
-	if (state.items.contains(bare) || state.requestedIds.contains(bare)) {
+	const auto existing = state.items.find(bare);
+	if (existing != state.items.end()
+		&& existing->second.status != u"NONE"_q
+		&& existing->second.status != u"API_ERROR"_q) {
+		return;
+	}
+	const auto now = QDateTime::currentSecsSinceEpoch();
+	const auto retry = state.nextProfileAttempt.find(bare);
+	if (state.requestedIds.contains(bare)
+		|| (retry != state.nextProfileAttempt.end() && retry->second > now)) {
 		return;
 	}
 	state.requestedIds.insert(bare);
@@ -348,6 +359,8 @@ void MaybeFetchProfile(not_null<PeerData*> peer) {
 	const auto session = &peer->session();
 	QObject::connect(reply, &QNetworkReply::finished, [reply, peer, session, bare] {
 		reply->deleteLater();
+		auto &state = State();
+		state.requestedIds.erase(bare);
 		const auto httpCode = reply->attribute(
 			QNetworkRequest::HttpStatusCodeAttribute).toInt();
 		auto applied = false;
@@ -358,17 +371,17 @@ void MaybeFetchProfile(not_null<PeerData*> peer) {
 				applied = true;
 			}
 		} else if (httpCode == 404) {
-			auto &state = State();
-			if (!state.items.contains(bare)) {
+			if (!state.items.contains(bare) || state.items[bare].status == u"API_ERROR"_q) {
 				Profile profile;
 				profile.id = bare;
 				profile.status = u"NONE"_q;
 				state.items[bare] = std::move(profile);
 			}
+			state.nextProfileAttempt[bare] = QDateTime::currentSecsSinceEpoch() + 3600;
 			applied = true;
 		}
 		if (!applied) {
-			auto &state = State();
+			state.nextProfileAttempt[bare] = QDateTime::currentSecsSinceEpoch() + 60;
 			if (!state.items.contains(bare)) {
 				Profile profile;
 				profile.id = bare;

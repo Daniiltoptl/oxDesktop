@@ -1324,6 +1324,10 @@ historyComposeField: InputField(defaultInputField) {
 	borderActive: 0px;
 	duration: 100;
 }
+historyComposeFieldMd3: InputField(historyComposeField) {
+	textBg: transparent;
+	textBgActive: transparent;
+}
 historyComposeFieldMaxHeight: 224px;
 historyComposeFieldFadeHeight: 6px;
 historySendRight: 2px;
