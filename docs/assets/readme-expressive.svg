@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 430" role="img" aria-labelledby="title description">
+  <title id="title">oxDesktop expressive chat</title>
+  <desc id="description">A colorful desktop chat with a translucent rounded composer and floating expressive shapes.</desc>
+  <defs>
+    <linearGradient id="back" x2="1" y2="1"><stop stop-color="#101c32"/><stop offset=".55" stop-color="#253453"/><stop offset="1" stop-color="#172b43"/></linearGradient>
+    <linearGradient id="window" x2="0" y2="1"><stop stop-color="#23344d"/><stop offset="1" stop-color="#101b2b"/></linearGradient>
+    <linearGradient id="accent" x2="0" y2="1"><stop stop-color="#85d5ff"/><stop offset="1" stop-color="#469cff"/></linearGradient>
+    <linearGradient id="pink" x2="1" y2="1"><stop stop-color="#ffc7e8"/><stop offset="1" stop-color="#e895d7"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>
+    <pattern id="grain" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#fff" opacity=".06"/></pattern>
+  </defs>
+  <rect width="1200" height="430" rx="44" fill="url(#back)"/>
+  <rect width="1200" height="430" rx="44" fill="url(#grain)"/>
+  <ellipse cx="290" cy="360" rx="250" ry="100" fill="#a7b8ff" opacity=".16" filter="url(#shadow)"/>
+  <ellipse cx="1010" cy="110" rx="140" ry="90" fill="#ffb4de" opacity=".19" filter="url(#shadow)"/>
+  <g class="float-one"><path d="M95 102c23-54 106-76 151-25s18 124-46 133-129-50-105-108" fill="url(#pink)" opacity=".95"/><circle cx="167" cy="125" r="23" fill="#422752" opacity=".32"/></g>
+  <g class="float-two"><path d="M979 35c40-40 113-20 128 35s-27 109-85 104-85-98-43-139" fill="#ffd08f"/><path d="M1028 42v100M979 91h100" stroke="#6a4780" stroke-width="13" stroke-linecap="round" opacity=".65"/></g>
+  <g class="float-three"><circle cx="1065" cy="327" r="52" fill="#a9eadc"/><circle cx="1065" cy="327" r="27" fill="#244d5e" opacity=".42"/></g>
+  <rect x="234" y="37" width="731" height="356" rx="34" fill="#050e1c" opacity=".5" filter="url(#shadow)"/>
+  <rect x="230" y="32" width="731" height="356" rx="34" fill="url(#window)" stroke="#6a8cbb" stroke-opacity=".48" stroke-width="2"/>
+  <path d="M264 32h663a34 34 0 0 1 34 34v27H230V66a34 34 0 0 1 34-34" fill="#253850"/>
+  <circle cx="267" cy="63" r="8" fill="#ff9da4"/><circle cx="291" cy="63" r="8" fill="#ffd18c"/><circle cx="315" cy="63" r="8" fill="#a8e8bd"/>
+  <text x="360" y="71" fill="#d9e7ff" font-family="Arial,sans-serif" font-size="19" font-weight="700">oxDesktop</text>
+  <rect x="264" y="120" width="336" height="62" rx="26" fill="#637ba1" opacity=".38"/>
+  <rect x="284" y="138" width="205" height="12" rx="6" fill="#d0e2ff" opacity=".68"/><rect x="284" y="158" width="151" height="8" rx="4" fill="#d0e2ff" opacity=".34"/>
+  <rect x="543" y="202" width="381" height="71" rx="28" fill="url(#accent)"/>
+  <rect x="568" y="222" width="284" height="12" rx="6" fill="#153250" opacity=".73"/><rect x="568" y="243" width="211" height="9" rx="5" fill="#153250" opacity=".38"/>
+  <rect x="258" y="299" width="675" height="64" rx="32" fill="#879ebc" opacity=".24" stroke="#abc9e9" stroke-opacity=".48" stroke-width="2"/>
+  <circle cx="296" cy="331" r="17" fill="none" stroke="#dce9ff" stroke-width="4"/><circle cx="289" cy="326" r="2.5" fill="#dce9ff"/><circle cx="302" cy="326" r="2.5" fill="#dce9ff"/><path d="M289 336q7 7 14 0" fill="none" stroke="#dce9ff" stroke-width="3" stroke-linecap="round"/>
+  <text x="330" y="340" fill="#c5d5ed" font-family="Arial,sans-serif" font-size="24">Message</text>
+  <path d="M817 337v-23h30v23M813 319h38M830 314v29" fill="none" stroke="#dce9ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M869 343l24-24a10 10 0 0 1 14 14l-20 20a7 7 0 0 1-10-10l19-19" fill="none" stroke="#dce9ff" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="909" cy="331" r="25" fill="url(#accent)"/>
+  <path d="M909 316v21m-9-10a9 9 0 0 0 18 0m-9 9v8" fill="none" stroke="#10355a" stroke-width="4" stroke-linecap="round"/>
+  <style>
+    .float-one{animation:bob 6s ease-in-out infinite}.float-two{animation:bob 7s ease-in-out -2s infinite}.float-three{animation:bob 5s ease-in-out -1s infinite}
+    @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+    @media (prefers-reduced-motion:reduce){.float-one,.float-two,.float-three{animation:none}}
+  </style>
+</svg>

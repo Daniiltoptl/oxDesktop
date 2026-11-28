@@ -333,8 +333,8 @@ if [ "$IS_LINUX" = 1 ]; then
 			OSSL_DEB="$OSSL_TMP/libssl1.1.deb"
 
 			# Try primary archive first, then the NZ mirror
-			if ! fetch "http://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2_amd64.deb" "$OSSL_DEB" 2>/dev/null; then
-				fetch "http://nz2.archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2_amd64.deb" "$OSSL_DEB" \
+			if ! fetch "https://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2_amd64.deb" "$OSSL_DEB" 2>/dev/null; then
+				fetch "https://nz2.archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2_amd64.deb" "$OSSL_DEB" \
 					|| log_fail "Failed to download OpenSSL 1.1 compatibility libs" "Не удалось скачать библиотеки совместимости OpenSSL 1.1"
 			fi
 

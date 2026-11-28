@@ -111,8 +111,9 @@ State &Instance() {
 }
 
 [[nodiscard]] bool Installed() {
-	return QFile::exists(
-		QCoreApplication::applicationDirPath() + u"/unins000.exe"_q);
+	const auto dir = QCoreApplication::applicationDirPath();
+	return QFile::exists(dir + u"/uninstall.exe"_q)
+		|| QFile::exists(dir + u"/unins000.exe"_q);
 }
 
 void RunInstaller(const QString &path) {

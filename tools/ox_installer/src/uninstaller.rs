@@ -158,17 +158,12 @@ pub fn run_uninstaller(args: &[String]) {
         .map(|p| p.to_string_lossy().to_string())
         .unwrap_or_default();
 
-    let cmd_str = if delete_user_data || (!tdata_dir.exists()) {
-        format!(
-            "ping 127.0.0.1 -n 3 > nul & del /f /q \"{}\" & rmdir /s /q \"{}\"",
-            current_exe_str, dir_str
-        )
-    } else {
-        format!(
-            "ping 127.0.0.1 -n 3 > nul & del /f /q \"{}\"",
-            current_exe_str
-        )
-    };
+    // Remove the installation directory only when it is empty. A user may have
+    // chosen a shared directory, so a recursive delete could erase their files.
+    let cmd_str = format!(
+        "ping 127.0.0.1 -n 3 > nul & del /f /q \"{}\" & rmdir \"{}\" 2> nul",
+        current_exe_str, dir_str
+    );
 
     let _ = Command::new("cmd.exe")
         .args(&["/c", &cmd_str])
