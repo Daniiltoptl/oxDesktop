@@ -238,7 +238,15 @@ if [ -n "$INSTALLED_VER" ]; then
 		else
 			printf "A newer or pre-release (beta/dev) version of oxDesktop is installed (%s).\nDo you really want to install version %s? [Y/N D/N]: " "$INSTALLED_VER" "$TARGET_LABEL"
 		fi
-		read -r answer || answer=""
+		if [ -t 0 ]; then
+			read -r answer || answer=""
+		elif [ -r /dev/tty ]; then
+			read -r answer < /dev/tty || answer=""
+		else
+			# No controlling terminal (e.g. `curl | sh`): cannot prompt.
+			log_fail "Non-interactive shell cannot confirm downgrade; re-run with --quiet to proceed" \
+				"Неинтерактивный shell не может подтвердить понижение версии; запустите с --quiet"
+		fi
 		case "$answer" in
 			[yY]|[yY][eE][sS]|[дД]|[дД][аА])
 				;;
