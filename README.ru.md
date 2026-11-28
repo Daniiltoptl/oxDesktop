@@ -1,10 +1,11 @@
-<p align="center"><img src="docs/banner_ru.png" width="100%" alt="oxDesktop"></p>
 <h1 align="center">oxDesktop</h1>
 <p align="center"><strong>Твой Telegram Desktop — более выразительный.</strong><br>Неофициальный клиент для Windows и Linux на основе Telegram Desktop, вдохновлённый exteraGram.</p>
 <p align="center"><a href="https://github.com/nanodevmc/oxDesktop/releases"><img src="https://img.shields.io/github/v/release/nanodevmc/oxDesktop?label=Релиз&amp;color=6750a4&amp;style=for-the-badge" alt="Релиз"></a> <a href="https://t.me/oxDesktop"><img src="https://img.shields.io/badge/Telegram-сообщество-386a9f?style=for-the-badge&amp;logo=telegram" alt="Сообщество"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/GPL--3.0-открытый%20код-285e55?style=for-the-badge" alt="GPL-3.0"></a></p>
 <p align="center"><a href="README.md">English</a> · <strong>Русский</strong> · <a href="https://github.com/nanodevmc/oxDesktop/releases">Скачать</a> · <a href="https://t.me/oxDesktop_Cl">Новости</a></p>
 
 <p align="center"><img src="docs/assets/readme-expressive.svg" width="100%" alt="Выразительный чат с полупрозрачной панелью ввода"></p>
+
+<p align="center"><em>Так выглядит настоящий клиент</em><br><img src="docs/screenshots/oxdesktop.png" width="100%" alt="oxDesktop на рабочем столе"></p>
 
 ## Чат, который хочется настроить под себя
 
@@ -24,9 +25,7 @@
 
 Часть функций включается отдельно в настройках или требует подключения соответствующего сервиса.
 
-<details><summary><strong>Посмотреть интерфейс</strong></summary>
-
-![Главное окно oxDesktop](docs/screenshots/oxdesktop.png)
+<details><summary><strong>Ещё скриншоты: оформление, чаты, плагины, настройки</strong></summary>
 
 <table><tr><td><img src="docs/screenshots/appearance.png" alt="Оформление"></td><td><img src="docs/screenshots/chats.png" alt="Чаты"></td></tr><tr><td><img src="docs/screenshots/plugins.png" alt="Плагины"></td><td><img src="docs/screenshots/settings.png" alt="Настройки"></td></tr></table>
 

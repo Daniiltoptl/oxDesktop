@@ -284,9 +284,29 @@ if [ "$IS_LINUX" = 1 ]; then
 
 	[ -n "$APP_SRC" ] || log_fail "Package archive is damaged or missing binary" "Архив повреждён или не содержит исполняемого файла"
 	
-	rm -rf "$PREFIX"
+	# Never erase an arbitrary --prefix (or a user's extra files in an old app
+	# directory). Keep the previous installation in a sibling backup.
+	BACKUP_DIR=""
+	if [ -e "$PREFIX" ] || [ -L "$PREFIX" ]; then
+		[ ! -L "$PREFIX" ] && [ -d "$PREFIX" ] \
+			|| log_fail "Install path is not a regular directory: $PREFIX" "Путь установки не является обычным каталогом: $PREFIX"
+		[ -f "$PREFIX/version.txt" ] \
+			&& { [ -x "$PREFIX/oxDesktop" ] || [ -x "$PREFIX/oxDesktop-bin" ] || [ -x "$PREFIX/exDesktop" ]; } \
+			|| log_fail "Install path is not managed by oxDesktop: $PREFIX" "Каталог установки не принадлежит oxDesktop: $PREFIX"
+		BACKUP_DIR="$(mktemp -d "$(dirname "$PREFIX")/.oxDesktop-backup.XXXXXXXX")"
+		mv "$PREFIX" "$BACKUP_DIR/app"
+	fi
 	mkdir -p "$(dirname "$PREFIX")"
-	mv "$APP_SRC" "$PREFIX"
+	if ! mv "$APP_SRC" "$PREFIX"; then
+		if [ -n "$BACKUP_DIR" ]; then
+			mv "$BACKUP_DIR/app" "$PREFIX"
+			rmdir "$BACKUP_DIR"
+		fi
+		log_fail "Failed to install application" "Не удалось установить приложение"
+	fi
+	if [ -n "$BACKUP_DIR" ]; then
+		log_step "Previous installation saved in $BACKUP_DIR/app" "Предыдущая установка сохранена в $BACKUP_DIR/app"
+	fi
 
 	# Move any siblings of the app directory that came in the archive
 	# (e.g. ocr/). Otherwise they stay in $TMP and are wiped by the EXIT trap.

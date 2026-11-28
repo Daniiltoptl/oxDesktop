@@ -1,10 +1,11 @@
-<p align="center"><img src="docs/banner.png" width="100%" alt="oxDesktop"></p>
 <h1 align="center">oxDesktop</h1>
 <p align="center"><strong>Your Telegram Desktop, more expressive.</strong><br>Unofficial Telegram client for Windows and Linux, built on Telegram Desktop and inspired by exteraGram.</p>
 <p align="center"><a href="https://github.com/nanodevmc/oxDesktop/releases"><img src="https://img.shields.io/github/v/release/nanodevmc/oxDesktop?label=Release&amp;color=6750a4&amp;style=for-the-badge" alt="Release"></a> <a href="https://t.me/oxDesktop"><img src="https://img.shields.io/badge/Telegram-community-386a9f?style=for-the-badge&amp;logo=telegram" alt="Telegram community"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/GPL--3.0-open%20source-285e55?style=for-the-badge" alt="GPL-3.0"></a></p>
 <p align="center"><strong>English</strong> · <a href="README.ru.md">Русский</a> · <a href="https://github.com/nanodevmc/oxDesktop/releases">Download</a> · <a href="https://t.me/oxDesktop_Cl">Changelog</a></p>
 
 <p align="center"><img src="docs/assets/readme-expressive.svg" width="100%" alt="Expressive chat and translucent message composer"></p>
+
+<p align="center"><em>A closer look at the real client</em><br><img src="docs/screenshots/oxdesktop.png" width="100%" alt="oxDesktop running on the desktop"></p>
 
 ## Make every chat yours
 
@@ -24,9 +25,7 @@ The interface combines Material Design 3 elements with controls made for oxDeskt
 
 These options are available in the client settings; some require enabling their corresponding switches or configuring a service.
 
-<details><summary><strong>See the desktop</strong></summary>
-
-![oxDesktop main window](docs/screenshots/oxdesktop.png)
+<details><summary><strong>More screenshots: appearance, chats, plugins, settings</strong></summary>
 
 <table><tr><td><img src="docs/screenshots/appearance.png" alt="Appearance"></td><td><img src="docs/screenshots/chats.png" alt="Chats"></td></tr><tr><td><img src="docs/screenshots/plugins.png" alt="Plugins"></td><td><img src="docs/screenshots/settings.png" alt="Settings"></td></tr></table>
 
