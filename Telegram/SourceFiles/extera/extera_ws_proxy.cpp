@@ -52,19 +52,19 @@ struct State {
 };
 
 State &Instance() {
-	static auto result = [] {
-		auto s = State();
-		if (qApp) {
-			QObject::connect(qApp, &QCoreApplication::aboutToQuit, [] {
-				Stop();
-				auto &st = Instance();
-				st.restartTimer.reset();
-				st.autoTimer.reset();
-			});
-		}
-		return s;
-	}();
-	return result;
+        static State result;
+        static const bool connected = [] {
+                if (qApp) {
+                        QObject::connect(qApp, &QCoreApplication::aboutToQuit, [] {
+                                Stop();
+                                auto &st = Instance();
+                                st.restartTimer.reset();
+                                st.autoTimer.reset();
+                        });
+                }
+                return true;
+        }();
+        return result;
 }
 
 [[nodiscard]] QString NativeBinary() {
