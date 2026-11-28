@@ -88,7 +88,7 @@ jobs:
               $lastRunId = $lastRuns[0].databaseId
               Write-Host "Last successful build: Run ID $lastRunId @ $lastSha"
               git fetch --depth=50 origin main 2>$null
-              $rawDiff = git diff --name-only "$lastSha" HEAD -- Telegram/SourceFiles/ Telegram/Resources/ Telegram/build/ cmake/ lib/ CMakeLists.txt version.txt .github/workflows/windows-build.yml
+              $rawDiff = git diff --name-only "$lastSha" HEAD
               if ($LASTEXITCODE -ne 0) { throw "Could not compare against $lastSha" }
               $cppDiff = @($rawDiff | Where-Object {
                 $_ -notmatch '^Telegram/SourceFiles/extera/rust/' -and
