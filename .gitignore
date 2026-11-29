@@ -101,3 +101,6 @@ scratch/*
 *.bak
 /ocr_runtime/
 *.bak.*
+
+# The Telegram bot is an independent private repository deployed to the VPS.
+/bot/
