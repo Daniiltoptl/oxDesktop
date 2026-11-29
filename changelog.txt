@@ -1,4 +1,4 @@
-Unreleased — session changes (29.11.2026)
+7.4.7 pre-release (29.11.2026)
 
 Ru:
 - Полная поставка Linux: AppImage, кастомный установщик с ярлыком, безопасным обновлением и параметрами `--prefix` / `--uninstall`
@@ -6,6 +6,7 @@ Ru:
 - Возвращён полупрозрачный MD3 composer в чатах и исправлена загрузка бейджей ExteraGram
 - Обновлены README, скрипты установки и визуальные SVG-иллюстрации
 - Проведён аудит установщика и CI; устранены небезопасные сценарии удаления
+- Объединены upstream-заметки Telegram Desktop 7.4.6–7.4.7: предложения и продажи on-chain подарков, изолированные HTML-виджеты, черновики и публикация историй, музыка в историях, отмена загрузок и улучшенный рендеринг текста в Windows
 
 En:
 - Full Linux delivery: AppImage and a custom installer with desktop integration, safe updates, `--prefix`, and `--uninstall`
@@ -13,6 +14,7 @@ En:
 - Restored the translucent MD3 chat composer and ExteraGram badge retrieval
 - Refreshed the README, installation scripts, and SVG illustrations
 - Audited the installer and CI, eliminating unsafe removal paths
+- Combined Telegram Desktop 7.4.6–7.4.7 upstream notes: on-chain gift offers and sales, isolated HTML widgets, story drafts and posting, story music, upload cancellation, and improved Windows text rendering
 
 7.4.6.1 pre-release (27.11.2026)
 

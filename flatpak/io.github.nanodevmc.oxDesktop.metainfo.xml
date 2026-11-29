@@ -66,9 +66,9 @@
   </screenshots>
 
   <releases>
-    <release version="7.4.6" date="2026-11-10">
+    <release version="7.4.7" date="2026-11-10">
       <description>
-        <p>oxDesktop v7.4.6 release:</p>
+        <p>oxDesktop v7.4.7 release:</p>
         <ul>
           <li>Dynamic collapsible accordion changelog with localized sections</li>
           <li>Interactive update dialog with semantic release parsing</li>
