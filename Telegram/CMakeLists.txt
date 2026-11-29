@@ -2843,7 +2843,8 @@ if (MSVC)
         # Keep delay-load protection across Qt variants with different imports.
         /IGNORE:4199
         /DELAYLOAD:secur32.dll
-        /DELAYLOAD:python311.dll
+        # Python exports data symbols such as Py_NoneStruct. MSVC cannot
+        # delay-load a DLL with data imports, so python311.dll must load normally.
         /DELAYLOAD:winmm.dll
         /DELAYLOAD:ws2_32.dll
         /DELAYLOAD:user32.dll
