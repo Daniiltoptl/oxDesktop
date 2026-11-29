@@ -49,6 +49,11 @@ mod tests {
         let lang_rect = Layout::language_rect(w);
         let hit_lang = app.hit_test(lang_rect.x + 5, lang_rect.y + 5);
         assert_eq!(hit_lang, Some(ButtonId::Language));
+
+        // Any non-language area of the header opens the repository.
+        let banner_rect = Layout::banner_rect(w);
+        let hit_banner = app.hit_test(banner_rect.x + 160, banner_rect.y + 40);
+        assert_eq!(hit_banner, Some(ButtonId::Banner));
     }
 
     #[test]
