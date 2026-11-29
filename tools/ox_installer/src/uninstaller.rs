@@ -132,6 +132,8 @@ pub fn run_uninstaller(args: &[String]) {
         "opengl32sw.dll",
         "modules.json",
         "updater.exe",
+        "log.txt",
+        "ox_ws_proxy.log",
     ];
     for f in &known_files {
         let p = install_dir.join(f);
@@ -141,7 +143,11 @@ pub fn run_uninstaller(args: &[String]) {
     }
 
     // Known directories
-    let known_dirs = ["models", "log", "dump"];
+    // These directories contain installed runtime components, not tdata. They
+    // must be removed even when the user keeps Telegram session data.
+    let known_dirs = [
+        "models", "log", "dump", "ocr", "modules", "profiles", "python",
+    ];
     for d in &known_dirs {
         let p = install_dir.join(d);
         let _ = fs::remove_dir_all(&p);

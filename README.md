@@ -1,4 +1,5 @@
 <h1 align="center">oxDesktop</h1>
+<p align="center"><img src="tools/ox_installer/assets/delta_avatar.png" width="112" alt="oxDesktop Delta avatar"></p>
 <p align="center"><strong>Your Telegram Desktop, more expressive.</strong><br>Unofficial Telegram client for Windows and Linux, built on Telegram Desktop and inspired by exteraGram.</p>
 <p align="center"><a href="https://github.com/nanodevmc/oxDesktop/releases"><img src="https://img.shields.io/github/v/release/nanodevmc/oxDesktop?label=Release&amp;color=6750a4&amp;style=for-the-badge" alt="Release"></a> <a href="https://t.me/oxDesktop"><img src="https://img.shields.io/badge/Telegram-community-386a9f?style=for-the-badge&amp;logo=telegram" alt="Telegram community"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/GPL--3.0-open%20source-285e55?style=for-the-badge" alt="GPL-3.0"></a></p>
 <p align="center"><strong>English</strong> · <a href="README.ru.md">Русский</a> · <a href="https://github.com/nanodevmc/oxDesktop/releases">Download</a> · <a href="https://t.me/oxDesktop_Cl">Changelog</a></p>
