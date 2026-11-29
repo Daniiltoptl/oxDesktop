@@ -33,10 +33,11 @@ jobs:
     timeout-minutes: 360
     env:
       SCCACHE_DIR: "${{ github.workspace }}\\.sccache"
-      SCCACHE_CACHE_SIZE: "2G"
+      # Keep enough compiled objects for the desktop target. Two gigabytes
+      # evicted most of the cache between runs and caused near-full rebuilds.
+      SCCACHE_CACHE_SIZE: "8G"
       SCCACHE_DIRECT: "true"
       SCCACHE_IDLE_TIMEOUT: "0"
-      CLEAR_QT_BUILD_TREE: "1"
     permissions:
       contents: write
       actions: write
@@ -320,6 +321,18 @@ jobs:
         id: sccache
         uses: mozilla-actions/sccache-action@v0.0.11
 
+      - name: Restore incremental CMake build tree
+        if: steps.diff_check.outputs.skip_cpp_build != 'true'
+        id: build_tree
+        uses: actions/cache/restore@v4
+        with:
+          # Ninja tracks source dependencies inside out/. Restoring it lets a
+          # changed C++ file rebuild only itself and its dependants.
+          path: tdesktop/out
+          key: windows-cmake-tree-v1-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            windows-cmake-tree-v1-${{ runner.os }}-
+
       - name: Restore Compiler cache (sccache)
         if: steps.diff_check.outputs.skip_cpp_build != 'true'
         uses: actions/cache/restore@v4
@@ -372,7 +385,7 @@ jobs:
           API_HASH: ${{ secrets.TDESKTOP_API_HASH }}
         run: |
           call "%VCVARS64%" -vcvars_ver=14.44
-          set "SCCACHE_CACHE_SIZE=2G"
+          set "SCCACHE_CACHE_SIZE=8G"
           sccache --start-server
           sccache --show-stats
           set "CREDS=-DTDESKTOP_API_ID=%API_ID% -DTDESKTOP_API_HASH=%API_HASH%"
@@ -380,7 +393,6 @@ jobs:
             echo No API secrets, using TEST ONLY credentials
             set "CREDS=-DTDESKTOP_API_TEST=ON"
           )
-          if exist "%GITHUB_WORKSPACE%\tdesktop\out\CMakeCache.txt" del /f /q "%GITHUB_WORKSPACE%\tdesktop\out\CMakeCache.txt"
           cd tdesktop\Telegram
           call configure.bat %CREDS% ^
             -G "Ninja Multi-Config" ^
@@ -434,6 +446,13 @@ jobs:
         with:
           path: .sccache
           key: windows-sccache-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Save incremental CMake build tree
+        if: always() && steps.build.outcome == 'success' && steps.build_tree.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: tdesktop/out
+          key: windows-cmake-tree-v1-${{ runner.os }}-${{ github.sha }}
 
       - name: Package
         shell: pwsh
