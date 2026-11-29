@@ -1,3 +1,19 @@
+Unreleased — session changes (29.11.2026)
+
+Ru:
+- Полная поставка Linux: AppImage, кастомный установщик с ярлыком, безопасным обновлением и параметрами `--prefix` / `--uninstall`
+- Исправлены кэши Windows CI и ошибка линковки Python-плагинов: `python311.dll` теперь подключается штатно, без несовместимого delay-load
+- Возвращён полупрозрачный MD3 composer в чатах и исправлена загрузка бейджей ExteraGram
+- Обновлены README, скрипты установки и визуальные SVG-иллюстрации
+- Проведён аудит установщика и CI; устранены небезопасные сценарии удаления
+
+En:
+- Full Linux delivery: AppImage and a custom installer with desktop integration, safe updates, `--prefix`, and `--uninstall`
+- Fixed Windows CI caches and Python plugin linking: `python311.dll` now loads normally instead of using incompatible delay-load
+- Restored the translucent MD3 chat composer and ExteraGram badge retrieval
+- Refreshed the README, installation scripts, and SVG illustrations
+- Audited the installer and CI, eliminating unsafe removal paths
+
 7.4.6.1 pre-release (27.11.2026)
 
 Ru:
