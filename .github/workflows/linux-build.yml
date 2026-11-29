@@ -528,6 +528,10 @@ jobs:
           COPIED_COUNT=0
           for shot in "${SHOTS[@]}"; do
             if [ -s "screenshots/$shot" ]; then
+              if ! file --brief --mime-type "screenshots/$shot" | grep -qx 'image/png'; then
+                echo "ABORT: screenshots/$shot is not a PNG image."
+                exit 1
+              fi
               cp -f "screenshots/$shot" "docs/screenshots/$shot"
               COPIED_COUNT=$((COPIED_COUNT + 1))
             fi
@@ -538,18 +542,19 @@ jobs:
             exit 0
           fi
 
-          # Safety check: stage ONLY docs/screenshots and discard any other changes in repo
+          # Safety check: stage ONLY the named screenshots. Do not reset, clean,
+          # or check out the workspace: a capture failure must never delete code.
           git reset
-          git add docs/screenshots/*.png
-          git checkout -- .
-          git clean -fd -e docs/screenshots
+          for shot in "${SHOTS[@]}"; do
+            git add -- "docs/screenshots/$shot"
+          done
 
           STAGED_DIFF=$(git diff --name-only --cached)
           echo "Staged changes for commit:"
           echo "$STAGED_DIFF"
 
-          # Strict guard: ensure not a single non-screenshot file is touched
-          NON_SHOTS=$(echo "$STAGED_DIFF" | grep -v '^docs/screenshots/' || true)
+          # Strict guard: ensure no unlisted path is ever committed.
+          NON_SHOTS=$(echo "$STAGED_DIFF" | grep -Ev '^docs/screenshots/(appearance|chats|oxdesktop|plugins|settings)\.png$' || true)
           if [ -n "$NON_SHOTS" ]; then
             echo "ABORT: Non-screenshot files detected in staging! Refusing to commit."
             exit 0
