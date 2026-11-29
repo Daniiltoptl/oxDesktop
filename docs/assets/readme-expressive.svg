@@ -28,8 +28,8 @@
   <rect x="258" y="299" width="675" height="64" rx="32" fill="#879ebc" opacity=".24" stroke="#abc9e9" stroke-opacity=".48" stroke-width="2"/>
   <circle cx="296" cy="331" r="17" fill="none" stroke="#dce9ff" stroke-width="4"/><circle cx="289" cy="326" r="2.5" fill="#dce9ff"/><circle cx="302" cy="326" r="2.5" fill="#dce9ff"/><path d="M289 336q7 7 14 0" fill="none" stroke="#dce9ff" stroke-width="3" stroke-linecap="round"/>
   <text x="330" y="340" fill="#c5d5ed" font-family="Arial,sans-serif" font-size="24">Message</text>
-  <path d="M753 337v-23h30v23M749 319h38M766 314v29" fill="none" stroke="#dce9ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M805 343l24-24a10 10 0 0 1 14 14l-20 20a7 7 0 0 1-10-10l19-19" fill="none" stroke="#dce9ff" stroke-width="4" stroke-linecap="round"/>
+  <g fill="none" stroke="#dce9ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="750" y="324" width="32" height="27" rx="3"/><path d="M748 332h36M766 324v27M766 324c-7 0-13-4-13-9 0-3 3-5 6-4 4 1 7 7 7 13m0 0c0-7 3-12 7-13 3-1 6 1 6 4 0 5-6 9-13 9"/></g>
+  <path d="M809 344l25-25a10 10 0 0 1 14 14l-23 23a8 8 0 0 1-11-11l22-22" fill="none" stroke="#dce9ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="891" cy="331" r="25" fill="url(#accent)"/>
   <path d="M891 316v21m-9-10a9 9 0 0 0 18 0m-9 9v8" fill="none" stroke="#10355a" stroke-width="4" stroke-linecap="round"/>
   <style>
