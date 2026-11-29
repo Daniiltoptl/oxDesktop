@@ -89,6 +89,7 @@ BUILD_LOG.md
 # Agent folders and logs
 .agents/
 .agents/*
+.codex-attachments/
 *.personal.md
 TODO.md
 TEST_READY.md
