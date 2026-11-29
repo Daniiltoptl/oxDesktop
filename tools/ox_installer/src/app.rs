@@ -242,7 +242,6 @@ pub const CANCEL_BTN_W: i32 = 96;
 pub const INSTALL_BTN_W: i32 = 118;
 pub const ACTION_BTN_H: i32 = 40;
 
-pub const FINISH_CHK_W: i32 = 196;
 pub const FINISH_CHK_Y: i32 = 250;
 pub const FINISH_CHK_H: i32 = 24;
 
@@ -281,7 +280,9 @@ impl Layout {
 
     #[inline]
     pub fn finish_chk_rect(width: i32) -> Rect {
-        Rect::new((width - FINISH_CHK_W) / 2, FINISH_CHK_Y, FINISH_CHK_W, FINISH_CHK_H)
+        // The checkbox group is measured at paint time because translations have
+        // different widths. Keep the hit area to the full centred row.
+        Rect::new(0, FINISH_CHK_Y, width, FINISH_CHK_H)
     }
 
     #[inline]
@@ -397,9 +398,20 @@ impl InstallerApp {
     fn render_welcome(&self, hdc: HDC, graphics: &GdiGraphics, width: i32, height: i32) {
         // --- 0. Бесшовный баннер в шапке (кадрируем исходник, отсекая нижний шильдик 350-400px) ---
         let banner_dst_h = 138;
-        if let Some(banner) = &self.banner_img {
+        if self.locale().code.eq_ignore_ascii_case("ru") {
+            if let Some(banner) = &self.banner_img {
             // Исходник 1500x400: берем срез 0..340 по вертикали, где кнопка "Поставить звезду" кончается на y=259
-            banner.draw_part(graphics.raw(), 0, 0, width, banner_dst_h, 0, 0, 1500, 340);
+                banner.draw_part(graphics.raw(), 0, 0, width, banner_dst_h, 0, 0, 1500, 340);
+            }
+        } else {
+            // The bundled raster has Russian copy. Keep other locales branded
+            // without exposing untranslated text in the header.
+            graphics.fill_rect(0, 0, width, banner_dst_h, COLOR_SURFACE);
+            graphics.fill_rounded_rect(width - 158, -58, 190, 190, 95, 0x33273A50);
+            graphics.fill_rounded_rect(width - 118, -18, 110, 110, 55, 0x44273A50);
+            if let Some(logo) = &self.logo_img {
+                logo.draw(graphics.raw(), 34, 34, 70, 70);
+            }
         }
 
         // Мягкий градиентный переход (Liquid Fade-out) в цвет фона COLOR_BG (0xFF0E1217)
@@ -579,7 +591,7 @@ impl InstallerApp {
     fn render_installing(&self, hdc: HDC, graphics: &GdiGraphics, width: i32, _height: i32) {
         let logo_size = 72;
         let logo_x = (width - logo_size) / 2;
-        let logo_y = 55;
+        let logo_y = 84;
 
         if let Some(logo) = &self.logo_img {
             logo.draw(graphics.raw(), logo_x, logo_y, logo_size, logo_size);
@@ -603,7 +615,7 @@ impl InstallerApp {
         let bar_w = 380;
         let bar_h = 6;
         let bar_x = (width - bar_w) / 2;
-        let bar_y = 232;
+        let bar_y = 261;
 
         graphics.fill_rounded_rect(bar_x, bar_y, bar_w, bar_h, 3, COLOR_SURFACE);
         graphics.draw_rounded_rect(bar_x, bar_y, bar_w, bar_h, 3, COLOR_BORDER, 1.0);
@@ -731,7 +743,21 @@ impl InstallerApp {
         checked: bool,
     ) {
         let box_size = 16;
-        let box_rect = Rect::new(rect.x, rect.y + 4, box_size, box_size);
+        let gap = 6;
+        let wide_txt = to_wide_null(text);
+        let mut text_size = SIZE { cx: 0, cy: 0 };
+        unsafe {
+            SelectObject(hdc, self.fonts.body);
+            GetTextExtentPoint32W(
+                hdc,
+                wide_txt.as_ptr(),
+                (wide_txt.len() - 1) as i32,
+                &mut text_size,
+            );
+        }
+        let group_w = box_size + gap + text_size.cx;
+        let group_x = rect.x + (rect.w - group_w).max(0) / 2;
+        let box_rect = Rect::new(group_x, rect.y + 4, box_size, box_size);
 
         if checked {
             graphics.fill_rounded_rect(box_rect.x, box_rect.y, box_rect.w, box_rect.h, 4, COLOR_ACCENT);
@@ -751,8 +777,7 @@ impl InstallerApp {
 
             SelectObject(hdc, self.fonts.body);
             SetTextColor(hdc, argb_to_colorref(COLOR_TEXT_PRIMARY));
-            let mut r_txt = Rect::new(rect.x + 22, rect.y, rect.w - 22, rect.h).to_win32_rect();
-            let wide_txt = to_wide_null(text);
+            let mut r_txt = Rect::new(group_x + box_size + gap, rect.y, text_size.cx, rect.h).to_win32_rect();
             DrawTextW(hdc, wide_txt.as_ptr(), -1, &mut r_txt, 0x00000000 | 0x00000004 | 0x00000020);
         }
     }
