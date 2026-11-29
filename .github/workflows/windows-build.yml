@@ -90,10 +90,13 @@ jobs:
               git fetch --depth=50 origin main 2>$null
               $rawDiff = git diff --name-only "$lastSha" HEAD
               if ($LASTEXITCODE -ne 0) { throw "Could not compare against $lastSha" }
+              # Only source, build-configuration and resource changes require a
+              # new C++ binary. CI, docs and installer-only changes can safely
+              # package the last successful portable artifact.
               $cppDiff = @($rawDiff | Where-Object {
-                $_ -notmatch '^Telegram/SourceFiles/extera/rust/' -and
-                $_ -notmatch '^Telegram/SourceFiles/extera/python/' -and
-                $_ -notmatch '\.md$'
+                ($_ -match '^(Telegram/SourceFiles/|Telegram/Resources/|Telegram/ThirdParty/|CMakeLists\.txt$|cmake/|version\.(txt|h\.in)$|build_(linux|mac)\.sh$|build_win\.bat$)') -and
+                ($_ -notmatch '^Telegram/SourceFiles/extera/rust/') -and
+                ($_ -notmatch '^Telegram/SourceFiles/extera/python/')
               })
               if ($cppDiff.Count -eq 0) {
                 Write-Host "No C++ core changes detected between $lastSha and HEAD!"

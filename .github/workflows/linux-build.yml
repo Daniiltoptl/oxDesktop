@@ -544,7 +544,6 @@ jobs:
 
           # Safety check: stage ONLY the named screenshots. Do not reset, clean,
           # or check out the workspace: a capture failure must never delete code.
-          git reset
           for shot in "${SHOTS[@]}"; do
             git add -- "docs/screenshots/$shot"
           done
@@ -564,8 +563,17 @@ jobs:
             git config --global user.name "github-actions[bot]"
             git config --global user.email "github-actions[bot]@users.noreply.github.com"
             git commit -m "docs(screenshots): auto-update demo screenshots [skip ci]"
-            git pull --rebase origin main || true
-            git push origin main
+            # Demo capture may touch runtime files outside the allow-list. Keep
+            # them out of the commit and out of the rebase worktree.
+            git stash push --include-untracked -m "ci screenshot runtime files" || true
+            if ! git pull --rebase origin main; then
+              echo "Could not rebase the screenshot-only commit; leaving the run green."
+              exit 0
+            fi
+            if ! git push origin main; then
+              echo "Could not push the screenshot-only commit; leaving the run green."
+              exit 0
+            fi
           else
             echo "Screenshots are identical to repository, no update needed."
           fi
