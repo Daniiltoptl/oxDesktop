@@ -33,6 +33,7 @@ jobs:
     timeout-minutes: 360
     env:
       SCCACHE_DIR: "${{ github.workspace }}\\.sccache"
+      CARGO_HOME: "${{ github.workspace }}\\.cargo"
       # Keep enough compiled objects for the desktop target. Two gigabytes
       # evicted most of the cache between runs and caused near-full rebuilds.
       SCCACHE_CACHE_SIZE: "8G"
@@ -315,6 +316,31 @@ jobs:
           Copy-Item nuget\tools\include "$dest\include" -Recurse -Force
           Copy-Item nuget\tools\libs "$dest\libs" -Recurse -Force
 
+      - name: Restore Cargo cache from Release
+        id: cargo_release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $archive = 'oxDesktop-Cargo-win64-v1.7z'
+          $download = & gh release download ci-cache -R $env:GH_REPO --pattern $archive --dir . 2>&1
+          if ($LASTEXITCODE -eq 0 -and (Test-Path $archive)) {
+            7z x $archive -y | Out-Null
+            if ($LASTEXITCODE -eq 0 -and
+                (Test-Path '.cargo\registry') -and
+                (Test-Path 'tdesktop\Telegram\SourceFiles\extera\rust\ox_ws_proxy\target')) {
+              'CARGO_CACHE_SOURCE=release' >> $env:GITHUB_ENV
+              Write-Host 'Restored Cargo registry and Rust target directories from ci-cache release.'
+            } else {
+              throw 'Cargo cache archive extracted incompletely.'
+            }
+            Remove-Item $archive -Force
+          } else {
+            'CARGO_CACHE_SOURCE=none' >> $env:GITHUB_ENV
+            Write-Host 'No Cargo cache release asset found; Cargo will populate it after packaging.'
+          }
+
       - name: Enable sccache
         if: steps.diff_check.outputs.skip_cpp_build != 'true'
         id: sccache
@@ -539,6 +565,31 @@ jobs:
           $finalInstaller = Join-Path $release "oxDesktop-setup-x64.$packageVersion.exe"
           Copy-Item $builtInstaller $finalInstaller -Force
           "BUILD_VERSION=$packageVersion" >> $env:GITHUB_ENV
+
+      - name: Publish Cargo cache to Release
+        if: success()
+        continue-on-error: true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $archive = 'oxDesktop-Cargo-win64-v1.7z'
+          $paths = @(
+            '.cargo',
+            'tdesktop\Telegram\SourceFiles\extera\rust\ox_ws_proxy\target',
+            'tdesktop\tools\ox_installer\target'
+          ) | Where-Object { Test-Path $_ }
+          if ($paths.Count -eq 0) { throw 'Cargo produced no cacheable directories.' }
+          7z a -t7z -mx=3 $archive @paths | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to package Cargo cache.' }
+          $view = & gh release view ci-cache -R $env:GH_REPO 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            & gh release create ci-cache -R $env:GH_REPO --title 'CI Cache (Automated Prebuilt Assets)' --notes 'Automated permanent prebuilt libraries and Cargo cache' --prerelease
+            if ($LASTEXITCODE -ne 0) { throw 'Failed to create ci-cache release.' }
+          }
+          & gh release upload ci-cache $archive -R $env:GH_REPO --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to upload Cargo cache.' }
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
