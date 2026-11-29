@@ -518,6 +518,9 @@ jobs:
           }
           New-Item -ItemType Directory -Path (Join-Path $release 'python') -Force | Out-Null
           Copy-Item (Join-Path $pythonEmbed '*') (Join-Path $release 'python') -Recurse -Force
+          # The Windows loader resolves python311.dll before the client can
+          # configure Python's module path, so it must also sit beside the EXE.
+          Copy-Item (Join-Path $pythonEmbed 'python311.dll') (Join-Path $release 'python311.dll') -Force
           if (Test-Path $pythonSrc) {
             $targetPyRel = Join-Path $release 'python\extera'
             New-Item -ItemType Directory -Path $targetPyRel -Force | Out-Null
@@ -526,6 +529,10 @@ jobs:
           if (-not (Test-Path (Join-Path $release 'python\python311.dll'))) {
             throw 'Packaging invariant failed: python311.dll is missing from the client runtime.'
           }
+          if (-not (Test-Path (Join-Path $release 'python311.dll'))) {
+            throw 'Packaging invariant failed: python311.dll is missing beside oxDesktop.exe.'
+          }
+          Copy-Item (Join-Path $release 'python311.dll') (Join-Path $portable 'python311.dll') -Force
           if (Test-Path (Join-Path $release 'python')) {
             Copy-Item (Join-Path $release 'python') $portable -Recurse -Force
           }

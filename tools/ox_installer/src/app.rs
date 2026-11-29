@@ -91,6 +91,7 @@ pub enum Screen {
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ButtonId {
+    Banner,
     Install,
     Cancel,
     Browse,
@@ -229,7 +230,7 @@ impl Drop for AppFonts {
 }
 
 pub const FORM_W: i32 = 520;
-pub const PATH_Y: i32 = 230;
+pub const PATH_Y: i32 = 184;
 pub const PATH_H: i32 = 40;
 pub const BROWSE_BTN_W: i32 = 76;
 pub const BROWSE_BTN_H: i32 = 28;
@@ -252,6 +253,11 @@ pub const FINISH_BTN_H: i32 = 42;
 pub struct Layout;
 
 impl Layout {
+    #[inline]
+    pub fn banner_rect(width: i32) -> Rect {
+        Rect::new(0, 0, width, 138)
+    }
+
     #[inline]
     pub fn browse_rect(width: i32) -> Rect {
         let form_x = (width - FORM_W) / 2;
@@ -398,20 +404,12 @@ impl InstallerApp {
     fn render_welcome(&self, hdc: HDC, graphics: &GdiGraphics, width: i32, height: i32) {
         // --- 0. Бесшовный баннер в шапке (кадрируем исходник, отсекая нижний шильдик 350-400px) ---
         let banner_dst_h = 138;
-        if self.locale().code.eq_ignore_ascii_case("ru") {
-            if let Some(banner) = &self.banner_img {
-            // Исходник 1500x400: берем срез 0..340 по вертикали, где кнопка "Поставить звезду" кончается на y=259
-                banner.draw_part(graphics.raw(), 0, 0, width, banner_dst_h, 0, 0, 1500, 340);
-            }
-        } else {
-            // The bundled raster has Russian copy. Keep other locales branded
-            // without exposing untranslated text in the header.
-            graphics.fill_rect(0, 0, width, banner_dst_h, COLOR_SURFACE);
-            graphics.fill_rounded_rect(width - 158, -58, 190, 190, 95, 0x33273A50);
-            graphics.fill_rounded_rect(width - 118, -18, 110, 110, 55, 0x44273A50);
-            if let Some(logo) = &self.logo_img {
-                logo.draw(graphics.raw(), 34, 34, 70, 70);
-            }
+        graphics.fill_rect(0, 0, width, banner_dst_h, COLOR_SURFACE);
+        graphics.fill_rounded_rect(width - 172, -62, 208, 208, 104, 0x33273A50);
+        graphics.fill_rounded_rect(width - 126, -16, 116, 116, 58, 0x44273A50);
+        graphics.fill_rect(0, banner_dst_h - 2, width, 2, COLOR_ACCENT);
+        if let Some(logo) = &self.logo_img {
+            logo.draw(graphics.raw(), 32, 30, 76, 76);
         }
 
         // Мягкий градиентный переход (Liquid Fade-out) в цвет фона COLOR_BG (0xFF0E1217)
@@ -421,6 +419,25 @@ impl InstallerApp {
         graphics.fill_rect(0, banner_dst_h, width, 6, COLOR_BG);
 
         // --- 0.1 Языковая кнопка-переключатель в верхнем правом углу ---
+        unsafe {
+            SelectObject(hdc, self.fonts.heading);
+            SetTextColor(hdc, argb_to_colorref(COLOR_TEXT_PRIMARY));
+            let mut r_title = Rect::new(130, 32, width - 220, 28).to_win32_rect();
+            let title_str = to_wide_null("oxDesktop");
+            DrawTextW(hdc, title_str.as_ptr(), -1, &mut r_title, 0x00000000 | 0x00000004);
+
+            SelectObject(hdc, self.fonts.small);
+            SetTextColor(hdc, argb_to_colorref(COLOR_TEXT_SECONDARY));
+            let mut r_sub = Rect::new(130, 64, width - 178, 18).to_win32_rect();
+            let sub_str = to_wide_null(self.locale().slogan);
+            DrawTextW(hdc, sub_str.as_ptr(), -1, &mut r_sub, 0x00000000 | 0x00000004 | 0x00008000);
+
+            SetTextColor(hdc, argb_to_colorref(COLOR_ACCENT));
+            let mut r_repo = Rect::new(130, 92, 260, 18).to_win32_rect();
+            let repo = to_wide_null("github.com/nanodevmc/oxDesktop  ↗");
+            DrawTextW(hdc, repo.as_ptr(), -1, &mut r_repo, 0x00000000 | 0x00000004);
+        }
+
         let lang_tag = format!("[ {} ]", self.locale().tag);
         self.draw_button_ex(
             hdc,
@@ -431,21 +448,6 @@ impl InstallerApp {
             false,
             true,
         );
-
-        // --- 1. Центр под баннером: чёткий заголовок oxDesktop и слоган ---
-        unsafe {
-            SelectObject(hdc, self.fonts.title);
-            SetTextColor(hdc, argb_to_colorref(COLOR_TEXT_PRIMARY));
-            let mut r_title = Rect::new(0, 156, width, 26).to_win32_rect();
-            let title_str = to_wide_null("oxDesktop");
-            DrawTextW(hdc, title_str.as_ptr(), -1, &mut r_title, 0x00000001 | 0x00000020);
-
-            SelectObject(hdc, self.fonts.body);
-            SetTextColor(hdc, argb_to_colorref(COLOR_TEXT_SECONDARY));
-            let mut r_sub = Rect::new(0, 186, width, 20).to_win32_rect();
-            let sub_str = to_wide_null(self.locale().slogan);
-            DrawTextW(hdc, sub_str.as_ptr(), -1, &mut r_sub, 0x00000001 | 0x00000020);
-        }
 
         // --- 2. Поле выбора пути ---
         let form_w = FORM_W;
@@ -488,7 +490,7 @@ impl InstallerApp {
         );
 
         // --- 3. Аккуратная информация о версиях (чистый текст в одну строку, ничего не обрезается) ---
-        let ver_y = 280;
+        let ver_y = 234;
         unsafe {
             SelectObject(hdc, self.fonts.small);
 
@@ -615,7 +617,7 @@ impl InstallerApp {
         let bar_w = 380;
         let bar_h = 6;
         let bar_x = (width - bar_w) / 2;
-        let bar_y = 261;
+        let bar_y = 242;
 
         graphics.fill_rounded_rect(bar_x, bar_y, bar_w, bar_h, 3, COLOR_SURFACE);
         graphics.draw_rounded_rect(bar_x, bar_y, bar_w, bar_h, 3, COLOR_BORDER, 1.0);
@@ -629,7 +631,7 @@ impl InstallerApp {
     fn render_finished(&self, hdc: HDC, graphics: &GdiGraphics, width: i32, _height: i32) {
         let logo_size = 72;
         let logo_x = (width - logo_size) / 2;
-        let logo_y = 90;
+        let logo_y = 108;
 
         if let Some(logo) = &self.logo_img {
             logo.draw(graphics.raw(), logo_x, logo_y, logo_size, logo_size);
@@ -888,7 +890,7 @@ impl InstallerApp {
                 }
                 false
             }
-            ButtonId::LinkGitHub => {
+            ButtonId::Banner | ButtonId::LinkGitHub => {
                 let op = to_wide_null("open");
                 let url = to_wide_null("https://github.com/nanodevmc/oxDesktop");
                 unsafe {
@@ -922,6 +924,9 @@ impl InstallerApp {
                 // Языковая кнопка в правом верхнем углу
                 if Layout::language_rect(w).contains(x, y) {
                     return Some(ButtonId::Language);
+                }
+                if Layout::banner_rect(w).contains(x, y) {
+                    return Some(ButtonId::Banner);
                 }
                 // Ссылки в левом нижнем углу (друг под другом)
                 if Layout::link_telegram_rect().contains(x, y) {
