@@ -340,6 +340,9 @@ jobs:
             'CARGO_CACHE_SOURCE=none' >> $env:GITHUB_ENV
             Write-Host 'No Cargo cache release asset found; Cargo will populate it after packaging.'
           }
+          # A cache miss is normal on the first run; do not propagate gh's
+          # non-zero "asset not found" exit code to the workflow.
+          exit 0
 
       - name: Enable sccache
         if: steps.diff_check.outputs.skip_cpp_build != 'true'
