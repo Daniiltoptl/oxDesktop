@@ -232,6 +232,12 @@ void Launch() {
 			if (state.process == process) {
 				state.process = nullptr;
 				process->deleteLater();
+				gProxyActive.store(false, std::memory_order_release);
+				LOG(("oxWsProxy: process failed to start: %1").arg(process->errorString()));
+				auto &settings = Core::App().settings().proxy();
+				if (settings.isEnabled() && IsOurs(settings.selected())) {
+					Core::App().setCurrentProxy(MTP::ProxyData(), MTP::ProxyData::Settings::Disabled);
+				}
 			}
 		});
 	process->start();
