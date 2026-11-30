@@ -3131,7 +3131,7 @@ bool HistoryWidget::canUseComposeStash() const {
 
 bool HistoryWidget::hasStashableContent() const {
 	return _history
-		&& (!_field->empty()
+		&& (!_field->getLastText().trimmed().isEmpty()
 			|| _replyTo
 			|| _suggestOptions
 			|| readyToForward()
@@ -11685,7 +11685,7 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 		const auto headerBottom = _field->y() - st::historySendPadding;
 		p.fillRect(myrtlrect(0, backy, width(), headerBottom - backy), st::historyReplyBg);
 	}
-	if (inputOverride || material) {
+	if (inputOverride) {
 		auto hq = PainterHighQualityEnabler(p);
 		const auto margin = style::ConvertScale(6);
 		const auto pill = material

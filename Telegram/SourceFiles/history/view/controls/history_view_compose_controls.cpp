@@ -2666,7 +2666,7 @@ bool ComposeControls::canUseComposeStash() const {
 
 bool ComposeControls::hasStashableContent() const {
 	return _history
-		&& (!_field->empty()
+		&& (!_field->getLastText().trimmed().isEmpty()
 			|| replyingToMessage().replying()
 			|| readyToForward()
 			|| shouldShowRichDraftPreview()
@@ -5708,6 +5708,12 @@ void ComposeControls::updateAttachBotsMenu() {
 }
 
 void ComposeControls::paintBackground(QPainter &p, QRect full, QRect clip) {
+	if (!_backgroundRect
+		&& !_field->isHidden()
+		&& Extera::Bool(u"material_design"_q)
+		&& Extera::Bool(u"ox_md3_chats"_q, true)) {
+		return;
+	}
 	if (_backgroundRect) {
 		auto hq = PainterHighQualityEnabler(p);
 		p.setBrush(_st.bg);

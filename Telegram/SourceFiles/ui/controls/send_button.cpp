@@ -686,6 +686,11 @@ void SendButton::initVoiceRoundIcon(int index) {
 }
 
 void SendButton::paintVoiceRoundIcon(QPainter &p, bool over) {
+	const auto material = Extera::Bool(u"material_design"_q)
+		&& Extera::Bool(u"ox_md3_chats"_q, true);
+	if (material) {
+		PaintComposerActionBackground(p, rect(), over);
+	}
 	if (!isDisabled() && !_state.forbidden) {
 		paintRipple(
 			p,
@@ -696,7 +701,9 @@ void SendButton::paintVoiceRoundIcon(QPainter &p, bool over) {
 	if (_state.forbidden) {
 		p.setOpacity(kForbiddenOpacity);
 	}
-	const auto color = (isDisabled() || !over)
+	const auto color = material
+		? st::windowActiveTextFg->c
+		: (isDisabled() || !over)
 		? st::historyRecordVoiceFg->c
 		: st::historyRecordVoiceFgOver->c;
 	const auto toVideo = (_state.type == Type::Round);

@@ -139,6 +139,7 @@ bool StashManager::exchange() {
 			return false;
 		}
 	} else if (!_data.hasContent()) {
+		_data.show->showToast(tr::lng_message_empty(tr::now));
 		return false;
 	}
 	auto taken = history->takeComposeStash(key);
