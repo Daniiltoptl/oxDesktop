@@ -26,7 +26,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/text_custom_emoji.h"
 #include "main/main_session.h"
 #include "styles/style_basic.h"
-#include "styles/style_boxes.h"
+#include "styles/style_layers.h"
 #include "styles/style_info.h"
 
 namespace Info::Profile {
