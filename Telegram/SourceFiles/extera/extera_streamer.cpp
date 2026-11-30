@@ -96,6 +96,11 @@ bool CaptureFilter::eventFilter(QObject *object, QEvent *event) {
 	if (event->type() == QEvent::Show || event->type() == QEvent::WinIdChange) {
 		if (const auto widget = qobject_cast<QWidget*>(object)) {
 			if (widget->isWindow()) {
+				if (event->type() == QEvent::WinIdChange) {
+					// Affinity belongs to the native HWND. A recreated handle
+					// starts without the exclusion cached on this QWidget.
+					widget->setProperty("oxd_capture", -1);
+				}
 				ApplyCapture(widget);
 			}
 		}
