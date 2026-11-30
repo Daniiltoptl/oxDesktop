@@ -14,6 +14,7 @@ Ru:
 - Установщик Windows: баннер и подписи следуют выбранному языку, экран установки выровнен по центру, удаление стало безопаснее
 - Плагины: установка зависимостей восстанавливается после сбоя сети и не оставляет повреждённые файлы; для опасных плагинов доступна осознанная ручная установка с задержкой 15 и 3 секунды
 - Исправлены текстовые бейджи без кастомного эмодзи, цитирование локально сохранённого удалённого сообщения и возврат к прямому подключению после отказа встроенного обхода
+- Нажатие на бейдж открывает обновлённое окно в стиле Material Design 3 с 3D-моделью, ролью, номером и покупкой бейджа в боте
 - Обновлён испанский перевод благодаря участникам Crowdin ([Перевод проекта](tg://settings/extera))
 
 En:
@@ -30,6 +31,7 @@ En:
 - Windows installer: the banner and captions follow the chosen language, the installing screen is centred, and uninstallation is safer
 - Plugins: dependency installation now recovers after network failures without leaving broken files; dangerous plugins can be force-installed after deliberate 15-second and 3-second cooldowns
 - Fixed text-only badges without a custom emoji, quoting locally kept deleted messages, and returning to a direct connection after the built-in bypass fails
+- Clicking a badge opens an updated Material Design 3 dialog with the 3D model, role, number and badge purchase through the bot
 - Spanish translation updates from Crowdin contributors ([Project translation](tg://settings/extera))
 
 7.4.4 (21.11.2026)

@@ -91,6 +91,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/peer/video_userpic_player.h"
 #include "ui/rect.h"
 #include "ui/effects/numbers_animation.h"
+#include "ui/vertical_list.h"
+#include "styles/style_settings.h"
 #include "ui/text/text_utilities.h"
 #include "ui/widgets/fields/input_field.h"
 #include "ui/top_background_gradient.h"
@@ -575,7 +577,7 @@ TopBar::TopBar(
 			const auto custom = Extera::BadgeCustomText(peer);
 			const auto name = peer->name();
 			const auto kind = Extera::BadgeKindFor(peer);
-			const auto oxdToast = [weak, peer](const QString &text) {
+			const auto oxdToast = [weak, peer, name](const QString &text) {
 				const auto controller = weak.get();
 				if (!controller) {
 					return;
@@ -583,34 +585,109 @@ TopBar::TopBar(
 				const auto ours = Extera::IsOxDesktopBadge(peer);
 				const auto number = Extera::BadgeNumber(peer);
 				controller->show(Box([=](not_null<Ui::GenericBox*> box) {
-					box->setWidth(st::boxWideWidth);
-					box->setTitle(rpl::single(ours ? u"oxDesktop"_q : u"exteraGram"_q));
+					box->setStyle(st::exteraInstallBox);
+					box->setWidth(st::exteraInstallWidth + 24);
+					box->setNoContentMargin(true);
 					const auto hero = box->addRow(
-						object_ptr<Ui::FixedHeightWidget>(box, 160));
+						object_ptr<Ui::FixedHeightWidget>(box, 192));
 					const auto model = Ui::CreateChild<Extera::Arrow3DWidget>(hero);
 					model->setSupporterNumber(number);
 					model->setAccentColor(st::windowBgActive->c, st::boxBg->c);
 					hero->widthValue() | rpl::on_next([=](int width) {
-						model->setGeometry((width - 160) / 2, 0, 160, 160);
+						model->setGeometry((width - 176) / 2, 8, 176, 176);
 					}, hero->lifetime());
 					model->show();
-					box->addRow(object_ptr<Ui::FlatLabel>(
-						box,
-						rpl::single(text),
-						st::boxLabel));
-					box->addRow(object_ptr<Ui::FlatLabel>(
-						box,
-						(ours ? tr::lng_oxd_badge_notice() : tr::lng_extera_badge_notice()),
-						st::boxDividerLabel));
-					box->addLeftButton(tr::lng_oxd_support_title(), [=] {
+
+					box->addRow(
+						object_ptr<Ui::FlatLabel>(
+							box,
+							rpl::single(name),
+							st::exteraInstallName),
+						st::exteraInstallNamePadding,
+						style::al_top);
+					const auto brand = ours
+						? u"oxDesktop"_q
+						: u"exteraGram"_q;
+					const auto subtitle = (number > 0)
+						? (brand + u" \xC2\xB7 #"_q + QString::number(number))
+						: brand;
+					box->addRow(
+						object_ptr<Ui::FlatLabel>(
+							box,
+							rpl::single(subtitle),
+							st::exteraSubtitle),
+						style::margins(22, 4, 22, 8));
+
+					const auto card = box->addRow(
+						object_ptr<Ui::VerticalLayout>(box),
+						st::exteraInstallCardMargin);
+					card->paintRequest() | rpl::on_next([=] {
+						auto p = QPainter(card);
+						auto hq = PainterHighQualityEnabler(p);
+						p.setPen(Qt::NoPen);
+						p.setBrush(st::windowBgOver);
+						p.drawRoundedRect(
+							card->rect(),
+							st::exteraInstallCardRadius,
+							st::exteraInstallCardRadius);
+					}, card->lifetime());
+					card->add(
+						object_ptr<Ui::FlatLabel>(
+							card,
+							rpl::single(text),
+							st::exteraInstallDescription),
+						st::exteraInstallCardPadding);
+					box->addRow(
+						object_ptr<Ui::FlatLabel>(
+							box,
+							(ours
+								? tr::lng_oxd_badge_notice()
+								: tr::lng_extera_badge_notice()),
+							st::boxDividerLabel),
+						style::margins(22, 10, 22, 0));
+
+					const auto buy = ours && (number == 0);
+					const auto action = box->addRow(
+						object_ptr<Ui::RoundButton>(
+							box,
+							rpl::single(buy
+								? tr::lng_oxd_badge_get(tr::now)
+								: tr::lng_oxd_support_title(tr::now)),
+							st::exteraInstallButton),
+						st::exteraInstallButtonMargin);
+					const auto close = box->addRow(
+						object_ptr<Ui::RoundButton>(
+							box,
+							rpl::single(tr::lng_close(tr::now)),
+							st::exteraInstallCancel),
+						st::exteraInstallCancelMargin);
+					for (const auto button : { action, close }) {
+						button->setFullRadius(true);
+						button->setTextTransform(
+							Ui::RoundButtonTextTransform::NoTransform);
+					}
+					action->setClickedCallback([=] {
 						box->closeBox();
 						UrlClickHandler::Open(ours
-							? u"https://t.me/oxsup_bot?start=support"_q
+							? (buy
+								? u"https://t.me/oxsup_bot?start=buy"_q
+								: u"https://t.me/oxsup_bot?start=support"_q)
 							: u"https://t.me/exteraAuthBot?start=donate"_q);
 					});
-					box->addButton(tr::lng_close(), [=] {
-						box->closeBox();
-					});
+					close->setClickedCallback([=] { box->closeBox(); });
+					box->widthValue() | rpl::on_next([=](int width) {
+						const auto margin = st::exteraInstallButtonMargin;
+						const auto full = width
+							- margin.left()
+							- margin.right();
+						action->setFullWidth(full);
+						const auto cancelMargin = st::exteraInstallCancelMargin;
+						close->setFullWidth(
+							width - cancelMargin.left() - cancelMargin.right());
+					}, action->lifetime());
+					Ui::AddSkip(
+						box->verticalLayout(),
+						st::exteraInstallCancelMargin.bottom());
 				}));
 			};
 			if (Extera::PluginTrust::IsTrustedChannel(peer)) {

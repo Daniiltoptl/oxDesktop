@@ -534,6 +534,8 @@ jobs:
             $targetPyRel = Join-Path $release 'python\extera'
             New-Item -ItemType Directory -Path $targetPyRel -Force | Out-Null
             Copy-Item (Join-Path $pythonSrc '*') $targetPyRel -Recurse -Force
+            # Developer regression scripts are not part of the user package.
+            Remove-Item (Join-Path $targetPyRel 'tests') -Recurse -Force -ErrorAction SilentlyContinue
           }
           if (-not (Test-Path (Join-Path $release 'python\python311.dll'))) {
             throw 'Packaging invariant failed: python311.dll is missing from the client runtime.'

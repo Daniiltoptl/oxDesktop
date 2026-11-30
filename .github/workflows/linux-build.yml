@@ -304,6 +304,8 @@ jobs:
             rm -rf "$PKG/python/extera"
             mkdir -p "$PKG/python/extera"
             cp -r Telegram/SourceFiles/extera/python/. "$PKG/python/extera/"
+            # Developer regression scripts are not part of the user package.
+            rm -rf "$PKG/python/extera/tests"
             if [ -d "ocr_runtime" ]; then
               cp -r ocr_runtime "$PKG/ocr"
               chmod +x "$PKG/ocr/RapidOcrOnnx" 2>/dev/null || true
@@ -335,6 +337,8 @@ jobs:
                 ln -sf lib "$PKG/python311/lib64"
                 mkdir -p "$PKG/python/extera"
                 cp -r Telegram/SourceFiles/extera/python/. "$PKG/python/extera/"
+            # Developer regression scripts are not part of the user package.
+            rm -rf "$PKG/python/extera/tests"
                 if [ -d ocr_runtime ]; then
                   cp -r ocr_runtime "$PKG/ocr"
                   chmod +x "$PKG/ocr/RapidOcrOnnx" || true
