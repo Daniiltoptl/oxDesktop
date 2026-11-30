@@ -678,11 +678,8 @@ class BasePlugin:
         if method_name:
             short = "%s.%s" % (short, method_name)
         notes = self.__dict__.setdefault("_oxd_unsupported", [])
-        ox_notes = self.__dict__.setdefault("_oxd_unsupported", [])
         if short not in notes and len(notes) < 32:
             notes.append(short)
-        if short not in ox_notes and len(ox_notes) < 32:
-            ox_notes.append(short)
 
     def _oxd_virtual_hook(self, target, method_name, handler_obj, priority):
         key = self._oxd_target(target, method_name)
