@@ -184,9 +184,10 @@ void Session::watchDcKeyChanges() {
 		DEBUG_LOG(("AuthKey Info: dcTemporaryKeyChanged in Session %1"
 			).arg(_shiftedDcId));
 		if (const auto captured = _private) {
-			InvokeQueued(captured, [=] {
+			const auto shiftedDcId = _shiftedDcId;
+			InvokeQueued(captured, [captured, shiftedDcId] {
 				DEBUG_LOG(("AuthKey Info: calling Connection::updateAuthKey in Session %1"
-					).arg(_shiftedDcId));
+					).arg(shiftedDcId));
 				captured->updateAuthKey();
 			});
 		}
