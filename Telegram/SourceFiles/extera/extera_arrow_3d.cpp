@@ -333,9 +333,16 @@ void Arrow3DWidget::initializeGL() {
 		},
 		Qt::DirectConnection);
 
-	if (!initializeOpenGLFunctions()) {
-		// Do not call any GL entry points when function resolution failed.
-		LOG(("Extera Arrow3DWidget fallback: OpenGL functions unavailable."));
+	if (QOpenGLContext::currentContext() != ctx) {
+		LOG(("Extera Arrow3DWidget fallback: rendering context is not current."));
+		_glFailed = true;
+		update();
+		return;
+	}
+	initializeOpenGLFunctions();
+	if (!hasOpenGLFeature(QOpenGLFunctions::Shaders)
+		|| !hasOpenGLFeature(QOpenGLFunctions::Buffers)) {
+		LOG(("Extera Arrow3DWidget fallback: shaders or buffers unavailable."));
 		_glFailed = true;
 		update();
 		return;
