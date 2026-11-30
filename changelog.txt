@@ -1,84 +1,30 @@
-7.4.7 (30.11.2026)
+7.4.7 (03.12.2026)
 
 Ru:
-- Перенесено восстановление видеопотока после ошибки загрузки с освобождением неудачных частей файла
-- Перенесены исправления upstream 7.4.7: краши предложенных постов и смены темы, экспорт Unicode, чек-листы, декодирование видео, таймлайн редактора и ожидание ключей MTProto
-- Исправлено зависание при ошибке открытия debug-лога и сохранение черновика при отмене отправки контакта поддержки
-- Ghost Mode учитывает тип чата при отправке квитанций просмотра медиа и увеличении счётчика просмотров канала
-- Защита от захвата в режиме стримера повторно применяется при пересоздании окна Windows
-- Монохромные emoji в начале названия папки используются как её иконка в боковой панели, вкладках и настройках
-- Добавлены 374 проверенные строки испанского перевода из Crowdin
-- Загрузка Python из папки `python/` через Windows private assembly и проверка загрузчика перед упаковкой
-- Исправлен кеш Windows-компиляции: отключены некэшируемые PCH-флаги с сохранением необходимых заголовков
-- Исправлены фон emoji, кнопки отправки и записи, цвет и прозрачность удалённых сообщений и обновление размера стикеров
-- Добавлены выключатели OCR и выбор AI-провайдера, перенесён выбор шрифта и разделены карточки настроек сообщений
-- Исправлены сохранение настроек плагинов и обновление времени последнего посещения в профиле
-- Исправлены обновление бейджей, подписи ролей и краш при чтении ещё не загруженного диалога
-- Добавлены диалоги бейджей с 3D-превью и предложение отправить отчёт разработчику после краша
-- Сохранение локальных настроек больше не называется облачной синхронизацией и сообщает об ошибке записи
-- Префикс кода и файлов `exd` заменён на `oxd`, старые импорты плагинов поддерживаются переходным модулем
-- AppImage и установщик Linux с ярлыком, обновлением и параметрами `--prefix` / `--uninstall`
-- Кэши Cargo и CMake в Windows CI, поставка Python runtime для плагинов
-- Обновлены README, скрипты установки и SVG-иллюстрации
-- Добавлена очистка компонентов Python, OCR и логов при удалении приложения
-- Встроенный деинсталлятор (`uninstall.exe`) прямо в папке программы с выбором очистки данных
-- Распознавание текста с фото и команда распознавания в меню изображения ([Распознавание](tg://settings/extera/chats?=ocr_enabled))
-- Кнопка быстрого распознавания текста в окне просмотра медиа ([Чаты](tg://settings/extera/chats?=ocr_button))
-- Надежный параллельный обход MTProto TCP и WebSocket в oxWsProxy ([Прокси](tg://settings/proxy?=ws_proxy))
-- Полная поддержка прямых ссылок tg://settings/chats и подсветка опций ([Чаты](tg://settings/chats))
-- Расширенный Material Design 3 для кнопок чатов и навигации с возможностью выключения ([Оформление](tg://settings/extera/appearance?=material_design))
-- Новые подпункты Material Design 3 в настройках («Чаты», «Свечение и полупрозрачность») ([Оформление](tg://settings/extera/appearance?=material_design))
-- Полупрозрачные поверхности и скругленные кнопки MD3 в интерфейсе чатов ([Чаты](tg://settings/chats))
-- Автовыбор и мгновенное переключение языка в правом верхнем углу инсталлятора
-- Восстановлены значки и профили ExteraGram API по прямым HTTPS-запросам ([Профиль](tg://settings/extera))
-- Исправлено наложение крестика закрытия на баннер 5-летия exteraGram ([Окно 5-летия](tg://settings/extera))
-- Волновой анимированный прогресс-бар в аудиоплеере ([Плеер](tg://settings/extera?highlight=wave_player))
-- Пометка удалённых сообщений и сохранение уже загруженных сообщений в текущем сеансе ([Чаты](tg://settings/chats?highlight=deleted_messages))
-- Настройки отправки статуса онлайн, прочтения и индикации набора текста в режиме призрака ([Режим призрака](tg://settings/extera?highlight=ghost_mode))
-- Прозрачный экспорт снимков без углов («Снимок») ([Снимок](tg://settings/extera?highlight=shot))
-- Звонки и мультимедиа через прокси без разрывов ([Звонки](tg://settings/calls))
-- Бэкапы и надёжное сохранение настроек ([Настройки oxDesktop](tg://settings/extera))
-- Режим стримера выключен по умолчанию ([Конфиденциальность](tg://settings/privacy?highlight=streamer_mode))
+- Новое оформление чатов и навигации Material Design 3 с настройками внешнего вида ([Оформление](tg://settings/extera/appearance?=material_design))
+- Настройки размера стикеров, цвета и прозрачности пометки удалённых сообщений ([Сообщения](tg://settings/extera/chats))
+- Распознавание текста на фотографиях: команда в меню изображения и кнопка в просмотрщике ([Перевод](tg://settings/extera))
+- Выбор AI-сервиса и модели для чата с собственным API-ключом ([ИИ и плагины](tg://settings/extera))
+- Настройки Ghost Mode для онлайн-статуса, прочтения и индикатора набора ([Конфиденциальность](tg://settings/extera?highlight=ghost_mode))
+- Режим стримера с настройками скрытия данных и защиты от захвата экрана ([Режим стримера](tg://settings/extera?highlight=streamer_mode))
+- Монохромные emoji в названиях папок могут служить их иконками ([Папки](tg://settings/folders))
+- Улучшения редактора видео, чек-листов, экспорта сообщений и восстановления воспроизведения после ошибки загрузки
+- Покупка личного бейджа oxDesktop в боте; бейдж виден пользователям oxDesktop ([Открыть бота](https://t.me/oxsup_bot))
+- AppImage и установщик для Linux; обновлённый установщик Windows ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
+- Обновлён испанский перевод благодаря участникам Crowdin ([Перевод проекта](tg://settings/extera))
 
 En:
-- Port failed video stream recovery and release failed file parts before retrying
-- Port upstream 7.4.7 fixes for suggested-post and topic-move crashes, Unicode export, checklists, video decoding, editor timelines, and MTProto key waiters
-- Fix hangs when opening debug logs fails and preserve drafts when cancelling support contact sharing
-- Respect per-chat Ghost Mode options for media playback receipts and channel view increments
-- Reapply streamer capture protection when Windows recreates a native window
-- Use leading monochrome emoji as folder icons in the sidebar, tabs, and settings
-- Import 374 reviewed Spanish translations from Crowdin
-- Load Python from `python/` through a Windows private assembly and validate loader binding before packaging
-- Fix Windows compiler caching by disabling uncacheable PCH flags while retaining required headers
-- Fix emoji backgrounds, send/record buttons, deleted-message color and opacity, and live sticker size changes
-- Add OCR controls and AI provider selection, move the font picker, and separate message settings cards
-- Fix plugin settings persistence and offline profile status refresh
-- Fix badge refresh, role captions, and a crash when reading a dialog whose folder is not yet known
-- Add badge dialogs with 3D previews and a prompt to report a previous crash to the developer
-- Describe local settings saving accurately and report disk-write failures
-- Rename `exd` code and file prefixes to `oxd`, with an import migration for existing plugins
-- AppImage and Linux installer with desktop integration, updates, `--prefix`, and `--uninstall`
-- Cargo and CMake caches in Windows CI, bundled Python runtime for plugins
-- Updated README, installation scripts, and SVG illustrations
-- Added Python, OCR, and log cleanup when uninstalling
-- Standalone uninstaller (`uninstall.exe`) in app directory with optional user data cleanup
-- Text recognition from photos and a recognition action in the image menu ([Recognition](tg://settings/extera/chats?=ocr_enabled))
-- Direct text recognition action in photo overlay view ([Chats](tg://settings/extera/chats?=ocr_button))
-- Reliable MTProto TCP & WebSocket fallback engine in oxWsProxy ([Proxy](tg://settings/proxy?=ws_proxy))
-- Direct support for tg://settings/chats deep links and parameter highlighting ([Chats](tg://settings/chats))
-- Expanded Material Design 3 surfaces for chat buttons with instant toggle ([Appearance](tg://settings/extera/appearance?=material_design))
-- New Material Design 3 sub-toggles ("Chats", "Glow and Translucency") in Appearance settings ([Appearance](tg://settings/extera/appearance?=material_design))
-- Translucent frosted surfaces and rounded MD3 buttons in chat interface ([Chats](tg://settings/chats))
-- Dynamic system language detection and instant switcher button in installer corner
-- Restored ExteraGram API badges and profiles via clean HTTPS ([Profile](tg://settings/extera))
-- Fixed close button overlap on exteraGram 5th anniversary banner ([5th Anniversary](tg://settings/extera))
-- Animated wavy seekbar in full audio player ([Player](tg://settings/extera?highlight=wave_player))
-- Deleted-message marker and retention of loaded messages during the current session ([Chats](tg://settings/chats?highlight=deleted_messages))
-- Ghost Mode controls for online presence, read receipts, and typing indicators ([Ghost Mode](tg://settings/extera?highlight=ghost_mode))
-- Clean transparent screenshot export ("Shot") ([Shot](tg://settings/extera?highlight=shot))
-- Uninterrupted calls and media transfer through proxy ([Calls](tg://settings/calls))
-- Reliable settings storage and automated backups ([oxDesktop Settings](tg://settings/extera))
-- Streamer mode disabled by default ([Privacy](tg://settings/privacy?highlight=streamer_mode))
+- Material Design 3 chat and navigation styling with appearance controls ([Appearance](tg://settings/extera/appearance?=material_design))
+- Sticker size, deleted-message marker color and opacity controls ([Messages](tg://settings/extera/chats))
+- Text recognition in photos from the image menu and media viewer ([Translation](tg://settings/extera))
+- AI service and model selection using your own API key ([AI and plugins](tg://settings/extera))
+- Ghost Mode controls for online status, read receipts and typing indicators ([Privacy](tg://settings/extera?highlight=ghost_mode))
+- Streamer Mode controls for hidden information and screen capture protection ([Streamer Mode](tg://settings/extera?highlight=streamer_mode))
+- Use leading monochrome emoji as folder icons ([Folders](tg://settings/folders))
+- Improvements to video editing, checklists, message exports and playback recovery after a download error
+- Get a personal oxDesktop badge through the bot; badges are visible to oxDesktop users ([Open bot](https://t.me/oxsup_bot))
+- AppImage and installer for Linux, plus an updated Windows installer ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
+- Spanish translation updates from Crowdin contributors ([Project translation](tg://settings/extera))
 
 7.4.4 (21.11.2026)
 
