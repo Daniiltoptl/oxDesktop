@@ -333,7 +333,13 @@ void Arrow3DWidget::initializeGL() {
 		},
 		Qt::DirectConnection);
 
-	initializeOpenGLFunctions();
+	if (!initializeOpenGLFunctions()) {
+		// Do not call any GL entry points when function resolution failed.
+		LOG(("Extera Arrow3DWidget fallback: OpenGL functions unavailable."));
+		_glFailed = true;
+		update();
+		return;
+	}
 	cleanupGL();
 
 	std::vector<Vertex> vertices;
