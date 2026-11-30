@@ -2279,6 +2279,21 @@ Api::SendAction ChatWidget::prepareSendAction(
 		Api::SendOptions options) const {
 	auto result = Api::SendAction(_history, options);
 	result.replyTo = replyTo();
+	if (const auto item = result.replyTo.messageId
+		? session().data().message(result.replyTo.messageId)
+		: nullptr; item && item->isDeleted()) {
+		// Anti-delete keeps the text locally, but the server-side message
+		// is gone, so a reply or a quote pointing at it is rejected with
+		// QUOTED_MESSAGE_INVALID. Send the text as a regular message and
+		// keep the user informed instead of losing the draft.
+		result.replyTo.messageId = {};
+		result.replyTo.quote = {};
+		result.replyTo.richQuote.reset();
+		result.replyTo.quoteOffset = 0;
+		result.replyTo.todoItemId = 0;
+		result.replyTo.pollOption = {};
+		controller()->showToast(tr::lng_oxd_quote_deleted_sent(tr::now));
+	}
 
 	if (mode() == Mode::History) {
 		if (const auto forum = _history->asForum()) {

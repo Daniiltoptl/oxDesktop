@@ -870,6 +870,13 @@ bool AddReplyToMessageAction(
 			tr::now,
 			Ui::Text::FixAmpersandInAction);
 	menu->addAction(std::move(text), [=, itemId = item->fullId()] {
+		const auto controller = list->controller();
+		const auto current = controller->session().data().message(itemId);
+		if (current && current->isDeleted()) {
+			// The local anti-delete copy is not a valid server-side target.
+			controller->showToast(tr::lng_oxd_quote_deleted(tr::now));
+			return;
+		}
 		list->replyToMessageRequestNotify({
 			.messageId = itemId,
 			.quote = quote.highlight.quote,

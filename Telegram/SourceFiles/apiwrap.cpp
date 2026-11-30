@@ -625,6 +625,11 @@ void ApiWrap::sendMessageFail(
 		} else if (show) {
 			show->showToast(error);
 		}
+	} else if (show && error == u"QUOTED_MESSAGE_INVALID"_q) {
+		// The source message was removed on the server after the reply was
+		// composed. Keep the failed local copy (the text is not lost) and
+		// explain why the reply was rejected instead of a raw RPC error.
+		show->showToast(tr::lng_oxd_quote_deleted_sent(tr::now));
 	} else if (show) {
 		show->showToast(error);
 	}
