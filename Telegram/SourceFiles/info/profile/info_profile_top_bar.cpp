@@ -1145,11 +1145,12 @@ void TopBar::finalizeActions(
 			}
 		}
 		const auto collapseSingle = (ratio < 0.95 && visibleCount <= 1);
-		const auto resultHeight = (collapseSingle || ratio <= 0.5)
+		const auto resultHeight = (collapseSingle || ratio <= 0.75)
 			? 0
 			: (ratio >= 1.)
 			? h
-			: int(h * (ratio - 0.5) / 0.5);
+			: int(h * (ratio - 0.75) / 0.25);
+		_actions->setAttribute(Qt::WA_TransparentForMouseEvents, !resultHeight);
 		_actions->setGeometry(
 			padding.left(),
 			size.height() - resultHeight - padding.bottom(),

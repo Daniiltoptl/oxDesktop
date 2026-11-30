@@ -118,7 +118,12 @@ void TopBarActionButton::paintEvent(QPaintEvent *e) {
 
 	const auto progress = float64(height())
 		/ st::infoProfileTopBarActionButtonSize;
-	p.setOpacity(progress);
+	const auto visible = std::clamp(
+		(progress - kIconFadeStart) / kIconFadeRange, 0., 1.);
+	if (!visible) {
+		return;
+	}
+	p.setOpacity(visible);
 
 	p.setPen(Qt::NoPen);
 	p.setBrush(_bgColor);
@@ -130,10 +135,10 @@ void TopBarActionButton::paintEvent(QPaintEvent *e) {
 			? _overAnimation.value(isOver() ? 1. : 0.)
 			: 0.;
 		if (hovered > 0.) {
-			p.setOpacity(progress * hovered);
+			p.setOpacity(visible * hovered);
 			p.setBrush(*_rippleColor);
 			p.drawRoundedRect(rect(), st::boxRadius, st::boxRadius);
-			p.setOpacity(progress);
+			p.setOpacity(visible);
 		}
 	}
 
@@ -143,9 +148,7 @@ void TopBarActionButton::paintEvent(QPaintEvent *e) {
 	const auto iconTop = st::infoProfileTopBarActionButtonIconTop;
 
 	if (_lottie || _icon) {
-		const auto iconScale = (progress > kIconFadeStart)
-			? (progress - kIconFadeStart) / kIconFadeRange
-			: 0.0;
+		const auto iconScale = visible;
 		p.setOpacity(iconScale);
 		p.save();
 		const auto iconLeft = (width() - iconSize) / 2.;
@@ -165,7 +168,7 @@ void TopBarActionButton::paintEvent(QPaintEvent *e) {
 			}
 		}
 		p.restore();
-		p.setOpacity(progress);
+		p.setOpacity(visible);
 	}
 
 	const auto skip = st::infoProfileTopBarActionButtonTextSkip;

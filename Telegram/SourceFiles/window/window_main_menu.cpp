@@ -620,6 +620,7 @@ MainMenu::MainMenu(
 			_oxdBadge->updated()))
 	) | rpl::on_next([=] {
 		moveBadge();
+		updateControlsGeometry();
 	}, lifetime());
 	_badge->setPremiumClickCallback([=] {
 		chooseEmojiStatus();
@@ -1157,6 +1158,8 @@ void MainMenu::updateControlsGeometry() {
 	if (_resetScaleButton) {
 		_resetScaleButton->moveToRight(0, 0);
 	}
+	_setEmojiStatus->resizeToWidth(std::max(0,
+		width() - st::mainMenuCoverStatusLeft - _toggleAccounts->rightSkip()));
 	_setEmojiStatus->moveToLeft(
 		st::mainMenuCoverStatusLeft,
 		st::mainMenuCoverStatusTop,
