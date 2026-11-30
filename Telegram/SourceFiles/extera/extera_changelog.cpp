@@ -4,7 +4,9 @@
 
 #include "base/call_delayed.h"
 #include "boxes/translate_box.h"
+#include "chat_helpers/compose/compose_show.h"
 #include "core/application.h"
+#include "core/click_handler_types.h"
 #include "core/version.h"
 #include "data/data_user.h"
 #include "extera/extera_config.h"
@@ -15,6 +17,7 @@
 #include "main/main_session.h"
 #include "settings.h"
 #include "ui/layers/generic_box.h"
+#include "ui/text/text_extended_data.h"
 #include "ui/text/text_utilities.h"
 #include "ui/vertical_list.h"
 #include "ui/widgets/buttons.h"
@@ -408,8 +411,23 @@ void Load(Fn<void()> done) {
 
 void FillReleaseContent(
 		not_null<Ui::VerticalLayout*> content,
+		not_null<Window::SessionController*> controller,
 		const StructuredRelease &release,
 		bool isUpdate) {
+	const auto prepareLabel = [show = controller->uiShow()](
+			not_null<Ui::FlatLabel*> label) {
+		label->setSelectable(true);
+		label->setClickHandlerFilter([=](
+				const ClickHandlerPtr &handler,
+				Qt::MouseButton button) {
+			if (dynamic_cast<Ui::Text::PreClickHandler*>(handler.get())) {
+				handler->onClick({ button, QVariant::fromValue(
+					ClickHandlerContext{ .show = show }) });
+				return false;
+			}
+			return true;
+		});
+	};
 	auto title = Ui::Text::Bold(u"oxDesktop "_q + release.version);
 	if (release.date.isValid()) {
 		title.append(QString::fromUtf8("  \xC2\xB7  ")).append(
@@ -525,7 +543,7 @@ void FillReleaseContent(
 						rpl::single(FormatItem(item)),
 						st::boxLabel),
 					st::boxRowPadding);
-				label->setSelectable(true);
+				prepareLabel(label);
 			}
 			Ui::AddSkip(subInner, st::settingsCheckboxesSkip);
 		}
@@ -537,7 +555,7 @@ void FillReleaseContent(
 					rpl::single(FormatItem(item)),
 					st::boxLabel),
 				st::boxRowPadding);
-			label->setSelectable(true);
+			prepareLabel(label);
 		}
 	}
 }
@@ -565,7 +583,7 @@ void Fill(
 			|| currentVer.startsWith(rel.version.trimmed());
 	});
 	const auto &release = (it != end(state.releases)) ? *it : state.releases.front();
-	FillReleaseContent(content, release, false);
+		FillReleaseContent(content, controller, release, false);
 }
 
 [[nodiscard]] TextWithEntities TranslationText() {
@@ -674,7 +692,7 @@ void ShowUpdate(
 				release.version = version;
 			}
 		}
-		FillReleaseContent(box->verticalLayout(), release, true);
+		FillReleaseContent(box->verticalLayout(), controller, release, true);
 
 		box->addButton(tr::lng_update_telegram(), [=] {
 			box->closeBox();
