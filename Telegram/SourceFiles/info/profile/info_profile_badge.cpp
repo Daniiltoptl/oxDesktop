@@ -25,13 +25,16 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/power_saving.h"
 #include "ui/text/text_custom_emoji.h"
 #include "main/main_session.h"
+#include "styles/style_basic.h"
+#include "styles/style_boxes.h"
 #include "styles/style_info.h"
 
 namespace Info::Profile {
 namespace {
 
 [[nodiscard]] bool HasPremiumClick(const Badge::Content &content) {
-	return content.badge == BadgeType::Premium
+	return !content.text.isEmpty()
+		|| content.badge == BadgeType::Premium
 		|| content.badge == BadgeType::Trusted
 		|| (content.badge == BadgeType::Verified && content.emojiStatusId);
 }
@@ -89,6 +92,9 @@ void Badge::setContent(Content content) {
 	}
 	_view.create(_parent);
 	_view->setAccessibleName([&] {
+		if (!_content.text.isEmpty()) {
+			return _content.text;
+		}
 		switch (_content.badge) {
 		case BadgeType::Verified:
 			return tr::lng_sr_verified_badge(tr::now);
@@ -111,7 +117,38 @@ void Badge::setContent(Content content) {
 		Unexpected("badge type");
 	}());
 	_view->show();
-	switch (_content.badge) {
+	if (!_content.text.isEmpty()) {
+		const auto &font = st::semiboldFont;
+		const auto textLimit = int(st::boxWideWidth / 3);
+		const auto padding = QMargins(8, 3, 8, 3);
+		const auto width = std::min(font->width(_content.text), textLimit)
+			+ padding.left()
+			+ padding.right();
+		const auto height = font->height
+			+ padding.top()
+			+ padding.bottom();
+		_view->resize(width, height);
+		_view->paintRequest(
+		) | rpl::on_next([=, badge = _view.data()] {
+			auto p = QPainter(badge);
+			auto hq = PainterHighQualityEnabler(p);
+			const auto color = (_overrideSt
+				? _overrideSt->premiumFg
+				: st::windowActiveTextFg)->c;
+			auto background = color;
+			background.setAlphaF(0.16);
+			p.setPen(Qt::NoPen);
+			p.setBrush(background);
+			const auto rect = badge->rect();
+			p.drawRoundedRect(rect, rect.height() / 2., rect.height() / 2.);
+			p.setPen(color);
+			p.setFont(font);
+			p.drawText(
+				rect,
+				Qt::AlignCenter,
+				font->elided(_content.text, textLimit));
+		}, _view->lifetime());
+	} else switch (_content.badge) {
 	case BadgeType::Verified:
 	case BadgeType::BotVerified:
 	case BadgeType::Premium: {
@@ -334,6 +371,7 @@ rpl::producer<Badge::Content> VerifiedContentForPeer(
 			Data::PeerUpdate::Flag::EmojiStatus)
 	) | rpl::map([=](BadgeType badge, auto) {
 		const auto extera = Extera::BadgeEmoji(peer);
+		const auto custom = Extera::BadgeCustomText(peer);
 		const auto trusted = Extera::PluginTrust::IsTrustedChannel(peer);
 		if (badge != BadgeType::Verified) {
 			if (trusted) {
@@ -345,6 +383,14 @@ rpl::producer<Badge::Content> VerifiedContentForPeer(
 					};
 				}
 				return Badge::Content{ BadgeType::Trusted };
+			} else if (!custom.isEmpty()
+				&& !Extera::BadgeHasCustomEmoji(peer)) {
+				// A custom caption is a valid badge on its own, even without
+				// a resolvable custom emoji, so render it as a text pill.
+				return Badge::Content{
+					.badge = BadgeType::Verified,
+					.text = custom,
+				};
 			} else if (extera) {
 				return Badge::Content{
 					BadgeType::Premium,

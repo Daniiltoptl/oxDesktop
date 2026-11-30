@@ -612,6 +612,17 @@ DocumentId BadgeEmoji(not_null<PeerData*> peer) {
 	return DocumentId();
 }
 
+bool BadgeHasCustomEmoji(not_null<PeerData*> peer) {
+	const auto bare = BareId(peer);
+	if (!bare) {
+		return false;
+	}
+	MaybeFetchProfile(peer);
+	const auto &items = State().items;
+	const auto it = items.find(bare);
+	return (it != end(items)) && (it->second.badgeDocumentId != 0);
+}
+
 QString BadgeCustomText(not_null<PeerData*> peer) {
 	const auto bare = BareId(peer);
 	if (!bare) {

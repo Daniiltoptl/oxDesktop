@@ -53,6 +53,7 @@ public:
 		BadgeType badge = BadgeType::None;
 		EmojiStatusId emojiStatusId;
 		bool communityBadge = false;
+		QString text;
 
 		friend inline bool operator==(Content, Content) = default;
 	};
