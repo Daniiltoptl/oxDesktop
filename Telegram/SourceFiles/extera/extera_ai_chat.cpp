@@ -497,11 +497,31 @@ void TestAiConnection(not_null<Window::SessionController*> controller) {
 
 void SetAiProvider(int provider) {
 	auto &config = Config::Instance();
-	config.setString(u"ai_chat_custom_url"_q, QString());
-	config.setString(u"ai_chat_custom_model"_q, QString());
-	config.setInt(u"ai_chat_provider"_q, std::clamp(provider, 0, 5));
-	if (provider > 0 && provider < 5) {
+	provider = std::clamp(provider, 0, 5);
+	const auto previous = std::clamp(Int(u"ai_chat_provider"_q), 0, 5);
+	if (previous == provider) {
+		return;
+	}
+	const auto fields = {
+		u"key"_q,
+		u"custom_url"_q,
+		u"custom_model"_q,
+	};
+	for (const auto &field : fields) {
+		const auto activeKey = u"ai_chat_"_q + field;
+		config.setString(
+			u"ai_chat_provider_%1_"_q.arg(previous) + field,
+			String(activeKey));
+		config.setString(activeKey,
+			String(u"ai_chat_provider_%1_"_q.arg(provider) + field));
+	}
+	config.setInt(u"ai_chat_provider"_q, provider);
+	if (provider > 0 && provider < 5
+		&& String(u"ai_chat_custom_url"_q).isEmpty()) {
 		config.setString(u"ai_chat_custom_url"_q, OpenAiEndpoint(provider));
+	}
+	if (provider > 0 && provider < 5
+		&& String(u"ai_chat_custom_model"_q).isEmpty()) {
 		config.setString(u"ai_chat_custom_model"_q, ModelName());
 	}
 }
