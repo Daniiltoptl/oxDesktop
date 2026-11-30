@@ -215,7 +215,7 @@ void ShowWelcomeBox(not_null<Window::SessionController*> controller) {
 				content,
 				tr::lng_oxd_badge_get(),
 				u"@oxsup_bot"_q,
-				u"https://t.me/oxsup_bot?start=support"_q,
+				u"https://t.me/oxsup_bot?start=buy"_q,
 				&st::menuIconPremium);
 			box->addButton(tr::lng_oxd_wizard_setup(), [=] {
 				base::call_delayed(0, box, [=] {

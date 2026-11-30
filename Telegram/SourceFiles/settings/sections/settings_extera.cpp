@@ -900,9 +900,11 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 		});
 
 		box->addButton(
-			rpl::single(isPurchased ? u"Подробнее о бейдже"_q : u"Получить бейдж"_q),
+			rpl::single(isPurchased ? u"Подробнее о бейдже"_q : u"Купить бейдж в боте"_q),
 			[=] {
-				UrlClickHandler::Open(u"https://t.me/oxsup_bot?start=support"_q);
+				UrlClickHandler::Open(isPurchased
+					? u"https://t.me/oxsup_bot?start=support"_q
+					: u"https://t.me/oxsup_bot?start=buy"_q);
 			});
 		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
 	}));

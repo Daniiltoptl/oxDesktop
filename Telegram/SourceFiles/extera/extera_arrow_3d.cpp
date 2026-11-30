@@ -522,7 +522,10 @@ void Arrow3DWidget::paintGL() {
 }
 
 void Arrow3DWidget::paintEvent(QPaintEvent *event) {
-	if (_glFailed) {
+	const auto ctx = context();
+	if (_glFailed || !ctx || !ctx->isValid()) {
+		// Never let Qt paint a QOpenGLWidget without a usable context: the
+		// 3D badge dialog must fall back to the 2D arrow instead of crashing.
 		QPainter painter(this);
 		paintFallback2D(painter);
 		return;

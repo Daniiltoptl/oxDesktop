@@ -124,6 +124,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include <QtCore/QStandardPaths>
 #include <QtCore/QMimeDatabase>
+#include <QtCore/QDateTime>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QScreen>
 
@@ -139,6 +140,17 @@ constexpr auto kClearEmojiImageSourceTimeout = 10 * crl::time(1000);
 LaunchState GlobalLaunchState/* = LaunchState::Running*/;
 
 void SetCrashAnnotationsGL() {
+	// Make the saved crash report self-describing before any UI exists, so a
+	// startup crash can still be attributed to a build and an environment.
+	CrashReports::SetAnnotation(
+		"Version",
+		QString::fromLatin1(AppVersionStr));
+	CrashReports::SetAnnotation(
+		"System",
+		::Platform::SystemVersionPretty());
+	CrashReports::SetAnnotation(
+		"Started",
+		QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
 #ifdef DESKTOP_APP_USE_ANGLE
 	CrashReports::SetAnnotation("OpenGL ANGLE", [] {
 		if (Core::App().settings().disableOpenGL()) {
