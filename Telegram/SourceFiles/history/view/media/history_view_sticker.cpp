@@ -101,7 +101,7 @@ Sticker::Sticker(
 , _sensitiveBlurred(parent->data()->isMediaSensitive()) {
 	Extera::Config::Instance().intChanges(u"sticker_size"_q)
 		| rpl::skip(1)
-		| rpl::start_with_next([=] {
+		| rpl::on_next([=] {
 			initSize(_customSize);
 			_parent->history()->owner().requestViewResize(_parent);
 		}, _settingsLifetime);

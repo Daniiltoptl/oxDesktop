@@ -612,7 +612,7 @@ Message::Message(
 				|| key == u"deleted_mark_color"_q
 				|| key == u"deleted_opacity"_q;
 		})
-		| rpl::start_with_next([=] {
+		| rpl::on_next([=] {
 			if (data->isDeleted()) {
 				history()->owner().requestViewResize(this);
 			}

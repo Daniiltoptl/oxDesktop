@@ -2,7 +2,7 @@
 
 Ru:
 - Монохромные emoji в начале названия папки используются как её иконка в боковой панели, вкладках и настройках
-- Добавлены 263 проверенные строки испанского перевода из Crowdin
+- Добавлены 374 проверенные строки испанского перевода из Crowdin
 - Загрузка Python из папки `python/` через Windows private assembly и проверка загрузчика перед упаковкой
 - Исправлен кеш Windows-компиляции: отключены некэшируемые PCH-флаги с сохранением необходимых заголовков
 - Исправлены фон emoji, кнопки отправки и записи, цвет и прозрачность удалённых сообщений и обновление размера стикеров
@@ -37,7 +37,7 @@ Ru:
 
 En:
 - Use leading monochrome emoji as folder icons in the sidebar, tabs, and settings
-- Import 263 reviewed Spanish translations from Crowdin
+- Import 374 reviewed Spanish translations from Crowdin
 - Load Python from `python/` through a Windows private assembly and validate loader binding before packaging
 - Fix Windows compiler caching by disabling uncacheable PCH flags while retaining required headers
 - Fix emoji backgrounds, send/record buttons, deleted-message color and opacity, and live sticker size changes
