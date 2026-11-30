@@ -1,4 +1,5 @@
 #include "extera/extera_welcome.h"
+#include "base/timer.h"
 #include "history/history.h"
 #include "extera/extera_changelog.h"
 
@@ -719,7 +720,8 @@ void StartWelcome() {
 	) | rpl::filter([](Main::Session *session) {
 		return session != nullptr;
 	}) | rpl::take(1) | rpl::on_next([](Main::Session *session) {
-		base::call_delayed(1500, [] {
+		const auto timer = Lifetime().make_state<base::Timer>();
+		timer->setCallback([timer] {
 			const auto window = Core::App().activePrimaryWindow();
 			const auto controller = window
 				? window->sessionController()
@@ -727,6 +729,7 @@ void StartWelcome() {
 			if (!controller) {
 				return;
 			}
+			timer->cancel();
 			const auto lastCrash = Core::Sandbox::Instance().takeLastCrashDump();
 			if (!lastCrash.isEmpty()) {
 				const auto reportPath = cWorkingDir() + u"tdata/last-oxdesktop-crash.txt"_q;
@@ -759,6 +762,7 @@ void StartWelcome() {
 				CheckSponsorChannel(controller);
 			}
 		});
+		timer->callEach(1500);
 	}, Lifetime());
 }
 

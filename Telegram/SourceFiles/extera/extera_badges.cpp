@@ -147,6 +147,12 @@ bool ApplySingleProfile(const QJsonObject &obj) {
 			ReadId(badgeObj.value(u"documentId"_q)));
 		profile.badgeText = badgeObj.value(u"text"_q).toString();
 	}
+	if (!profile.badgeDocumentId && !profile.badgeText.isEmpty()
+		&& (incomingType == u"USER"_q || incomingType == u"CHAT"_q)) {
+		// A custom caption does not require a custom emoji in ExteraGram.
+		// Render its default arrow without inventing a supporter role.
+		profile.badgeDocumentId = kExteraArrowsEmoji;
+	}
 	if (profile.badgeDocumentId == 0) {
 		if (profile.status == u"SUPPORTER"_q
 			|| profile.type.compare(u"extera"_q, Qt::CaseInsensitive) == 0
