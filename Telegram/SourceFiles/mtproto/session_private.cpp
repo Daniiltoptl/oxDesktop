@@ -125,6 +125,17 @@ void WrapInvokeAfter(
 	return different;
 }
 
+// Adapted from upstream 147388f4, paired with temporary-key cleanup fixes.
+void WakeKeyWaiters(not_null<Instance*> instance, ShiftedDcId shiftedDcId) {
+	const auto bareDcId = BareDcId(shiftedDcId);
+	const auto dcId = isTemporaryDcId(bareDcId)
+		? getRealIdFromTemporaryDcId(bareDcId)
+		: bareDcId;
+	InvokeQueued(instance, [instance, dcId] {
+		instance->dcTemporaryKeyChanged(dcId);
+	});
+}
+
 base::options::toggle OptionPreferIPv6({
 	.id = kOptionPreferIPv6,
 	.name = "Prefer IPv6",
@@ -168,11 +179,15 @@ SessionPrivate::SessionPrivate(
 }
 
 SessionPrivate::~SessionPrivate() {
+	const auto hadKeyCreator = (_keyCreator != nullptr);
 	releaseKeyCreationOnFail();
 	doDisconnect();
 
 	Expects(!_connection);
 	Expects(_testConnections.empty());
+	if (hadKeyCreator) {
+		WakeKeyWaiters(_instance, _shiftedDcId);
+	}
 }
 
 void SessionPrivate::appendTestConnection(
@@ -1443,11 +1458,11 @@ void SessionPrivate::handleReceived() {
 		}
 
 		auto lock = QReadLocker(_sessionData->haveReceivedMutex());
-		const auto tryToReceive = !_sessionData->haveReceivedMessages().empty();
+		const auto receivedCount = _sessionData->haveReceivedMessages().size();
 		lock.unlock();
 
-		if (tryToReceive) {
-			DEBUG_LOG(("MTP Info: queueTryToReceive() - need to parse in another thread, %1 messages.").arg(_sessionData->haveReceivedMessages().size()));
+		if (receivedCount) {
+			DEBUG_LOG(("MTP Info: queueTryToReceive() - need to parse in another thread, %1 messages.").arg(receivedCount));
 			_sessionData->queueTryToReceive();
 		}
 
@@ -2609,6 +2624,7 @@ DcType SessionPrivate::tryAcquireKeyCreation() {
 				}
 				LOG(("AuthKey Error: could not choose public RSA key"));
 			}
+			WakeKeyWaiters(_instance, _shiftedDcId);
 			restart();
 			return;
 		}
@@ -2633,6 +2649,7 @@ DcType SessionPrivate::tryAcquireKeyCreation() {
 				: _sessionData->getPersistentKey();
 			if (!key) {
 				releaseKeyCreationOnFail();
+				WakeKeyWaiters(_instance, _shiftedDcId);
 				restart();
 				return;
 			}
@@ -2716,11 +2733,15 @@ void SessionPrivate::destroyTemporaryKey() {
 		return;
 	}
 	LOG(("MTP Info: -404 error received in %1 with temporary key, assuming it was destroyed.").arg(_shiftedDcId));
+	const auto hadKeyCreator = (_keyCreator != nullptr);
 	releaseKeyCreationOnFail();
 	if (_encryptionKey) {
 		_sessionData->destroyTemporaryKey(_encryptionKey->keyId());
 	}
 	applyAuthKey(nullptr);
+	if (hadKeyCreator) {
+		WakeKeyWaiters(_instance, _shiftedDcId);
+	}
 	restart();
 }
 

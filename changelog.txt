@@ -1,6 +1,8 @@
 7.4.7 (30.11.2026)
 
 Ru:
+- Перенесены исправления upstream 7.4.7: краши предложенных постов и смены темы, экспорт Unicode, чек-листы, декодирование видео, таймлайн редактора и ожидание ключей MTProto
+- Исправлено зависание при ошибке открытия debug-лога и сохранение черновика при отмене отправки контакта поддержки
 - Ghost Mode учитывает тип чата при отправке квитанций просмотра медиа и увеличении счётчика просмотров канала
 - Защита от захвата в режиме стримера повторно применяется при пересоздании окна Windows
 - Монохромные emoji в начале названия папки используются как её иконка в боковой панели, вкладках и настройках
@@ -38,6 +40,8 @@ Ru:
 - Режим стримера выключен по умолчанию ([Конфиденциальность](tg://settings/privacy?highlight=streamer_mode))
 
 En:
+- Port upstream 7.4.7 fixes for suggested-post and topic-move crashes, Unicode export, checklists, video decoding, editor timelines, and MTProto key waiters
+- Fix hangs when opening debug logs fails and preserve drafts when cancelling support contact sharing
 - Respect per-chat Ghost Mode options for media playback receipts and channel view increments
 - Reapply streamer capture protection when Windows recreates a native window
 - Use leading monochrome emoji as folder icons in the sidebar, tabs, and settings

@@ -26,6 +26,7 @@ constexpr auto kZoomStep = 1.2;
 constexpr auto kZoomSnap = 0.001;
 constexpr auto kMinVisibleSpan = crl::time(2000);
 constexpr auto kMinSelection = crl::time(100);
+constexpr auto kCompactZoom = 4;
 constexpr auto kCompactHandleSpans = 3;
 constexpr auto kEdgeScrollFrame = crl::time(16);
 constexpr auto kEdgeScrollSpeed = 9.; // Per second per pixel of overshoot.
@@ -528,7 +529,13 @@ void TrimTimeline::setSizeLabel(const QString &text) {
 }
 
 float64 TrimTimeline::maxZoom() const {
-	return std::max(_duration / float64(kMinVisibleSpan), 1.);
+	const auto span = _trimOnly
+		? std::clamp(
+			_duration / kCompactZoom,
+			kMinSelection,
+			kMinVisibleSpan)
+		: kMinVisibleSpan;
+	return std::max(_duration / float64(span), 1.);
 }
 
 bool TrimTimeline::setVisibleRange(float64 zoom, float64 from) {
@@ -994,7 +1001,9 @@ void TrimTimeline::paintEvent(QPaintEvent *e) {
 	p.setClipping(false);
 
 	paintSelection(p, strip);
-	p.setClipPath(path);
+	if (!_trimOnly) {
+		p.setClipPath(path);
+	}
 	paintOverview(p, strip);
 	p.setClipping(false);
 	paintHead(p, strip);
@@ -1076,10 +1085,11 @@ void TrimTimeline::paintOverview(QPainter &p, const QRect &strip) {
 	}
 	const auto span = visibleSpan();
 	const auto height = st::videoTimelineScrollHeight;
-	const auto top = strip.y()
-		+ strip.height()
-		- st::videoTimelineScrollSkip
-		- height;
+	const auto bottom = rect::bottom(strip);
+	const auto skip = st::videoTimelineScrollSkip;
+	const auto top = _trimOnly
+		? (bottom + skip)
+		: (bottom - skip - height);
 	const auto radius = height / 2.;
 	p.setPen(Qt::NoPen);
 
@@ -1105,6 +1115,9 @@ void TrimTimeline::paintOverview(QPainter &p, const QRect &strip) {
 	p.setBrush(thumb);
 	p.drawRoundedRect(QRectF(left, top, width, height), radius, radius);
 
+	if (_trimOnly && _from == 0 && _till == _duration) {
+		return;
+	}
 	const auto scale = strip.width() / float64(_duration);
 	const auto selectionHeight = st::videoTimelineOverviewSelectionHeight;
 	const auto selectionLeft = strip.x() + _from * scale;
