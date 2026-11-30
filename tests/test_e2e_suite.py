@@ -141,8 +141,8 @@ class TestCrowdinConfigurationAndLocalization(unittest.TestCase):
         }
         custom_oxdesktop_strings = {
             "lng_settings": "oxDesktop Settings",  # Overridden
-            "exd_streamer_mode": "Streamer Mode",   # Custom new key
-            "exd_ghost_mode": "Ghost Mode",         # Custom new key
+            "oxd_streamer_mode": "Streamer Mode",   # Custom new key
+            "oxd_ghost_mode": "Ghost Mode",         # Custom new key
         }
 
         def lookup_string(key, lang_code="en"):
@@ -157,7 +157,7 @@ class TestCrowdinConfigurationAndLocalization(unittest.TestCase):
         # Overridden key uses custom value
         self.assertEqual(lookup_string("lng_settings"), "oxDesktop Settings")
         # Custom key uses custom value
-        self.assertEqual(lookup_string("exd_streamer_mode"), "Streamer Mode")
+        self.assertEqual(lookup_string("oxd_streamer_mode"), "Streamer Mode")
         # Untouched base key falls back to base Telegram string
         self.assertEqual(lookup_string("lng_cancel"), "Cancel")
         # Missing key returns fallback

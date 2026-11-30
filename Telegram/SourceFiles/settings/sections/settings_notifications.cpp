@@ -1026,7 +1026,7 @@ void BuildGlobalNotificationsSection(SectionBuilder &builder) {
 		rpl::single(Extera::String(u"notify_sound"_q)),
 		Extera::Config::Instance().stringChanges(u"notify_sound"_q));
 	builder.addButton({
-		.id = u"notifications/exd_sound"_q,
+		.id = u"notifications/oxd_sound"_q,
 		.title = tr::lng_oxd_notify_sound(),
 		.icon = { &st::menuIconFile },
 		.label = rpl::duplicate(customSound) | rpl::map([](QString path) {
@@ -1052,7 +1052,7 @@ void BuildGlobalNotificationsSection(SectionBuilder &builder) {
 		.keywords = { u"sound"_q, u"audio"_q, u"file"_q },
 	});
 	builder.addButton({
-		.id = u"notifications/exd_sound_reset"_q,
+		.id = u"notifications/oxd_sound_reset"_q,
 		.title = tr::lng_oxd_notify_sound_reset(),
 		.icon = { &st::menuIconRestore },
 		.onClick = [] {
@@ -1064,7 +1064,7 @@ void BuildGlobalNotificationsSection(SectionBuilder &builder) {
 		}),
 	});
 	const auto noDelay = builder.addButton({
-		.id = u"notifications/exd_no_delay"_q,
+		.id = u"notifications/oxd_no_delay"_q,
 		.title = tr::lng_extera_disable_notify_delay(),
 		.icon = { &st::menuIconTimer },
 		.toggled = rpl::single(

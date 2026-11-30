@@ -9997,3 +9997,5 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_oxd_ai_test_error" = "API verification failed! Check your key, URL, and model.";
 
 // Keys finished
+"lng_oxd_ghost_hide_online" = "Hide online status";
+"lng_oxd_ghost_hide_online_about" = "Stops this client from announcing that you are online while Ghost Mode is enabled. Other logged-in clients can still change your status.";

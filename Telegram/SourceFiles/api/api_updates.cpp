@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "api/api_updates.h"
+#include "extera/extera_config.h"
 
 #include "api/api_authorizations.h"
 #include "api/api_user_names.h"
@@ -242,6 +243,13 @@ Updates::Updates(not_null<Main::Session*> session)
 , _failDifferenceTimer([=] { getDifferenceAfterFail(); })
 , _idleFinishTimer([=] { checkIdleFinish(); }) {
 	_ptsWaiter.setRequesting(true);
+	Extera::Config::Instance().changes()
+		| rpl::filter([](const QString &key) {
+			return key == u"ghost_mode"_q || key == u"ghost_hide_online"_q;
+		})
+		| rpl::on_next([=] {
+			crl::on_main(&this->session(), [=] { updateOnline(); });
+		}, _lifetime);
 
 	session->account().mtpUpdates(
 	) | rpl::on_next([=](const MTPUpdates &updates) {
@@ -999,7 +1007,8 @@ void Updates::updateOnline(crl::time lastNonIdleTime, bool gotOtherOffline) {
 	});
 
 	const auto &config = _session->serverConfig();
-	bool isOnline = Core::App().hasActiveWindow(&session());
+	bool isOnline = Core::App().hasActiveWindow(&session())
+		&& !(Extera::Bool(u"ghost_mode"_q) && Extera::Bool(u"ghost_hide_online"_q));
 	int updateIn = config.onlineUpdatePeriod;
 	Assert(updateIn >= 0);
 	if (isOnline) {

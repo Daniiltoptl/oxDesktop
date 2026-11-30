@@ -710,6 +710,8 @@
 "lng_oxd_ocr_invalid_image_error" = "Не удалось подготовить изображение.";
 "lng_oxd_ocr_bad_translator_reply" = "Некорректный ответ переводчика";
 "lng_oxd_ocr_translate_failed" = "Не удалось перевести текст";
+"lng_oxd_ghost_hide_online" = "Скрывать статус онлайн";
+"lng_oxd_ghost_hide_online_about" = "При включённом режиме призрака этот клиент не отправляет статус онлайн. Другие клиенты с вашим аккаунтом по-прежнему могут его изменить.";
 "lng_oxd_settings_local_title" = "Локальные настройки";
 "lng_oxd_settings_local_about" = "Сохраняет настройки на этом устройстве. Между устройствами они не синхронизируются.";
 "lng_oxd_settings_local_last" = "Последнее ручное сохранение: {time}";

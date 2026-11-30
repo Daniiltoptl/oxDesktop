@@ -218,7 +218,7 @@ def start_for_result(intent, request_code, owner=None):
     action = str(getattr(intent, "action", "") or "")
     if action not in PICK_ACTIONS:
         return False
-    import exd_java
+    import oxd_java
     multiple = bool(getattr(intent, "_extras", {}).get("android.intent.extra.ALLOW_MULTIPLE"))
     mime = getattr(intent, "_type", None)
 
@@ -243,7 +243,7 @@ def _deliver_result(request_code, paths, owner):
         instance = record.instance
         if instance is None:
             continue
-        handlers = list(instance.__dict__.get("_exd_virtual_activity_result") or ())
+        handlers = list(instance.__dict__.get("_oxd_virtual_activity_result") or ())
         for handler in handlers:
             param = base_plugin.VirtualParam([request_code, result_code, intent],
                                              owner or _compat._LaunchActivity.instance,

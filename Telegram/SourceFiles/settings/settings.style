@@ -895,8 +895,8 @@ exteraInstallVersion: FlatLabel(defaultFlatLabel) {
 	}
 }
 exteraInstallVersionPadding: margins(22px, 6px, 22px, 0px);
-exteraInstallShield: icon {{ "menu/exd_warning-20x20", windowFg }};
-exteraInstallPuzzle: icon {{ "menu/exd_puzzle-20x20", windowFg }};
+exteraInstallShield: icon {{ "menu/oxd_warning-20x20", windowFg }};
+exteraInstallPuzzle: icon {{ "menu/oxd_puzzle-20x20", windowFg }};
 exteraInstallPillFont: font(14px semibold);
 exteraInstallPillHeight: 32px;
 exteraInstallPillPadding: margins(10px, 0px, 14px, 0px);
@@ -925,13 +925,13 @@ exteraInstallCancel: RoundButton(defaultLightButton) {
 	style: semiboldTextStyle;
 }
 exteraInstallCancelMargin: margins(16px, 8px, 16px, 16px);
-menuIconExdPuzzle: icon {{ "menu/exd_puzzle", menuIconColor }};
+menuIconOxdPuzzle: icon {{ "menu/oxd_puzzle", menuIconColor }};
 exteraDescriptionLines: 5;
 exteraDescriptionMore: margins(16px, 0px, 16px, 12px);
 exteraTopActionSize: 36px;
 exteraTopActionsMargin: margins(0px, 14px, 14px, 0px);
 exteraTopActionTranslate: icon {{ "menu/translate", windowSubTextFg }};
-exteraTopActionCode: icon {{ "menu/exd_code", windowSubTextFg }};
+exteraTopActionCode: icon {{ "menu/oxd_code", windowSubTextFg }};
 exteraThreatTile: 44px;
 exteraThreatTileRadius: 12px;
 exteraThreatRowPadding: margins(14px, 12px, 14px, 12px);
@@ -968,20 +968,20 @@ exteraThreatSectionTitle: FlatLabel(defaultFlatLabel) {
 	}
 }
 exteraThreatSectionPadding: margins(22px, 16px, 22px, 8px);
-exteraThreatAlert: icon {{ "menu/exd_alert-24x24", windowFg }};
-exteraThreatOk: icon {{ "menu/exd_shield_ok-24x24", windowFg }};
-exteraThreatCode: icon {{ "menu/exd_code-24x24", windowFg }};
-exteraThreatGlobe: icon {{ "menu/exd_globe-24x24", windowFg }};
-exteraThreatFile: icon {{ "menu/exd_file-24x24", windowFg }};
-exteraThreatChat: icon {{ "menu/exd_chat-24x24", windowFg }};
-exteraThreatLink: icon {{ "menu/exd_link-24x24", windowFg }};
-exteraThreatTune: icon {{ "menu/exd_tune-24x24", windowFg }};
-exteraChipCode: icon {{ "menu/exd_code-18x18", windowFg }};
-exteraChipGlobe: icon {{ "menu/exd_globe-18x18", windowFg }};
-exteraChipFile: icon {{ "menu/exd_file-18x18", windowFg }};
-exteraChipChat: icon {{ "menu/exd_chat-18x18", windowFg }};
-exteraChipLink: icon {{ "menu/exd_link-18x18", windowFg }};
-exteraChipTune: icon {{ "menu/exd_tune-18x18", windowFg }};
+exteraThreatAlert: icon {{ "menu/oxd_alert-24x24", windowFg }};
+exteraThreatOk: icon {{ "menu/oxd_shield_ok-24x24", windowFg }};
+exteraThreatCode: icon {{ "menu/oxd_code-24x24", windowFg }};
+exteraThreatGlobe: icon {{ "menu/oxd_globe-24x24", windowFg }};
+exteraThreatFile: icon {{ "menu/oxd_file-24x24", windowFg }};
+exteraThreatChat: icon {{ "menu/oxd_chat-24x24", windowFg }};
+exteraThreatLink: icon {{ "menu/oxd_link-24x24", windowFg }};
+exteraThreatTune: icon {{ "menu/oxd_tune-24x24", windowFg }};
+exteraChipCode: icon {{ "menu/oxd_code-18x18", windowFg }};
+exteraChipGlobe: icon {{ "menu/oxd_globe-18x18", windowFg }};
+exteraChipFile: icon {{ "menu/oxd_file-18x18", windowFg }};
+exteraChipChat: icon {{ "menu/oxd_chat-18x18", windowFg }};
+exteraChipLink: icon {{ "menu/oxd_link-18x18", windowFg }};
+exteraChipTune: icon {{ "menu/oxd_tune-18x18", windowFg }};
 exteraThreatChevron: icon {{ "intro_country_dropdown", windowSubTextFg }};
 
 exteraEditedIconEmoji: IconEmoji {

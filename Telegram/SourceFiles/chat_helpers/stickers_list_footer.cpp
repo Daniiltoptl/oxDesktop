@@ -98,7 +98,7 @@ uint64 AllEmojiSectionSetId() {
 	return kEmojiSectionSetIdBase;
 }
 
-uint64 ExdFavoritesSetId() {
+uint64 OxdFavoritesSetId() {
 	return kEmojiSectionSetIdBase
 		+ static_cast<uint64>(EmojiSection::Symbols)
 		+ 3;
@@ -1413,7 +1413,7 @@ void StickersListFooter::paintSetIcon(
 		crl::time now,
 		bool paused) const {
 	const auto &icon = _icons[info.index];
-	if (icon.setId == ExdFavoritesSetId()) {
+	if (icon.setId == OxdFavoritesSetId()) {
 		st::menuIconFave.paintInCenter(
 			p,
 			QRect(info.adjustedLeft, _iconsTop, _singleWidth, st().footer),

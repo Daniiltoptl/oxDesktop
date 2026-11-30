@@ -56,7 +56,7 @@ enum class ValidateIconAnimations {
 [[nodiscard]] uint64 EmojiSectionSetId(Ui::Emoji::Section section);
 [[nodiscard]] uint64 RecentEmojiSectionSetId();
 [[nodiscard]] uint64 AllEmojiSectionSetId();
-[[nodiscard]] uint64 ExdFavoritesSetId();
+[[nodiscard]] uint64 OxdFavoritesSetId();
 [[nodiscard]] uint64 SearchEmojiSectionSetId();
 [[nodiscard]] std::optional<Ui::Emoji::Section> SetIdEmojiSection(uint64 id);
 

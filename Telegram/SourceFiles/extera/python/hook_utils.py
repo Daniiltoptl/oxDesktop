@@ -3,8 +3,8 @@ import sys
 
 def find_class(name: str) -> Any:
     import _compat
-    import exd_java
-    found = exd_java.lookup(str(name))
+    import oxd_java
+    found = oxd_java.lookup(str(name))
     if found is not None:
         return found
     return _compat.Missing(str(name))
@@ -83,15 +83,15 @@ class HookUtils:
     def find_method_by_args_count(cls, clazz: Any, method_name: str, args_count: int = 0) -> Any:
         if not clazz:
             return None
-        import exd_java
-        return exd_java.ShimMethod(clazz, method_name)
+        import oxd_java
+        return oxd_java.ShimMethod(clazz, method_name)
 
     @classmethod
     def find_method_by_args(cls, clazz: Any, method_name: str, python_arg_types: List[Any]) -> Any:
         if not clazz:
             return None
-        import exd_java
-        return exd_java.ShimMethod(clazz, method_name)
+        import oxd_java
+        return oxd_java.ShimMethod(clazz, method_name)
 
     @classmethod
     def hook(
@@ -106,7 +106,7 @@ class HookUtils:
         before_filters: Optional[List[Any]] = None,
         after_filters: Optional[List[Any]] = None
     ) -> Any:
-        import exd_java
+        import oxd_java
         import base_plugin
         import extera_host
 
@@ -127,7 +127,7 @@ class HookUtils:
                 target_cls = getattr(xposed_hook, "__class__", object)
 
         if target_cls and target_name:
-            hook_id = exd_java.hook_shim(target_cls, str(target_name), plugin_id, handler, priority or 50)
+            hook_id = oxd_java.hook_shim(target_cls, str(target_name), plugin_id, handler, priority or 50)
             return base_plugin.UnhookId(hook_id)
         return None
 
@@ -135,5 +135,5 @@ class HookUtils:
     def unhook(cls, unhook_obj: Any, plugin_id: Optional[str] = None):
         if unhook_obj is None:
             return
-        import exd_java
-        exd_java.unhook_shim(str(unhook_obj), plugin_id=plugin_id)
+        import oxd_java
+        oxd_java.unhook_shim(str(unhook_obj), plugin_id=plugin_id)

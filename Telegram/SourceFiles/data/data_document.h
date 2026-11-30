@@ -297,7 +297,7 @@ public:
 	[[nodiscard]] int32 oxdDcId() const {
 		return _dc;
 	}
-	[[nodiscard]] int32 exdDcId() const {
+	[[nodiscard]] int32 oxdDcId() const {
 		return oxdDcId();
 	}
 	[[nodiscard]] Core::NameType nameType() const;

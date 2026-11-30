@@ -575,7 +575,7 @@ TopBar::TopBar(
 			const auto custom = Extera::BadgeCustomText(peer);
 			const auto name = peer->name();
 			const auto kind = Extera::BadgeKindFor(peer);
-			const auto exdToast = [weak, peer](const QString &text) {
+			const auto oxdToast = [weak, peer](const QString &text) {
 				const auto controller = weak.get();
 				if (!controller) {
 					return;
@@ -642,29 +642,29 @@ TopBar::TopBar(
 						? tr::lng_extera_badge_supporter(tr::now, lt_name, name)
 						: tr::lng_extera_badge_external_supporter(tr::now, lt_name, name))
 					: QString();
-				exdToast(title + u"\n\n"_q
+				oxdToast(title + u"\n\n"_q
 					+ (role.isEmpty() ? QString() : role + u"\n\n"_q) + custom);
 				return;
 			}
 			switch (kind) {
 			case Kind::Owner:
-				exdToast(tr::lng_extera_badge_developer(tr::now, lt_name, name));
+				oxdToast(tr::lng_extera_badge_developer(tr::now, lt_name, name));
 				break;
 			case Kind::Porter:
-				exdToast(tr::lng_extera_badge_developer(
+				oxdToast(tr::lng_extera_badge_developer(
 					tr::now, lt_name, name));
 				break;
 			case Kind::PorterChannel:
-				exdToast(tr::lng_extera_badge_resource(
+				oxdToast(tr::lng_extera_badge_resource(
 					tr::now, lt_name, name));
 				break;
 			case Kind::Developer:
-				exdToast(Extera::IsOxDesktopBadge(peer)
+				oxdToast(Extera::IsOxDesktopBadge(peer)
 					? tr::lng_extera_badge_developer(tr::now, lt_name, name)
 					: tr::lng_extera_badge_extera_developer(tr::now, lt_name, name));
 				break;
 			case Kind::OfficialChannel:
-				exdToast(Extera::IsOxDesktopBadge(peer)
+				oxdToast(Extera::IsOxDesktopBadge(peer)
 					? tr::lng_extera_badge_resource(tr::now, lt_name, name)
 					: tr::lng_extera_badge_extera_resource(tr::now, lt_name, name));
 				break;
@@ -673,24 +673,24 @@ TopBar::TopBar(
 				const auto role = Extera::IsOxDesktopBadge(peer)
 					? tr::lng_extera_badge_supporter(tr::now, lt_name, name)
 					: tr::lng_extera_badge_external_supporter(tr::now, lt_name, name);
-				exdToast(role + (num > 0 ? u"\n#"_q + QString::number(num) : QString()));
+				oxdToast(role + (num > 0 ? u"\n#"_q + QString::number(num) : QString()));
 				break;
 			}
 			case Kind::Custom: {
 				const auto num = Extera::BadgeNumber(peer);
-				exdToast(name + (num > 0 ? u"\n#"_q + QString::number(num) : QString()));
+				oxdToast(name + (num > 0 ? u"\n#"_q + QString::number(num) : QString()));
 				break;
 			}
 			case Kind::Bughunter:
-				exdToast(tr::lng_oxd_badge_bughunter(
+				oxdToast(tr::lng_oxd_badge_bughunter(
 					tr::now, lt_name, name));
 				break;
 			case Kind::Helper:
-				exdToast(tr::lng_oxd_badge_helper(
+				oxdToast(tr::lng_oxd_badge_helper(
 					tr::now, lt_name, name));
 				break;
 			case Kind::Donor:
-				exdToast(tr::lng_oxd_badge_donor(
+				oxdToast(tr::lng_oxd_badge_donor(
 					tr::now, lt_name, name));
 				break;
 			case Kind::None:

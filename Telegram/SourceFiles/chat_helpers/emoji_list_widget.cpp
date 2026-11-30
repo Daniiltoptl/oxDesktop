@@ -3798,17 +3798,17 @@ void EmojiListWidget::refreshCustom() {
 					.custom = resolveCustomEmoji(
 						EmojiStatusId{ document->id },
 						document,
-						ExdFavoritesSetId()),
+						OxdFavoritesSetId()),
 					.document = document,
 					.emoji = Ui::Emoji::Find(sticker->alt),
 				});
 			}
 		}
 		if (!favorites.empty()) {
-			if (!_exdFavoritesSet) {
-				_exdFavoritesSet = std::make_unique<Data::StickersSet>(
+			if (!_oxdFavoritesSet) {
+				_oxdFavoritesSet = std::make_unique<Data::StickersSet>(
 					owner,
-					ExdFavoritesSetId(),
+					OxdFavoritesSetId(),
 					0,
 					0,
 					tr::lng_oxd_emoji_favorites(tr::now),
@@ -3819,8 +3819,8 @@ void EmojiListWidget::refreshCustom() {
 			}
 			const auto thumbnail = favorites.front().document.get();
 			_custom.push_back({
-				.id = ExdFavoritesSetId(),
-				.set = _exdFavoritesSet.get(),
+				.id = OxdFavoritesSetId(),
+				.set = _oxdFavoritesSet.get(),
 				.thumbnailDocument = thumbnail,
 				.title = tr::lng_oxd_emoji_favorites(tr::now),
 				.list = std::move(favorites),

@@ -965,10 +965,10 @@ private:
 	std::shared_ptr<Ui::ChatStyle> _fieldChatStyle;
 	bool _cmdStartShown = false;
 	object_ptr<Ui::InputField> _field;
-	base::unique_qptr<Ui::FadeWrap<Ui::RpWidget>> _exdMathGhost;
-	void updateExdMathGhost();
-	base::unique_qptr<Ui::FadeWrap<Ui::RpWidget>> _exdBugHelperPill;
-	void updateExdBugHelper();
+	base::unique_qptr<Ui::FadeWrap<Ui::RpWidget>> _oxdMathGhost;
+	void updateOxdMathGhost();
+	base::unique_qptr<Ui::FadeWrap<Ui::RpWidget>> _oxdBugHelperPill;
+	void updateOxdBugHelper();
 	void insertDiagnosticInfo();
 	bool restorePreviousShadowDraft();
 	std::unique_ptr<HistoryView::Controls::RichDraftPreview> _richDraftPreview;
@@ -976,8 +976,8 @@ private:
 	std::unique_ptr<Ui::RpWidget> _sendRestriction;
 	using CharactersLimitLabel = HistoryView::Controls::CharactersLimitLabel;
 	base::unique_qptr<CharactersLimitLabel> _charsLimitation;
-	base::unique_qptr<Ui::FlatLabel> _exdCharsCounter;
-	int _exdCharsCountShown = -1;
+	base::unique_qptr<Ui::FlatLabel> _oxdCharsCounter;
+	int _oxdCharsCountShown = -1;
 	QString _sendRestrictionKey;
 	Ui::Animations::Simple _inPhotoEditOver;
 	bool _inDetails = false;

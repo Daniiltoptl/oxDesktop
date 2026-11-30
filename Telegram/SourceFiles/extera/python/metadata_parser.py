@@ -41,7 +41,7 @@ KNOWN_PERMISSIONS: Tuple[str, ...] = (
 
 _ID_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{1,31}$")
 _CORE_COLLISION_NAMES: Set[str] = {
-    "sys", "os", "builtins", "_compat", "extera_host", "exd_java", "base_plugin",
+    "sys", "os", "builtins", "_compat", "extera_host", "oxd_java", "base_plugin",
 }
 
 _metadata_cache: Dict[str, Tuple[Tuple[int, int], Dict[str, Any]]] = {}
@@ -151,8 +151,8 @@ def _validate_permissions(declared: Any) -> List[str]:
 def _read_metadata_direct(path: str) -> Dict[str, Any]:
     if str(path).endswith(".elyx"):
         try:
-            import exd_elyx
-            return exd_elyx.read_meta(path)
+            import oxd_elyx
+            return oxd_elyx.read_meta(path)
         except Exception:
             pass
 

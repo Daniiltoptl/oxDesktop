@@ -49,7 +49,7 @@ def _read_doc(name):
 def sections():
     result = {}
     current = None
-    for line in _read_doc("exd_port_reference.md").splitlines():
+    for line in _read_doc("oxd_port_reference.md").splitlines():
         if line.startswith("## "):
             current = line[3:].strip().lower()
             result[current] = []
@@ -60,7 +60,7 @@ def sections():
 
 def system_prompt():
     names = ", ".join(sections())
-    return _read_doc("exd_port_core.md").replace("{sections}", names)
+    return _read_doc("oxd_port_core.md").replace("{sections}", names)
 
 
 _HINTS = (

@@ -693,3 +693,5 @@
 "lng_oxd_ocr_invalid_image_error" = "Failed to prepare image.";
 "lng_oxd_ocr_bad_translator_reply" = "Invalid translator response";
 "lng_oxd_ocr_translate_failed" = "Failed to translate text";
+"lng_oxd_ghost_hide_online" = "Hide online status";
+"lng_oxd_ghost_hide_online_about" = "Stops this client from announcing that you are online while Ghost Mode is enabled. Other logged-in clients can still change your status.";

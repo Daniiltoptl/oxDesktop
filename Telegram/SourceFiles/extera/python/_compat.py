@@ -15,8 +15,8 @@ try:
     from tl_runtime import ArrayList
 except ImportError:
     try:
-        import exd_java
-        ArrayList = exd_java.ArrayList
+        import oxd_java
+        ArrayList = oxd_java.ArrayList
     except Exception:
         class ArrayList(list):
             def add(self, *args: Any) -> bool:
@@ -224,8 +224,8 @@ class _Uri:
         return _Uri(f"file:///{normalized}")
 
     def getPath(self) -> str:
-        import exd_picker
-        return exd_picker.uri_path(self)
+        import oxd_picker
+        return oxd_picker.uri_path(self)
 
     def getLastPathSegment(self) -> str:
         return os.path.basename(self.getPath())
@@ -317,7 +317,7 @@ class _Intent(Stub):
 
 
 def _plugin_files_dir(kind: str = "files") -> Any:
-    import exd_java
+    import oxd_java
     import file_utils
     try:
         import extera_host
@@ -333,7 +333,7 @@ def _plugin_files_dir(kind: str = "files") -> Any:
     if not resolved_path:
         resolved_path = os.path.join(tempfile.gettempdir(), "oxdesktop_plugins")
         os.makedirs(resolved_path, exist_ok=True)
-    return exd_java.File(resolved_path)
+    return oxd_java.File(resolved_path)
 
 
 class _ClipItem:
@@ -361,12 +361,12 @@ class ClassNotFoundException(Exception):
 
 class _Context(Stub):
     def getContentResolver(self, *args: Any) -> Any:
-        import exd_picker
-        return exd_picker.ContentResolver()
+        import oxd_picker
+        return oxd_picker.ContentResolver()
 
     def startActivityForResult(self, intent: Any, request_code: int = 0, *args: Any) -> None:
-        import exd_picker
-        if exd_picker.start_for_result(intent, request_code, self):
+        import oxd_picker
+        if oxd_picker.start_for_result(intent, request_code, self):
             return None
         uri_val = getattr(intent, "uri", None)
         if uri_val is not None:
@@ -374,8 +374,8 @@ class _Context(Stub):
         return None
 
     def startActivity(self, intent: Any, *args: Any) -> None:
-        import exd_picker
-        if exd_picker.start_for_result(intent, 0, self):
+        import oxd_picker
+        if oxd_picker.start_for_result(intent, 0, self):
             return None
         uri_val = getattr(intent, "uri", None)
         if uri_val is not None:
@@ -616,13 +616,13 @@ def install() -> None:
         import tgnet_bridge
         tgnet_bridge.install(SHIMS)
 
-        import exd_java
-        exd_java.install(SHIMS)
+        import oxd_java
+        oxd_java.install(SHIMS)
 
-        import exd_android
-        exd_android.install(SHIMS)
+        import oxd_android
+        oxd_android.install(SHIMS)
 
-        SHIMS["java"]["jclass"] = lambda name: exd_java.lookup(str(name)) or Stub(str(name))
+        SHIMS["java"]["jclass"] = lambda name: oxd_java.lookup(str(name)) or Stub(str(name))
         android_util = SHIMS.setdefault("org.telegram.messenger", {})["AndroidUtilities"]
         android_util.displaySize = android_views.displaySize
         android_util.density = android_views.density()

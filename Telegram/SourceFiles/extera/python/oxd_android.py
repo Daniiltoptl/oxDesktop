@@ -10,7 +10,7 @@ import string
 import zlib
 
 import _extera
-from exd_java import JavaObject, _LenientJavaMeta
+from oxd_java import JavaObject, _LenientJavaMeta
 
 
 # Helpers
@@ -343,9 +343,9 @@ def post(notification_id, account, *args):
 def post_new_message(account, update, message):
     if not _host()._observers.get(NotificationCenter.didReceiveNewMessages):
         return
-    import exd_java
+    import oxd_java
     dialog_id = int((update or {}).get("dialog_id") or 0)
-    post(NotificationCenter.didReceiveNewMessages, account, dialog_id, exd_java.ArrayList([message]), False)
+    post(NotificationCenter.didReceiveNewMessages, account, dialog_id, oxd_java.ArrayList([message]), False)
 
 
 # Files
@@ -385,10 +385,10 @@ class FileLoader(JavaObject):
 
     @staticmethod
     def getDirectory(kind=4):
-        import exd_java
+        import oxd_java
         path = _plugin_dir("cache")
         os.makedirs(path, exist_ok=True)
-        return exd_java.File(path)
+        return oxd_java.File(path)
 
     @staticmethod
     def checkDirectory(kind=4):
@@ -452,8 +452,8 @@ class FileLoader(JavaObject):
             return str(obj.path or "")
         if isinstance(obj, dict) and "path" in obj:
             return str(obj.get("path") or "")
-        import exd_java
-        return exd_java.File(FileLoader.getDirectory(), FileLoader.getAttachFileName(obj, ext))
+        import oxd_java
+        return oxd_java.File(FileLoader.getDirectory(), FileLoader.getAttachFileName(obj, ext))
 
     def getPathToMessage(self, message=None, *args):
         if not message:
@@ -926,8 +926,8 @@ class _DispatchQueue(JavaObject):
 
 
 def _patch_utilities():
-    import exd_java
-    utilities = exd_java.Utilities
+    import oxd_java
+    utilities = oxd_java.Utilities
     utilities.Callback = Callback
     for suffix in ("0", "2", "3", "4", "5", "Return", "2Return", "3Return"):
         setattr(utilities, "Callback" + suffix, Callback)
@@ -1134,13 +1134,13 @@ class _Controller(JavaObject):
 
     @property
     def plugins(self):
-        import exd_java
-        return exd_java.HashMap({key: Plugin(record) for key, record in _host()._records.items()})
+        import oxd_java
+        return oxd_java.HashMap({key: Plugin(record) for key, record in _host()._records.items()})
 
     @property
     def pluginsDir(self):
-        import exd_java
-        return exd_java.File(_host().PLUGINS_DIR)
+        import oxd_java
+        return oxd_java.File(_host().PLUGINS_DIR)
 
     def getPluginsDir(self):
         return self.pluginsDir
@@ -1322,13 +1322,13 @@ class InstantCameraView(JavaObject):
 
     @classmethod
     def getDeclaredMethods(cls):
-        import exd_java
+        import oxd_java
         return [
-            exd_java.ShimMethod(cls, "showCamera", param_types=["boolean"]),
-            exd_java.ShimMethod(cls, "hideCamera", param_types=["boolean"]),
-            exd_java.ShimMethod(cls, "cancel", param_types=[]),
-            exd_java.ShimMethod(cls, "destroy", param_types=["boolean"]),
-            exd_java.ShimMethod(cls, "onDetachedFromWindow", param_types=[]),
+            oxd_java.ShimMethod(cls, "showCamera", param_types=["boolean"]),
+            oxd_java.ShimMethod(cls, "hideCamera", param_types=["boolean"]),
+            oxd_java.ShimMethod(cls, "cancel", param_types=[]),
+            oxd_java.ShimMethod(cls, "destroy", param_types=["boolean"]),
+            oxd_java.ShimMethod(cls, "onDetachedFromWindow", param_types=[]),
         ]
 
 
@@ -1337,9 +1337,9 @@ class EGL14(JavaObject):
 
     @classmethod
     def getDeclaredMethods(cls):
-        import exd_java
+        import oxd_java
         return [
-            exd_java.ShimMethod(cls, "eglSwapBuffers", param_types=["android.opengl.EGLDisplay", "android.opengl.EGLSurface"]),
+            oxd_java.ShimMethod(cls, "eglSwapBuffers", param_types=["android.opengl.EGLDisplay", "android.opengl.EGLSurface"]),
         ]
 
 
@@ -1389,11 +1389,11 @@ def install(shims):
     client_utils.get_send_messages_helper = lambda account=None: SendMessagesHelper.getInstance(account or 0)
     client_utils.get_file_loader = lambda account=None: FileLoader.getInstance(account or 0)
     try:
-        import exd_java
+        import oxd_java
         for values in entries.values():
             for value in values.values():
                 name = getattr(value, "_java_name", None)
-                if name and name not in exd_java._CLASSES:
-                    exd_java._CLASSES[name] = value
+                if name and name not in oxd_java._CLASSES:
+                    oxd_java._CLASSES[name] = value
     except Exception:
         pass

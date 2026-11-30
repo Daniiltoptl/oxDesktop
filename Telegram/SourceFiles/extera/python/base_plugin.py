@@ -222,9 +222,9 @@ _VIRTUAL_HOOKS = {
 }
 
 
-def _exd_shim_target(target, method_name=None):
-    import exd_java
-    if isinstance(target, exd_java.ShimMethod):
+def _oxd_shim_target(target, method_name=None):
+    import oxd_java
+    if isinstance(target, oxd_java.ShimMethod):
         return target._cls, target._method
     cls = target
     if not isinstance(cls, type):
@@ -232,7 +232,7 @@ def _exd_shim_target(target, method_name=None):
         cls = inner if isinstance(inner, type) else None
     if cls is None or not method_name:
         return None, None
-    if exd_java.shim_method(cls, method_name) is None and not exd_java.has_shim_hooks(cls, method_name):
+    if oxd_java.shim_method(cls, method_name) is None and not oxd_java.has_shim_hooks(cls, method_name):
         return None, None
     return cls, method_name
 
@@ -646,7 +646,7 @@ class BasePlugin:
             wrapper.after_hooked_method = after
         return wrapper
 
-    def _exd_target(self, target, method_name=None):
+    def _oxd_target(self, target, method_name=None):
         name = None
         for attr in ("getName", "_java_name", "_name", "__name__"):
             try:
@@ -673,50 +673,50 @@ class BasePlugin:
             method_name = parts[-1]
         return short, method_name
 
-    def _exd_note_hook(self, target, method_name=None):
-        short, method_name = self._exd_target(target, method_name)
+    def _oxd_note_hook(self, target, method_name=None):
+        short, method_name = self._oxd_target(target, method_name)
         if method_name:
             short = "%s.%s" % (short, method_name)
-        notes = self.__dict__.setdefault("_exd_unsupported", [])
+        notes = self.__dict__.setdefault("_oxd_unsupported", [])
         ox_notes = self.__dict__.setdefault("_oxd_unsupported", [])
         if short not in notes and len(notes) < 32:
             notes.append(short)
         if short not in ox_notes and len(ox_notes) < 32:
             ox_notes.append(short)
 
-    def _exd_virtual_hook(self, target, method_name, handler_obj, priority):
-        key = self._exd_target(target, method_name)
+    def _oxd_virtual_hook(self, target, method_name, handler_obj, priority):
+        key = self._oxd_target(target, method_name)
         kind = _VIRTUAL_HOOKS.get(key)
         if kind is None:
             return None
-        handlers = self.__dict__.setdefault("_exd_virtual_" + kind, [])
+        handlers = self.__dict__.setdefault("_oxd_virtual_" + kind, [])
         handlers.append(handler_obj)
         if kind == "send":
             _host.add_send_hook(self.id, int(priority or 0))
-        hook_id = "exd_virtual_%s_%d" % (kind, len(handlers))
+        hook_id = "oxd_virtual_%s_%d" % (kind, len(handlers))
         return UnhookId(hook_id, self)
 
-    def _exd_shim_hook(self, target, method_name, handler_obj, priority):
+    def _oxd_shim_hook(self, target, method_name, handler_obj, priority):
         try:
-            import exd_java
-            cls, name = _exd_shim_target(target, method_name)
+            import oxd_java
+            cls, name = _oxd_shim_target(target, method_name)
             if cls is None:
                 return None
-            hook_id = exd_java.hook_shim(cls, name, self.id, handler_obj, priority)
+            hook_id = oxd_java.hook_shim(cls, name, self.id, handler_obj, priority)
         except Exception:
             return None
         return UnhookId(hook_id, self) if hook_id else None
 
     def _extera_hook_all(self, kind: str, clazz, method_name, handler_obj, priority, filters_json):
-        virtual = self._exd_virtual_hook(clazz, method_name, handler_obj, priority)
+        virtual = self._oxd_virtual_hook(clazz, method_name, handler_obj, priority)
         if virtual is not None:
             return UnhookIdList((str(virtual),), self)
-        shim = self._exd_shim_hook(clazz, method_name, handler_obj, priority)
+        shim = self._oxd_shim_hook(clazz, method_name, handler_obj, priority)
         if shim is not None:
             return UnhookIdList((str(shim),), self)
-        self._exd_note_hook(clazz, method_name)
+        self._oxd_note_hook(clazz, method_name)
         self.log(f"{kind} requires the Android runtime, not available on desktop")
-        return UnhookIdList(("exd_unsupported",), self)
+        return UnhookIdList(("oxd_unsupported",), self)
 
     def hook_method(self, method, handler=None, priority: int = 50, filters=None,
                     before=None, after=None, before_filters=None, after_filters=None):
@@ -724,15 +724,15 @@ class BasePlugin:
             real = priority if not isinstance(priority, int) else filters
             return self.hook_all_methods(method, handler, real, before=before, after=after)
         handler_obj = self._extera_build_method_handler(handler, before=before, after=after)
-        virtual = self._exd_virtual_hook(method, None, handler_obj, priority)
+        virtual = self._oxd_virtual_hook(method, None, handler_obj, priority)
         if virtual is not None:
             return virtual
-        shim = self._exd_shim_hook(method, None, handler_obj, priority)
+        shim = self._oxd_shim_hook(method, None, handler_obj, priority)
         if shim is not None:
             return shim
-        self._exd_note_hook(method)
+        self._oxd_note_hook(method)
         self.log("hook_method is not available on desktop")
-        return UnhookId("exd_unsupported", self)
+        return UnhookId("oxd_unsupported", self)
 
     def hook_all_methods(self, clazz, method_name, handler=None, priority: int = 50,
                          filters=None, before=None, after=None,
@@ -802,25 +802,25 @@ class BasePlugin:
         ids = unhook_obj if isinstance(unhook_obj, (list, tuple)) else [unhook_obj]
         for value in ids:
             value = str(value)
-            if value.startswith("exd_shim_"):
+            if value.startswith("oxd_shim_"):
                 try:
-                    import exd_java
-                    exd_java.unhook_shim(hook_id=value)
+                    import oxd_java
+                    oxd_java.unhook_shim(hook_id=value)
                 except Exception:
                     pass
                 continue
             for kind in set(_VIRTUAL_HOOKS.values()) - {"send"}:
-                if value.startswith("exd_virtual_%s_" % kind):
-                    self.__dict__["_exd_virtual_" + kind] = []
-            if value.startswith("exd_virtual_send_"):
-                self.__dict__["_exd_virtual_send"] = []
+                if value.startswith("oxd_virtual_%s_" % kind):
+                    self.__dict__["_oxd_virtual_" + kind] = []
+            if value.startswith("oxd_virtual_send_"):
+                self.__dict__["_oxd_virtual_send"] = []
                 if not self.__dict__.get("_extera_send_message_registered"):
                     _host.remove_send_hook(self.id)
 
     def _extera_cleanup_resources(self):
         try:
-            import exd_java
-            exd_java.unhook_shim(plugin_id=self._extera_plugin_id)
+            import oxd_java
+            oxd_java.unhook_shim(plugin_id=self._extera_plugin_id)
         except Exception:
             pass
         for module_name, cleanup in (("file_utils", "_unregister_all_for_plugin"),

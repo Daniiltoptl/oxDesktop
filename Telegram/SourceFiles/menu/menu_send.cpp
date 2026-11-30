@@ -65,7 +65,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace SendMenu {
 namespace {
 
-constexpr auto kExdScheduleMax = TimeId(365 * 24 * 60 * 60 - 5 * 60);
+constexpr auto kOxdScheduleMax = TimeId(365 * 24 * 60 * 60 - 5 * 60);
 
 constexpr auto kToggleDuration = crl::time(400);
 
@@ -763,7 +763,7 @@ FillMenuResult FillSendMenu(
 			menu->addAction(
 				tr::lng_oxd_schedule_max(tr::now),
 				[=] { action({ Api::SendOptions{
-					.scheduled = base::unixtime::now() + kExdScheduleMax,
+					.scheduled = base::unixtime::now() + kOxdScheduleMax,
 				} }, details); },
 				&icons.menuSchedule);
 		}

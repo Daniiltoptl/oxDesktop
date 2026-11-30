@@ -669,24 +669,24 @@ void FieldAutocomplete::updateFiltered(bool resetScroll) {
 					}
 				}
 				if (!_filter.isEmpty()) {
-					if (_exdSearchQuery != _filter) {
-						_exdSearchQuery = _filter;
-						_exdSearchUsers.clear();
+					if (_oxdSearchQuery != _filter) {
+						_oxdSearchQuery = _filter;
+						_oxdSearchUsers.clear();
 						const auto session = &_channel->session();
-						if (_exdSearchRequestId) {
+						if (_oxdSearchRequestId) {
 							session->api().request(
-								_exdSearchRequestId).cancel();
+								_oxdSearchRequestId).cancel();
 						}
 						const auto query = _filter;
-						_exdSearchRequestId = session->api().request(
+						_oxdSearchRequestId = session->api().request(
 							MTPcontacts_Search(
 								MTP_flags(0),
 								MTP_string(query),
 								MTP_int(50))
 						).done(crl::guard(this, [=](
 								const MTPcontacts_Found &result) {
-							_exdSearchRequestId = 0;
-							if (_exdSearchQuery != query) {
+							_oxdSearchRequestId = 0;
+							if (_oxdSearchQuery != query) {
 								return;
 							}
 							const auto &data = result.data();
@@ -709,13 +709,13 @@ void FieldAutocomplete::updateFiltered(bool resetScroll) {
 							};
 							feed(data.vmy_results());
 							feed(data.vresults());
-							_exdSearchUsers = std::move(users);
+							_oxdSearchUsers = std::move(users);
 							updateFiltered();
 						})).fail(crl::guard(this, [=](const MTP::Error &) {
-							_exdSearchRequestId = 0;
+							_oxdSearchRequestId = 0;
 						})).send();
 					}
-					for (const auto &user : _exdSearchUsers) {
+					for (const auto &user : _oxdSearchUsers) {
 						if (skipUser(user)
 							|| markMentionCandidateIfExists(user)) {
 							continue;

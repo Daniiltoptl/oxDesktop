@@ -2032,7 +2032,7 @@ def shim_method(cls, name):
         return None
     if isinstance(raw, (staticmethod, classmethod)):
         raw = raw.__func__
-    if not callable(raw) or getattr(raw, "_exd_default", False):
+    if not callable(raw) or getattr(raw, "_oxd_default", False):
         return None
     return ShimMethod(cls, name)
 
@@ -2105,7 +2105,7 @@ def _shim_dispatch(cls, name):
             raise param._throwable
         return param._result
 
-    call._exd_shim = True
+    call._oxd_shim = True
     if kind == "static":
         setattr(cls, name, staticmethod(call))
     elif kind == "class":
@@ -2125,7 +2125,7 @@ def hook_shim(cls, name, plugin_id, handler, priority=50):
     if key not in _SHIM_ORIGINALS:
         _shim_dispatch(cls, name)
     _SHIM_COUNTER[0] += 1
-    hook_id = "exd_shim_%d" % _SHIM_COUNTER[0]
+    hook_id = "oxd_shim_%d" % _SHIM_COUNTER[0]
     _SHIM_HOOKS.setdefault(key, []).append({
         "id": hook_id, "plugin": plugin_id, "handler": handler, "priority": int(priority or 0)})
     return hook_id
@@ -2152,7 +2152,7 @@ def unhook_shim(hook_id=None, plugin_id=None):
 
 
 def _ensure_reflection(cls, name):
-    if cls.__dict__.get("_exd_reflection"):
+    if cls.__dict__.get("_oxd_reflection"):
         return
     try:
         if issubclass(cls, JavaObject):
@@ -2181,13 +2181,13 @@ def _ensure_reflection(cls, name):
     }
     for value in defaults.values():
         try:
-            value._exd_default = True
+            value._oxd_default = True
         except Exception:
             pass
     for key, value in defaults.items():
         named = key in ("getName", "getSimpleName", "getCanonicalName", "getDeclaredMethod", "getMethod",
                         "getDeclaredField", "getField", "getDeclaredConstructor", "isInstance")
-        inherited = any(key in base.__dict__ and not base.__dict__.get("_exd_reflection")
+        inherited = any(key in base.__dict__ and not base.__dict__.get("_oxd_reflection")
                         for base in cls.__mro__[1:] if base is not object)
         if key not in cls.__dict__ and (named or not inherited):
             try:
@@ -2200,7 +2200,7 @@ def _ensure_reflection(cls, name):
         except Exception:
             pass
     try:
-        cls._exd_reflection = True
+        cls._oxd_reflection = True
     except Exception:
         pass
 

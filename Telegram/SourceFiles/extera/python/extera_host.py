@@ -15,6 +15,9 @@ import threading
 import traceback
 import uuid
 
+import legacy_plugin_api
+legacy_plugin_api.install()
+
 import _extera
 import _compat
 
@@ -231,9 +234,9 @@ except Exception:
 # Metadata
 
 def read_metadata(path):
-    import exd_elyx
-    if exd_elyx.is_elyx(path):
-        return exd_elyx.read_meta(path)
+    import oxd_elyx
+    if oxd_elyx.is_elyx(path):
+        return oxd_elyx.read_meta(path)
     import metadata_parser
     return metadata_parser.read_metadata(path)
 
@@ -380,8 +383,7 @@ class Record:
             "format": "elyx" if self.elyx else "plugin",
             "desktop": bool(self.meta.get("desktop")),
             "ported_from": self.meta.get("ported_from") or "",
-            "unsupported": list(getattr(self.instance, "__dict__", {}).get("_oxd_unsupported")
-                                or getattr(self.instance, "__dict__", {}).get("_exd_unsupported", []))
+            "unsupported": list(getattr(self.instance, "__dict__", {}).get("_oxd_unsupported", []))
             if self.instance is not None else [],
         }
 
@@ -451,8 +453,8 @@ class _PluginModuleFinder(importlib.abc.MetaPathFinder):
                 if os.path.isfile(main_file):
                     target_path = main_file
                     break
-        import exd_runtime
-        loader = exd_runtime.PluginLoader(
+        import oxd_runtime
+        loader = oxd_runtime.PluginLoader(
             importlib.machinery.SourceFileLoader(fullname, target_path), record.id)
         return importlib.util.spec_from_file_location(
             fullname, target_path, loader=loader)
@@ -541,8 +543,8 @@ def _blocked_reason(record):
 def _instantiate(record):
     base = _base()
     if record.elyx:
-        import exd_elyx
-        module = exd_elyx.load(record, sys.modules[__name__])
+        import oxd_elyx
+        module = oxd_elyx.load(record, sys.modules[__name__])
     else:
         module = importlib.import_module(record.id)
     record.module = module
@@ -588,7 +590,7 @@ def _activate(record):
         with _plugin_context(record.id):
             record.instance.on_plugin_load()
         log(f"plugin {record.id} loaded")
-        if record.instance.__dict__.get("_exd_virtual_app_create"):
+        if record.instance.__dict__.get("_oxd_virtual_app_create"):
             _fire_app_create(record)
     except Exception as e:
         record.error = traceback.format_exc(limit=6)
@@ -605,8 +607,8 @@ _LIBRARIES = {"zwylib": "ZwyLib", "cactuslib": "CactusLib", "plugins_manager": "
 
 def _library_text(name):
     try:
-        import exd_java
-        russian = exd_java.language().startswith("ru")
+        import oxd_java
+        russian = oxd_java.language().startswith("ru")
     except Exception:
         russian = False
     title = _LIBRARIES.get(name, name)
@@ -656,16 +658,16 @@ def _deactivate(record):
     record.instance = None
     record.module = None
     if record.elyx:
-        import exd_elyx
-        exd_elyx.unload(record.id)
+        import oxd_elyx
+        oxd_elyx.unload(record.id)
     sys.modules.pop(record.id, None)
     sys.modules.pop("plugin_" + record.id, None)
 
 
 def load_all():
-    import exd_elyx
+    import oxd_elyx
     for name in sorted(os.listdir(PLUGINS_DIR)) if os.path.isdir(PLUGINS_DIR) else []:
-        if not name.lower().endswith(".plugin") and not exd_elyx.is_elyx(name):
+        if not name.lower().endswith(".plugin") and not oxd_elyx.is_elyx(name):
             continue
         path = os.path.join(PLUGINS_DIR, name)
         try:
@@ -741,7 +743,7 @@ def _send_hook(args):
         except Exception:
             log(f"[{plugin_id}] send hook failed:\n{traceback.format_exc(limit=4)}")
             continue
-        virtual = list(record.instance.__dict__.get("_exd_virtual_send") or ())
+        virtual = list(record.instance.__dict__.get("_oxd_virtual_send") or ())
         for handler in virtual:
             before_text = _params_text(params)
             before_entities = list(getattr(params, "entities", None) or [])
@@ -881,7 +883,7 @@ def _virtual_screen(kind, fragment, name, args=()):
     for record in list(_records.values()):
         if not record.instance:
             continue
-        handlers = list(record.instance.__dict__.get("_exd_virtual_" + kind) or ())
+        handlers = list(record.instance.__dict__.get("_oxd_virtual_" + kind) or ())
         for handler in handlers:
             param = base.VirtualParam(list(args), fragment, _compat.Missing(name))
             try:
@@ -900,7 +902,7 @@ def _virtual_screen(kind, fragment, name, args=()):
 def _fire_app_create(record):
     import _compat
     base = _base()
-    handlers = list(record.instance.__dict__.get("_exd_virtual_app_create") or ())
+    handlers = list(record.instance.__dict__.get("_oxd_virtual_app_create") or ())
     for handler in handlers:
         param = base.VirtualParam([None], _compat._LaunchActivity.instance, _compat.Missing("LaunchActivity.onCreate"))
         try:
@@ -915,9 +917,9 @@ def _fire_app_create(record):
 
 def _open_url_hook(args):
     import _compat
-    import exd_java
+    import oxd_java
     cls = _compat._Browser
-    if not exd_java.has_shim_hooks(cls, "openUrl"):
+    if not oxd_java.has_shim_hooks(cls, "openUrl"):
         return False
     url = str(args.get("url") or "")
     _compat._BROWSER_EXTERNAL[0] = False
@@ -957,16 +959,16 @@ def _screen_event(args):
 
 def _virtual_incoming(account, update):
     import client_utils
-    import exd_java
+    import oxd_java
     base = _base()
     for record in list(_records.values()):
         if not record.instance:
             continue
-        handlers = list(record.instance.__dict__.get("_exd_virtual_incoming") or ())
+        handlers = list(record.instance.__dict__.get("_oxd_virtual_incoming") or ())
         if not handlers:
             continue
-        message = exd_java.message_object(update, account)
-        values = exd_java.ArrayList([message])
+        message = oxd_java.message_object(update, account)
+        values = oxd_java.ArrayList([message])
         for handler in handlers:
             param = base.VirtualParam(
                 [values, int(update.get("dialog_id") or 0), False, False],
@@ -996,10 +998,10 @@ def _event(args):
         if name == "updateNewMessage" and isinstance(raw_update, dict):
             _virtual_incoming(account, raw_update)
             try:
-                import exd_android
-                import exd_java
-                if _observers.get(exd_android.NotificationCenter.didReceiveNewMessages):
-                    exd_android.post_new_message(account, raw_update, exd_java.message_object(raw_update, account))
+                import oxd_android
+                import oxd_java
+                if _observers.get(oxd_android.NotificationCenter.didReceiveNewMessages):
+                    oxd_android.post_new_message(account, raw_update, oxd_java.message_object(raw_update, account))
             except Exception:
                 log(f"didReceiveNewMessages failed: {traceback.format_exc(limit=3)}")
         update = _wrap_update(name, raw_update)
@@ -1157,8 +1159,8 @@ def _install(args):
     path = args["path"]
     meta = read_metadata(path)
     os.makedirs(PLUGINS_DIR, exist_ok=True)
-    import exd_elyx
-    extension = exd_elyx.canonical_extension(path) if exd_elyx.is_elyx(path) else ".plugin"
+    import oxd_elyx
+    extension = oxd_elyx.canonical_extension(path) if oxd_elyx.is_elyx(path) else ".plugin"
     target = os.path.join(PLUGINS_DIR, meta["id"] + extension)
     for other in (".plugin", ".elyx", ".eaf"):
         stale = os.path.join(PLUGINS_DIR, meta["id"] + other)
@@ -1336,23 +1338,23 @@ def _init(args):
     import requirements_installer
     requirements_installer.configure(
         os.path.join(os.path.dirname(PLUGINS_DIR), "plugin_deps"))
-    import exd_java
-    exd_java.set_language(args.get("lang"))
-    import exd_runtime
-    exd_runtime.install_os_mapping()
-    import exd_elyx
-    exd_elyx.install_api(sys.modules[__name__])
+    import oxd_java
+    oxd_java.set_language(args.get("lang"))
+    import oxd_runtime
+    oxd_runtime.install_os_mapping()
+    import oxd_elyx
+    oxd_elyx.install_api(sys.modules[__name__])
     if not args.get("sandbox_off"):
-        import exd_sandbox
+        import oxd_sandbox
         global _sandbox_api
-        _sandbox_api = exd_sandbox.install(
+        _sandbox_api = oxd_sandbox.install(
             sys.modules[__name__],
             PLUGINS_DIR,
             SETTINGS_DIR,
             os.path.dirname(PLUGINS_DIR),
             os.path.join(os.path.dirname(PLUGINS_DIR), "plugin_deps"),
             interactive=bool(args.get("sandbox_prompts", True)))
-        sys.modules.pop("exd_sandbox", None)
+        sys.modules.pop("oxd_sandbox", None)
     load_all()
     return [r.info() for r in _records.values()]
 
@@ -1429,8 +1431,8 @@ def _sandbox_grant(plugin_id, path):
 
 
 def _file_picked(args):
-    import exd_picker
-    return exd_picker.picked(args.get("token"), args.get("paths") or [])
+    import oxd_picker
+    return oxd_picker.picked(args.get("token"), args.get("paths") or [])
 
 
 def _permissions(args):
@@ -1447,7 +1449,7 @@ def _revoke_permission(args):
 
 
 def _port_prepare(args):
-    import exd_porter
+    import oxd_porter
     path = str(args.get("path") or "")
     if not path and args.get("id") in _records:
         path = _records[args["id"]].path
@@ -1457,42 +1459,42 @@ def _port_prepare(args):
         capabilities = capability_scan.scan(path)
     except Exception:
         capabilities = {}
-    result = exd_porter.prepare(path, meta, capabilities)
+    result = oxd_porter.prepare(path, meta, capabilities)
     result["name"] = str(meta.get("name") or meta.get("id") or "")
     return result
 
 
 def _port_check(args):
-    import exd_porter
+    import oxd_porter
     prepared = args.get("prepared") or {}
-    need = exd_porter.needed(args.get("answer"), prepared)
+    need = oxd_porter.needed(args.get("answer"), prepared)
     if need:
         return {
             "code": "",
             "report": "",
             "need": need,
             "errors": ["NEED: " + ", ".join(need)],
-            "fix": exd_porter.need_prompt(need),
+            "fix": oxd_porter.need_prompt(need),
         }
-    code, report = exd_porter.extract(args.get("answer"))
-    code = exd_porter.autofix(code)
-    errors = exd_porter.check(code, args.get("prepared") or {})
-    if not errors and not exd_porter.has_function(code):
-        return {"code": "", "report": report, "parsed": exd_porter.parse_report(report), "nothing": True,
+    code, report = oxd_porter.extract(args.get("answer"))
+    code = oxd_porter.autofix(code)
+    errors = oxd_porter.check(code, args.get("prepared") or {})
+    if not errors and not oxd_porter.has_function(code):
+        return {"code": "", "report": report, "parsed": oxd_porter.parse_report(report), "nothing": True,
                 "errors": [], "fix": ""}
     return {
         "code": code,
         "report": report,
-        "parsed": exd_porter.parse_report(report),
+        "parsed": oxd_porter.parse_report(report),
         "errors": errors,
-        "fix": exd_porter.fix_prompt(errors) if errors else "",
+        "fix": oxd_porter.fix_prompt(errors) if errors else "",
     }
 
 
 def _port_save(args):
-    import exd_porter
+    import oxd_porter
     out_dir = os.path.join(os.path.dirname(PLUGINS_DIR), "ai_ports")
-    return exd_porter.save(str(args.get("code") or ""), args.get("prepared") or {}, out_dir)
+    return oxd_porter.save(str(args.get("code") or ""), args.get("prepared") or {}, out_dir)
 
 
 _METHODS.update({

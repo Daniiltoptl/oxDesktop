@@ -672,10 +672,10 @@ Message::Message(
 Message::~Message() {
 	if (_comments
 		|| (_fromNameStatus && _fromNameStatus->custom)
-		|| (_exdBadgeStatus && _exdBadgeStatus->custom)) {
+		|| (_oxdBadgeStatus && _oxdBadgeStatus->custom)) {
 		_comments = nullptr;
 		_fromNameStatus = nullptr;
-		_exdBadgeStatus = nullptr;
+		_oxdBadgeStatus = nullptr;
 		checkHeavyPart();
 	}
 }
@@ -2569,9 +2569,9 @@ void Message::paintFromName(
 	const auto statusWidth = _fromNameStatus
 		? st::dialogsPremiumIcon.icon.width()
 		: 0;
-	const auto exdGap = style::ConvertScale(4) + st::msgNameFont->spacew;
-	const auto exdWidth = _exdBadgeStatus
-		? (st::dialogsPremiumIcon.icon.width() + exdGap)
+	const auto oxdGap = style::ConvertScale(4) + st::msgNameFont->spacew;
+	const auto oxdWidth = _oxdBadgeStatus
+		? (st::dialogsPremiumIcon.icon.width() + oxdGap)
 		: 0;
 	const auto via = item->Get<HistoryMessageVia>();
 	const auto viaShown = via && !displayForwardedFrom() && via->width;
@@ -2579,18 +2579,18 @@ void Message::paintFromName(
 		? (via->width + st::msgServiceFont->spacew)
 		: 0;
 	const auto nameAvailableWidth = std::max(
-		(((statusWidth + exdWidth)
-				&& availableWidth > (statusWidth + exdWidth))
-			? (availableWidth - statusWidth - exdWidth)
+		(((statusWidth + oxdWidth)
+				&& availableWidth > (statusWidth + oxdWidth))
+			? (availableWidth - statusWidth - oxdWidth)
 			: availableWidth) - viaSkipWidth,
 		0);
-	if (exdWidth && availableWidth > (statusWidth + exdWidth)) {
+	if (oxdWidth && availableWidth > (statusWidth + oxdWidth)) {
 		const auto x = availableLeft;
 		const auto y = trect.top();
 		const auto id = from ? Extera::BadgeEmoji(from) : DocumentId();
-		if (_exdBadgeId != id || !_exdBadgeStatus->custom) {
+		if (_oxdBadgeId != id || !_oxdBadgeStatus->custom) {
 			const auto that = const_cast<Message*>(this);
-			_exdBadgeStatus->custom = id
+			_oxdBadgeStatus->custom = id
 				? MakeWrappedEmoji<Ui::Text::LimitedLoopsEmoji>(
 					history()->owner().customEmojiManager().create(
 						Data::SerializeCustomEmojiId(id),
@@ -2600,21 +2600,21 @@ void Message::paintFromName(
 			if (id) {
 				history()->owner().registerHeavyViewPart(that);
 			}
-			_exdBadgeId = id;
+			_oxdBadgeId = id;
 		}
-		if (_exdBadgeStatus->custom) {
+		if (_oxdBadgeStatus->custom) {
 			clearCustomEmojiRepaint();
-			_exdBadgeStatus->custom->paint(p, {
+			_oxdBadgeStatus->custom->paint(p, {
 				.textColor = nameFg,
 				.now = context.now,
 				.position = QPoint(
-					x - 2 * _exdBadgeStatus->skip,
-					y + _exdBadgeStatus->skip),
+					x - 2 * _oxdBadgeStatus->skip,
+					y + _oxdBadgeStatus->skip),
 				.paused = context.paused || On(PowerSaving::kEmojiStatus),
 			});
 		}
-		availableLeft += exdWidth;
-		availableWidth -= exdWidth;
+		availableLeft += oxdWidth;
+		availableWidth -= oxdWidth;
 	}
 	if (statusWidth && availableWidth > statusWidth) {
 		const auto x = availableLeft
@@ -3897,7 +3897,7 @@ void Message::createTopicButtonRipple() {
 bool Message::hasHeavyPart() const {
 	return _comments
 		|| (_fromNameStatus && _fromNameStatus->custom)
-		|| (_exdBadgeStatus && _exdBadgeStatus->custom)
+		|| (_oxdBadgeStatus && _oxdBadgeStatus->custom)
 		|| Element::hasHeavyPart();
 }
 
@@ -3908,9 +3908,9 @@ void Message::unloadHeavyPart() {
 		_fromNameStatus->custom = nullptr;
 		_fromNameStatus->id = EmojiStatusId();
 	}
-	if (_exdBadgeStatus) {
-		_exdBadgeStatus->custom = nullptr;
-		_exdBadgeId = 0;
+	if (_oxdBadgeStatus) {
+		_oxdBadgeStatus->custom = nullptr;
+		_oxdBadgeId = 0;
 	}
 	if (const auto summaryHeader = Get<SummaryHeader>()) {
 		summaryHeader->unloadHeavyPart();
@@ -4329,13 +4329,13 @@ bool Message::getStateFromName(
 		const auto statusWidth = (from && _fromNameStatus)
 			? st::dialogsPremiumIcon.icon.width()
 			: 0;
-		const auto exdWidth = _exdBadgeStatus
+		const auto oxdWidth = _oxdBadgeStatus
 			? (st::dialogsPremiumIcon.icon.width() + style::ConvertScale(4)
 				+ st::msgNameFont->spacew)
 			: 0;
-		if (exdWidth && availableWidth > (statusWidth + exdWidth)) {
-			availableLeft += exdWidth;
-			availableWidth -= exdWidth;
+		if (oxdWidth && availableWidth > (statusWidth + oxdWidth)) {
+			availableLeft += oxdWidth;
+			availableWidth -= oxdWidth;
 		}
 		const auto via = item->Get<HistoryMessageVia>();
 		const auto viaShown = via && !displayForwardedFrom() && via->width;
@@ -5647,16 +5647,16 @@ void Message::validateFromNameText(PeerData *from) const {
 			Ui::NameTextOptions());
 	}
 	if (Extera::BadgeEmoji(from)) {
-		if (!_exdBadgeStatus) {
-			_exdBadgeStatus = std::make_unique<FromNameStatus>();
+		if (!_oxdBadgeStatus) {
+			_oxdBadgeStatus = std::make_unique<FromNameStatus>();
 			const auto size = st::emojiSize;
 			const auto emoji = Ui::Text::AdjustCustomEmojiSize(size);
-			_exdBadgeStatus->skip = (size - emoji) / 2;
+			_oxdBadgeStatus->skip = (size - emoji) / 2;
 		}
-	} else if (_exdBadgeStatus) {
-		const auto heavy = (_exdBadgeStatus->custom != nullptr);
-		_exdBadgeStatus = nullptr;
-		_exdBadgeId = 0;
+	} else if (_oxdBadgeStatus) {
+		const auto heavy = (_oxdBadgeStatus->custom != nullptr);
+		_oxdBadgeStatus = nullptr;
+		_oxdBadgeId = 0;
 		if (heavy) {
 			const_cast<Message*>(this)->checkHeavyPart();
 		}

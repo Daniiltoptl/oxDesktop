@@ -153,7 +153,12 @@ void SendProgressManager::send(const Key &key, int progress) {
 }
 
 bool SendProgressManager::skipRequest(const Key &key) const {
-	if (key.type == SendProgressType::Typing && Extera::Bool(u"ghost_hide_typing"_q)) {
+	const auto composing = key.type == SendProgressType::Typing
+		|| key.type == SendProgressType::RecordVoice
+		|| key.type == SendProgressType::RecordVideo
+		|| key.type == SendProgressType::RecordRound;
+	if (composing && Extera::Bool(u"ghost_mode"_q)
+		&& Extera::Bool(u"ghost_hide_typing"_q)) {
 		return true;
 	}
 	const auto user = key.history->peer->asUser();

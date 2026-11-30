@@ -119,7 +119,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace Dialogs {
 namespace {
 
-[[nodiscard]] MTPMessagesFilter ExdMediaFilter(int value) {
+[[nodiscard]] MTPMessagesFilter OxdMediaFilter(int value) {
 	switch (value) {
 	case 1: return MTP_inputMessagesFilterPhotos();
 	case 2: return MTP_inputMessagesFilterVideo();
@@ -434,9 +434,9 @@ Widget::Widget(
 , _chooseFromUser(
 	_searchControls,
 	object_ptr<Ui::IconButton>(this, st::dialogsSearchFrom))
-, _exdMediaFilter(
+, _oxdMediaFilter(
 	_searchControls,
-	object_ptr<Ui::IconButton>(this, st::exdDialogsSearchMedia))
+	object_ptr<Ui::IconButton>(this, st::oxdDialogsSearchMedia))
 , _jumpToDate(
 	_searchControls,
 	object_ptr<Ui::IconButton>(this, st::dialogsCalendar))
@@ -723,10 +723,10 @@ Widget::Widget(
 	_jumpToDate->entity()->setAccessibleName(
 		tr::lng_sr_search_date(tr::now));
 	_chooseFromUser->entity()->setClickedCallback([=] { showSearchFrom(); });
-	_exdMediaFilter->entity()->setClickedCallback([=] {
-		exdShowMediaFilterMenu();
+	_oxdMediaFilter->entity()->setClickedCallback([=] {
+		oxdShowMediaFilterMenu();
 	});
-	_exdMediaFilter->toggle(false, anim::type::instant);
+	_oxdMediaFilter->toggle(false, anim::type::instant);
 	_chooseFromUser->entity()->setAccessibleName(
 		tr::lng_search_messages_from(tr::now));
 	rpl::single(rpl::empty) | rpl::then(
@@ -3227,7 +3227,7 @@ bool Widget::search(bool inCache, SearchRequestDelay delay) {
 	if (trimmed.isEmpty()
 		&& !fromPeer
 		&& inTags.empty()
-		&& !(inPeer && _exdMediaFilterValue)) {
+		&& !(inPeer && _oxdMediaFilterValue)) {
 		cancelSearchRequest();
 
 		// Otherwise inside first searchApplyEmpty we call searchMode(),
@@ -3282,9 +3282,9 @@ bool Widget::search(bool inCache, SearchRequestDelay delay) {
 		|| _searchQueryCommunity != community
 		|| _searchQueryFilter != filter
 		|| _searchQueryFromArchive != fromArchive
-		|| _exdSearchQueryMediaFilter != _exdMediaFilterValue) {
+		|| _oxdSearchQueryMediaFilter != _oxdMediaFilterValue) {
 		const auto process = currentSearchProcess();
-		_exdSearchQueryMediaFilter = _exdMediaFilterValue;
+		_oxdSearchQueryMediaFilter = _oxdMediaFilterValue;
 		_searchQuery = query;
 		_searchQueryFrom = fromPeer;
 		_searchQueryTags = inTags;
@@ -3332,7 +3332,7 @@ bool Widget::search(bool inCache, SearchRequestDelay delay) {
 								Data::ReactionToMTP
 							)),
 						MTP_int(topic ? topic->rootId() : 0),
-						ExdMediaFilter(_exdSearchQueryMediaFilter),
+						OxdMediaFilter(_oxdSearchQueryMediaFilter),
 						MTP_int(0), // min_date
 						MTP_int(0), // max_date
 						MTP_int(0), // offset_id
@@ -3546,7 +3546,7 @@ void Widget::searchMore() {
 								Data::ReactionToMTP
 							)),
 						MTP_int(topic ? topic->rootId() : 0),
-						ExdMediaFilter(_exdSearchQueryMediaFilter),
+						OxdMediaFilter(_oxdSearchQueryMediaFilter),
 						MTP_int(0), // min_date
 						MTP_int(0), // max_date
 						MTP_int(process->lastId),
@@ -3600,7 +3600,7 @@ void Widget::searchMore() {
 					MTPInputPeer(), // saved_peer_id
 					MTPVector<MTPReaction>(), // saved_reaction
 					MTPint(), // top_msg_id
-					ExdMediaFilter(_exdSearchQueryMediaFilter),
+					OxdMediaFilter(_oxdSearchQueryMediaFilter),
 					MTP_int(0), // min_date
 					MTP_int(0), // max_date
 					MTP_int(_migratedProcess.lastId),
@@ -4630,16 +4630,16 @@ void Widget::updateSearchFromVisibility(bool fast) {
 		}
 		_search->setAdditionalMargins(additional);
 	}
-	exdUpdateMediaFilterVisibility(fast);
+	oxdUpdateMediaFilterVisibility(fast);
 }
 
-void Widget::exdUpdateMediaFilterVisibility(bool fast) {
+void Widget::oxdUpdateMediaFilterVisibility(bool fast) {
 	const auto visible = searchInPeer() && !_subsectionTopBar;
-	if (!visible && _exdMediaFilterValue) {
-		_exdMediaFilterValue = 0;
+	if (!visible && _oxdMediaFilterValue) {
+		_oxdMediaFilterValue = 0;
 	}
-	if (visible != _exdMediaFilter->toggled()) {
-		_exdMediaFilter->toggle(
+	if (visible != _oxdMediaFilter->toggled()) {
+		_oxdMediaFilter->toggle(
 			visible,
 			fast ? anim::type::instant : anim::type::normal);
 	}
@@ -4650,7 +4650,7 @@ void Widget::exdUpdateMediaFilterVisibility(bool fast) {
 			right += _chooseFromUser->width();
 		}
 		if (visible) {
-			right += _exdMediaFilter->width();
+			right += _oxdMediaFilter->width();
 		}
 		additional.setRight(right);
 		_search->setAdditionalMargins(additional);
@@ -4658,8 +4658,8 @@ void Widget::exdUpdateMediaFilterVisibility(bool fast) {
 	updateControlsGeometry();
 }
 
-void Widget::exdShowMediaFilterMenu() {
-	_exdMediaMenu = base::make_unique_q<Ui::PopupMenu>(
+void Widget::oxdShowMediaFilterMenu() {
+	_oxdMediaMenu = base::make_unique_q<Ui::PopupMenu>(
 		this,
 		st::popupMenuWithIcons);
 	const auto phrases = std::vector<tr::phrase<>>{
@@ -4673,16 +4673,16 @@ void Widget::exdShowMediaFilterMenu() {
 		tr::lng_oxd_search_media_gifs,
 	};
 	for (auto i = 0; i != int(phrases.size()); ++i) {
-		_exdMediaMenu->addAction(phrases[i](tr::now), [=] {
-			if (_exdMediaFilterValue == i) {
+		_oxdMediaMenu->addAction(phrases[i](tr::now), [=] {
+			if (_oxdMediaFilterValue == i) {
 				return;
 			}
-			_exdMediaFilterValue = i;
+			_oxdMediaFilterValue = i;
 			_searchProcess.cache.clear();
 			searchRequested(SearchRequestDelay::Instant);
-		}, (_exdMediaFilterValue == i) ? &st::menuIconSelect : nullptr);
+		}, (_oxdMediaFilterValue == i) ? &st::menuIconSelect : nullptr);
 	}
-	_exdMediaMenu->popup(QCursor::pos());
+	_oxdMediaMenu->popup(QCursor::pos());
 }
 
 void Widget::updateControlsGeometry() {
@@ -4755,8 +4755,8 @@ void Widget::updateControlsGeometry() {
 	const auto mediaRight = _chooseFromUser->toggled()
 		? right
 		: (right + _chooseFromUser->width());
-	_exdMediaFilter->moveToLeft(
-		mediaRight - _exdMediaFilter->width(),
+	_oxdMediaFilter->moveToLeft(
+		mediaRight - _oxdMediaFilter->width(),
 		_search->y());
 
 	const auto barw = width();

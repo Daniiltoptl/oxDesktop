@@ -1,12 +1,21 @@
 7.4.7 (30.11.2026)
 
 Ru:
+- Загрузка Python из папки `python/` через Windows private assembly и проверка загрузчика перед упаковкой
+- Исправлен кеш Windows-компиляции: отключены некэшируемые PCH-флаги с сохранением необходимых заголовков
+- Исправлены фон emoji, кнопки отправки и записи, цвет и прозрачность удалённых сообщений и обновление размера стикеров
+- Добавлены выключатели OCR и выбор AI-провайдера, перенесён выбор шрифта и разделены карточки настроек сообщений
+- Исправлены сохранение настроек плагинов и обновление времени последнего посещения в профиле
+- Исправлены обновление бейджей, подписи ролей и краш при чтении ещё не загруженного диалога
+- Добавлены диалоги бейджей с 3D-превью и предложение отправить отчёт разработчику после краша
+- Сохранение локальных настроек больше не называется облачной синхронизацией и сообщает об ошибке записи
+- Префикс кода и файлов `exd` заменён на `oxd`, старые импорты плагинов поддерживаются переходным модулем
 - AppImage и установщик Linux с ярлыком, обновлением и параметрами `--prefix` / `--uninstall`
 - Кэши Cargo и CMake в Windows CI, поставка Python runtime для плагинов
 - Обновлены README, скрипты установки и SVG-иллюстрации
 - Добавлена очистка компонентов Python, OCR и логов при удалении приложения
 - Встроенный деинсталлятор (`uninstall.exe`) прямо в папке программы с выбором очистки данных
-- Распознавание текста с фото без слова «локально» и ускорение до <1 сек ([Распознавание](tg://settings/extera/chats?=ocr_enabled))
+- Распознавание текста с фото и команда распознавания в меню изображения ([Распознавание](tg://settings/extera/chats?=ocr_enabled))
 - Кнопка быстрого распознавания текста в окне просмотра медиа ([Чаты](tg://settings/extera/chats?=ocr_button))
 - Надежный параллельный обход MTProto TCP и WebSocket в oxWsProxy ([Прокси](tg://settings/proxy?=ws_proxy))
 - Полная поддержка прямых ссылок tg://settings/chats и подсветка опций ([Чаты](tg://settings/chats))
@@ -17,20 +26,29 @@ Ru:
 - Восстановлены значки и профили ExteraGram API по прямым HTTPS-запросам ([Профиль](tg://settings/extera))
 - Исправлено наложение крестика закрытия на баннер 5-летия exteraGram ([Окно 5-летия](tg://settings/extera))
 - Волновой анимированный прогресс-бар в аудиоплеере ([Плеер](tg://settings/extera?highlight=wave_player))
-- Новый аккуратный бейдж удалённых сообщений и вечное сохранение ([Чаты](tg://settings/chats?highlight=deleted_messages))
-- Умный Ghost Mode без палева и индикации онлайна ([Режим призрака](tg://settings/extera?highlight=ghost_mode))
+- Пометка удалённых сообщений и сохранение уже загруженных сообщений в текущем сеансе ([Чаты](tg://settings/chats?highlight=deleted_messages))
+- Настройки отправки статуса онлайн, прочтения и индикации набора текста в режиме призрака ([Режим призрака](tg://settings/extera?highlight=ghost_mode))
 - Прозрачный экспорт снимков без углов («Снимок») ([Снимок](tg://settings/extera?highlight=shot))
 - Звонки и мультимедиа через прокси без разрывов ([Звонки](tg://settings/calls))
 - Бэкапы и надёжное сохранение настроек ([Настройки oxDesktop](tg://settings/extera))
 - Режим стримера выключен по умолчанию ([Конфиденциальность](tg://settings/privacy?highlight=streamer_mode))
 
 En:
+- Load Python from `python/` through a Windows private assembly and validate loader binding before packaging
+- Fix Windows compiler caching by disabling uncacheable PCH flags while retaining required headers
+- Fix emoji backgrounds, send/record buttons, deleted-message color and opacity, and live sticker size changes
+- Add OCR controls and AI provider selection, move the font picker, and separate message settings cards
+- Fix plugin settings persistence and offline profile status refresh
+- Fix badge refresh, role captions, and a crash when reading a dialog whose folder is not yet known
+- Add badge dialogs with 3D previews and a prompt to report a previous crash to the developer
+- Describe local settings saving accurately and report disk-write failures
+- Rename `exd` code and file prefixes to `oxd`, with an import migration for existing plugins
 - AppImage and Linux installer with desktop integration, updates, `--prefix`, and `--uninstall`
 - Cargo and CMake caches in Windows CI, bundled Python runtime for plugins
 - Updated README, installation scripts, and SVG illustrations
 - Added Python, OCR, and log cleanup when uninstalling
 - Standalone uninstaller (`uninstall.exe`) in app directory with optional user data cleanup
-- Fast text recognition from photos under 1s with streamlined labels ([Recognition](tg://settings/extera/chats?=ocr_enabled))
+- Text recognition from photos and a recognition action in the image menu ([Recognition](tg://settings/extera/chats?=ocr_enabled))
 - Direct text recognition action in photo overlay view ([Chats](tg://settings/extera/chats?=ocr_button))
 - Reliable MTProto TCP & WebSocket fallback engine in oxWsProxy ([Proxy](tg://settings/proxy?=ws_proxy))
 - Direct support for tg://settings/chats deep links and parameter highlighting ([Chats](tg://settings/chats))
@@ -41,8 +59,8 @@ En:
 - Restored ExteraGram API badges and profiles via clean HTTPS ([Profile](tg://settings/extera))
 - Fixed close button overlap on exteraGram 5th anniversary banner ([5th Anniversary](tg://settings/extera))
 - Animated wavy seekbar in full audio player ([Player](tg://settings/extera?highlight=wave_player))
-- Sleek deleted message badge and permanent message history ([Chats](tg://settings/chats?highlight=deleted_messages))
-- Stealthy Ghost Mode without active presence triggers ([Ghost Mode](tg://settings/extera?highlight=ghost_mode))
+- Deleted-message marker and retention of loaded messages during the current session ([Chats](tg://settings/chats?highlight=deleted_messages))
+- Ghost Mode controls for online presence, read receipts, and typing indicators ([Ghost Mode](tg://settings/extera?highlight=ghost_mode))
 - Clean transparent screenshot export ("Shot") ([Shot](tg://settings/extera?highlight=shot))
 - Uninterrupted calls and media transfer through proxy ([Calls](tg://settings/calls))
 - Reliable settings storage and automated backups ([oxDesktop Settings](tg://settings/extera))

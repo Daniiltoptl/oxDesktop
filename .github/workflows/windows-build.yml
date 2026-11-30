@@ -471,7 +471,9 @@ jobs:
           }
 
       - name: Save Compiler cache (sccache)
-        if: always() && steps.build.outcome == 'success' && steps.check_sccache.outputs.should_save == 'true'
+        # Successful object compilations remain valid if another source fails.
+        # Preserve those objects so the next fix does not rebuild them all.
+        if: always() && !cancelled() && (steps.build.outcome == 'success' || steps.build.outcome == 'failure') && steps.check_sccache.outputs.should_save == 'true'
         uses: actions/cache/save@v4
         with:
           path: .sccache

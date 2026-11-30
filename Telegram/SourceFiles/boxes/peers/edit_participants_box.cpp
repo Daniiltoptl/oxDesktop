@@ -1455,7 +1455,7 @@ void ParticipantsBoxController::restoreState(
 		}
 		const auto was = _fullCountValue.current();
 		PeerListController::restoreState(std::move(state));
-		if (exdAppendAuthors()) {
+		if (oxdAppendAuthors()) {
 			resort();
 			refreshRows();
 		}
@@ -1787,12 +1787,12 @@ void ParticipantsBoxController::loadMoreRows() {
 		return;
 	}
 
-	const auto exdHidden = (_role == Role::Members || _role == Role::Profile)
+	const auto oxdHidden = (_role == Role::Members || _role == Role::Profile)
 		&& channel->isMegagroup()
 		&& !channel->canViewMembers()
 		&& Extera::Bool(u"full_members"_q);
 	const auto filter = [&] {
-		if (exdHidden) {
+		if (oxdHidden) {
 			return MTP_channelParticipantsAdmins();
 		} else if (_role == Role::Members || _role == Role::Profile) {
 			return MTP_channelParticipantsRecent();
@@ -1818,7 +1818,7 @@ void ParticipantsBoxController::loadMoreRows() {
 		MTP_long(participantsHash)
 	)).done([=](const MTPchannels_ChannelParticipants &result) {
 		auto added = false;
-		auto exdReceived = 0;
+		auto oxdReceived = 0;
 		const auto firstLoad = !_offset;
 		_loadRequestId = 0;
 
@@ -1830,7 +1830,7 @@ void ParticipantsBoxController::loadMoreRows() {
 			const auto &[availableCount, list] = wasRecentRequest
 				? Api::ChatParticipants::ParseRecent(channel, data)
 				: Api::ChatParticipants::Parse(channel, data);
-			exdReceived = int(list.size());
+			oxdReceived = int(list.size());
 			for (const auto &data : list) {
 				if (const auto participant = _additional.applyParticipant(
 						data)) {
@@ -1849,18 +1849,18 @@ void ParticipantsBoxController::loadMoreRows() {
 			LOG(("API Error: "
 				"channels.channelParticipantsNotModified received!"));
 		});
-		const auto exdPartial = (_role == Role::Members || _role == Role::Profile)
+		const auto oxdPartial = (_role == Role::Members || _role == Role::Profile)
 			&& channel->isMegagroup()
 			&& !channel->amCreator()
 			&& !channel->hasAdminRights()
 			&& Extera::Bool(u"full_members"_q)
 			&& firstLoad
-			&& (exdHidden
+			&& (oxdHidden
 				|| (channel->flags() & ChannelDataFlag::ParticipantsHidden)
-				|| (exdReceived < perPage
-					&& channel->membersCount() > exdReceived));
-		if (exdPartial) {
-			if (exdAppendAuthors()) {
+				|| (oxdReceived < perPage
+					&& channel->membersCount() > oxdReceived));
+		if (oxdPartial) {
+			if (oxdAppendAuthors()) {
 				added = true;
 			}
 			_allLoaded = true;
@@ -1897,7 +1897,7 @@ void ParticipantsBoxController::refreshDescription() {
 		: tr::lng_blocked_list_not_found(tr::now));
 }
 
-bool ParticipantsBoxController::exdAppendAuthors() {
+bool ParticipantsBoxController::oxdAppendAuthors() {
 	if (_role != Role::Members && _role != Role::Profile) {
 		return false;
 	}

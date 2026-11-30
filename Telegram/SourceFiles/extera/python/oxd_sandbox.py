@@ -15,9 +15,9 @@ import urllib.parse
 
 
 def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=True):
-    if getattr(host, "_exd_sandbox_installed", False):
+    if getattr(host, "_oxd_sandbox_installed", False):
         return
-    host._exd_sandbox_installed = True
+    host._oxd_sandbox_installed = True
 
     norm = os.path.normcase
     sep = os.sep
@@ -98,8 +98,8 @@ def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=Tr
 
     lang = ""
     try:
-        import exd_java
-        lang = exd_java.language() or ""
+        import oxd_java
+        lang = oxd_java.language() or ""
     except Exception:
         pass
     if not lang:
@@ -210,7 +210,7 @@ def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=Tr
     internal_sdk = {
         "plugin_settings.py", "extera_host.py", "base_plugin.py", "requirements_installer.py",
         "tl_runtime.py", "metadata_parser.py", "capability_scan.py", "plugin_guard.py",
-        "_compat.py", "exd_sandbox.py", "lifecycle.py",
+        "_compat.py", "oxd_sandbox.py", "lifecycle.py",
     }
 
     def caller():
@@ -224,7 +224,7 @@ def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=Tr
                 importing = True
             elif name and not name.startswith("<"):
                 path = norm(name)
-                transparent = path.startswith(sdk_root) and os.path.basename(path) == "exd_runtime.py"
+                transparent = path.startswith(sdk_root) and os.path.basename(path) == "oxd_runtime.py"
                 if first is None and not transparent and not any(path.startswith(root) for root in stdlib_roots):
                     first = path
                 if plugin_id is None and path.startswith(plugins_root):
@@ -361,7 +361,7 @@ def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=Tr
                 guard.active = True
                 import ui.alert as alert
                 builder = alert.AlertDialogBuilder(None)
-                builder._exd_extra = {"kind": kind, "plugin": plugin_id, "target": target}
+                builder._oxd_extra = {"kind": kind, "plugin": plugin_id, "target": target}
                 if kind == "net":
                     builder.set_title(text("net_title"))
                     builder.set_message(text("net_text", name=plugin_name(plugin_id), target=target))

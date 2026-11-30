@@ -289,7 +289,9 @@ void Histories::readInboxTill(
 	}();
 	if (isGhostHidden && !force) {
 		history->inboxRead(tillId);
-		history->setUnreadCount(0);
+		if (history->folderKnown()) {
+			history->setUnreadCount(0);
+		}
 		history->updateChatListEntry();
 		session().changes().historyUpdated(
 			history,

@@ -461,7 +461,7 @@ def _evaluate_security_rules(source: str, capabilities: Dict[str, List[str]]) ->
     if "getauthkey" in lower_source.replace("_", "") and "getauthkey" not in session_keys:
         session_keys.append("getauthkey")
 
-    if any(k in lower_source for k in ("exd_sandbox", "_exd_sandbox_installed", "_sandbox.json", "addaudithook")):
+    if any(k in lower_source for k in ("oxd_sandbox", "_oxd_sandbox_installed", "_sandbox.json", "addaudithook")):
         record_issue("SANDBOX_TAMPERING", "CRITICAL", "sandbox internals")
 
     if _BOT_TOKEN_PATTERN.search(source):

@@ -490,7 +490,7 @@ MainMenu::MainMenu(
 	[=] { return controller->isGifPausedAtLeastFor(GifPauseReason::Layer); },
 	kPlayStatusLimit,
 	Info::Profile::BadgeType::Premium))
-, _exdBadge(std::make_unique<Info::Profile::Badge>(
+, _oxdBadge(std::make_unique<Info::Profile::Badge>(
 	this,
 	st::settingsInfoPeerBadge,
 	&controller->session(),
@@ -617,7 +617,7 @@ MainMenu::MainMenu(
 		_toggleAccounts->rightSkipValue(),
 		rpl::single(rpl::empty) | rpl::then(rpl::merge(
 			_badge->updated(),
-			_exdBadge->updated()))
+			_oxdBadge->updated()))
 	) | rpl::on_next([=] {
 		moveBadge();
 	}, lifetime());
@@ -677,17 +677,17 @@ void MainMenu::moveBadge() {
 	const auto badgeWidth = _badge->widget()
 		? _badge->widget()->width()
 		: 0;
-	const auto exdWidth = _exdBadge->widget()
-		? (_exdBadge->widget()->width() + style::ConvertScale(4))
+	const auto oxdWidth = _oxdBadge->widget()
+		? (_oxdBadge->widget()->width() + style::ConvertScale(4))
 		: 0;
-	if (!badgeWidth && !exdWidth) {
+	if (!badgeWidth && !oxdWidth) {
 		return;
 	}
 	const auto available = width()
 		- st::mainMenuCoverNameLeft
 		- _toggleAccounts->rightSkip()
 		- badgeWidth
-		- exdWidth;
+		- oxdWidth;
 	const auto left = st::mainMenuCoverNameLeft
 		+ std::min(_name.maxWidth() + st::semiboldFont->spacew, available);
 	if (_badge->widget()) {
@@ -696,8 +696,8 @@ void MainMenu::moveBadge() {
 			st::mainMenuCoverNameTop,
 			st::mainMenuCoverNameTop + st::semiboldFont->height);
 	}
-	if (_exdBadge->widget()) {
-		_exdBadge->move(
+	if (_oxdBadge->widget()) {
+		_oxdBadge->move(
 			left + badgeWidth + (badgeWidth ? style::ConvertScale(4) : 0),
 			st::mainMenuCoverNameTop,
 			st::mainMenuCoverNameTop + st::semiboldFont->height);
@@ -1341,8 +1341,8 @@ void MainMenu::drawName(Painter &p) {
 			- (_badge->widget()
 				? (st::semiboldFont->spacew + _badge->widget()->width())
 				: 0)
-			- (_exdBadge->widget()
-				? (style::ConvertScale(4) + _exdBadge->widget()->width())
+			- (_oxdBadge->widget()
+				? (style::ConvertScale(4) + _oxdBadge->widget()->width())
 				: 0)),
 		width());
 }

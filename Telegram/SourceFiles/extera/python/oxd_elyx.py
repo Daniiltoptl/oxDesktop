@@ -125,8 +125,8 @@ def _strings_from_archive(archive, strings_path):
 def _format_placeholders(text, strings):
     if not isinstance(text, str) or "{" not in text:
         return text
-    import exd_java
-    locale = exd_java.language()
+    import oxd_java
+    locale = oxd_java.language()
 
     def replace(match):
         key = match.group(1)
@@ -396,8 +396,8 @@ class Asset:
 
     @property
     def java_file(self):
-        import exd_java
-        return exd_java.File(self.path_str)
+        import oxd_java
+        return oxd_java.File(self.path_str)
 
     @staticmethod
     def from_path(path):
@@ -510,8 +510,8 @@ class Strings:
         self._values = {str(k).lower(): dict(v) for k, v in (values or {}).items() if isinstance(v, dict)}
 
     def _locale(self):
-        import exd_java
-        return exd_java.language()
+        import oxd_java
+        return oxd_java.language()
 
     def get_with_locale(self, key, locale=None, default=None):
         for code in (locale or self._locale(), "en"):
@@ -632,10 +632,10 @@ def _caller_context():
         if current in _contexts:
             return _contexts[current]
         try:
-            import exd_runtime
+            import oxd_runtime
             frame = sys._getframe(2)
             while frame is not None and current is None:
-                current = exd_runtime._plugin_of_frame(frame)
+                current = oxd_runtime._plugin_of_frame(frame)
                 frame = frame.f_back
         except Exception:
             pass
@@ -766,8 +766,8 @@ def load(record, host):
         "strings": strings,
         "wheels_dir": os.path.join(root, *layout["wheels"].split("/")) if layout.get("wheels") else None,
     }
-    import exd_runtime
-    custom = exd_runtime.make_builtins(record.id)
+    import oxd_runtime
+    custom = oxd_runtime.make_builtins(record.id)
     context["builtins"] = custom
     custom["__import__"] = _make_import(context)
     _contexts[record.id] = context
