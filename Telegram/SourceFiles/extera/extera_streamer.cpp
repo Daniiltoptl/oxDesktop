@@ -468,6 +468,24 @@ UsernameMode Username() {
 		int(UsernameMode::Hidden)));
 }
 
+int PreviewHeight() {
+	const auto padding = st::exteraStreamerPadding;
+	const auto line = st::normalFont->height + st::exteraStreamerLineSkip;
+	auto y = padding + line; // avatar/name row
+	y += line; // phone row
+	if (Username() != UsernameMode::Hidden) {
+		y += line;
+	}
+	y += line; // id row
+	if (!HideProfile()) {
+		y += line;
+	}
+	const auto top = std::max(y, padding + st::exteraStreamerPhoto)
+		+ padding;
+	const auto channelTop = top + st::exteraStreamerPhoto + padding;
+	return channelTop + st::exteraStreamerPhoto + padding;
+}
+
 IdMode Id() {
 	return IdMode(Choice(
 		u"streamer_id"_q,
@@ -582,7 +600,7 @@ void ShowSettings(not_null<Window::SessionController*> controller) {
 		const auto preview = content->add(
 			object_ptr<Ui::RpWidget>(content),
 			st::boxRowPadding + QMargins(0, 8, 0, 8));
-		preview->resize(preview->width(), st::exteraStreamerPreviewHeight);
+		preview->resize(preview->width(), PreviewHeight());
 		preview->paintRequest() | rpl::on_next([=] {
 			auto p = QPainter(preview);
 			PaintPreview(p, preview->rect());
@@ -591,6 +609,7 @@ void ShowSettings(not_null<Window::SessionController*> controller) {
 		const auto changed = [=] {
 			*dirty = true;
 			Apply();
+			preview->resize(preview->width(), PreviewHeight());
 			preview->update();
 		};
 		box->boxClosing() | rpl::on_next([=] {
