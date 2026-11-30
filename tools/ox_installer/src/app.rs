@@ -327,9 +327,8 @@ impl InstallerApp {
         let app_data = std::env::var("APPDATA").unwrap_or_else(|_| "C:\\".to_string());
         let default_target = PathBuf::from(app_data).join("oxDesktop");
 
-        let banner_bytes = include_bytes!("../assets/banner.png");
-        let banner_img = GdiImage::from_bytes(banner_bytes);
-
+        let locale_idx = crate::i18n::LocaleStrings::default_system();
+        let banner_img = GdiImage::from_bytes(Self::banner_bytes_for(locale_idx));
         let delta_bytes = include_bytes!("../assets/delta_avatar.png");
         let logo_img = GdiImage::from_bytes(delta_bytes);
 
@@ -363,7 +362,22 @@ impl InstallerApp {
             fonts: AppFonts::new(),
             hovered_btn: None,
             cancel_flag: Arc::new(AtomicBool::new(false)),
-            locale_idx: crate::i18n::LocaleStrings::default_system(),
+            locale_idx,
+        }
+    }
+
+    /// Localized banner images: Russian has its own artwork, every other
+    /// locale uses the English banner instead of showing Russian text.
+    fn banner_bytes_for(locale_idx: usize) -> &'static [u8] {
+        let code = if locale_idx < crate::i18n::AVAILABLE_LOCALES.len() {
+            crate::i18n::AVAILABLE_LOCALES[locale_idx].code
+        } else {
+            "en"
+        };
+        if code.eq_ignore_ascii_case("ru") {
+            include_bytes!("../assets/banner.png")
+        } else {
+            include_bytes!("../assets/banner_en.png")
         }
     }
 
@@ -590,10 +604,12 @@ impl InstallerApp {
         );
     }
 
-    fn render_installing(&self, hdc: HDC, graphics: &GdiGraphics, width: i32, _height: i32) {
+    fn render_installing(&self, hdc: HDC, graphics: &GdiGraphics, width: i32, height: i32) {
         let logo_size = 72;
         let logo_x = (width - logo_size) / 2;
-        let logo_y = 84;
+        // Keep the whole progress block centred instead of pinning it to the top.
+        let content_height = logo_size + 90;
+        let logo_y = ((height - content_height) / 2).max(24);
 
         if let Some(logo) = &self.logo_img {
             logo.draw(graphics.raw(), logo_x, logo_y, logo_size, logo_size);
@@ -617,7 +633,7 @@ impl InstallerApp {
         let bar_w = 380;
         let bar_h = 6;
         let bar_x = (width - bar_w) / 2;
-        let bar_y = 242;
+        let bar_y = logo_y + logo_size + 86;
 
         graphics.fill_rounded_rect(bar_x, bar_y, bar_w, bar_h, 3, COLOR_SURFACE);
         graphics.draw_rounded_rect(bar_x, bar_y, bar_w, bar_h, 3, COLOR_BORDER, 1.0);
@@ -907,6 +923,8 @@ impl InstallerApp {
             }
             ButtonId::Language => {
                 self.cycle_locale();
+                self.banner_img = GdiImage::from_bytes(
+                    Self::banner_bytes_for(self.locale_idx));
                 unsafe {
                     InvalidateRect(hwnd, std::ptr::null(), 0);
                 }

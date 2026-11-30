@@ -55,6 +55,25 @@ pub fn run_uninstaller(args: &[String]) {
         }
     }
 
+    // Never recurse into a drive root or a top-level user directory by mistake.
+    let component_count = install_dir.components().count();
+    if component_count < 3 {
+        if !is_silent {
+            let title = to_wide_null("Удаление oxDesktop");
+            let msg = to_wide_null(
+                "Не удалось безопасно определить папку установки. Удаление отменено.");
+            unsafe {
+                MessageBoxW(
+                    std::ptr::null_mut(),
+                    msg.as_ptr(),
+                    title.as_ptr(),
+                    MB_OK | MB_ICONERROR,
+                );
+            }
+        }
+        return;
+    }
+
     // 3. User data (tdata) confirmation
     let tdata_dir = install_dir.join("tdata");
     let delete_user_data = if !is_silent && tdata_dir.exists() {
@@ -167,7 +186,7 @@ pub fn run_uninstaller(args: &[String]) {
     // Remove the installation directory only when it is empty. A user may have
     // chosen a shared directory, so a recursive delete could erase their files.
     let cmd_str = format!(
-        "ping 127.0.0.1 -n 3 > nul & del /f /q \"{}\" & rmdir \"{}\" 2> nul",
+        "ping 127.0.0.1 -n 6 > nul & del /f /q \"{}\" & rmdir \"{}\" 2> nul",
         current_exe_str, dir_str
     );
 
