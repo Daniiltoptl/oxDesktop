@@ -1317,6 +1317,14 @@ void PartGeneral1(SectionBuilder &builder) {
 				tr::lng_oxd_ws_proxy(),
 				[] { return Extera::WsProxy::Enabled(); },
 				[](bool v) { Extera::WsProxy::SetEnabled(v); });
+			AddToggle(builder, u"ws_proxy_auto"_q,
+				tr::lng_oxd_ws_proxy_auto(),
+				{ u"proxy"_q, u"automatic"_q },
+				tr::lng_oxd_ws_proxy_auto_about(), true);
+			AddSlider(builder, u"ws_proxy_auto_timeout_ms"_q,
+				tr::lng_oxd_ws_proxy_timeout,
+				{ 1000, 2500, 5000, 7500, 10000, 15000, 30000, 60000 }, {},
+				[](int value) { return QString::number(value / 1000., 'g', 3) + u" s"_q; });
 		});
 		builder.addAbout(tr::lng_oxd_ws_proxy_about());
 	}
@@ -3303,7 +3311,7 @@ void BuildAiChat(SectionBuilder &builder) {
 								u"Groq"_q, u"OpenRouter"_q, u"Custom API"_q },
 							.initialSelection = std::clamp(Extera::Int(u"ai_chat_provider"_q), 0, 5),
 							.callback = [=](int index) {
-								Config().setInt(u"ai_chat_provider"_q, index);
+								Extera::SetAiProvider(index);
 							},
 						});
 					}));
@@ -3329,7 +3337,7 @@ void BuildAiChat(SectionBuilder &builder) {
 		});
 		builder.addButton({
 			.id = u"extera/ai_check"_q,
-			.title = rpl::single(u"Проверить подключение"_q),
+			.title = tr::lng_oxd_ai_test_button(),
 			.icon = { &st::menuIconRestore },
 			.onClick = [=] {
 				if (controller) {
@@ -3651,10 +3659,9 @@ void BuildOther(SectionBuilder &builder) {
 	if (!builder.controller()) {
 		return;
 	}
-	PartOther0(builder);
-	PartOther1(builder);
-	PartOther2(builder);
-	PartOther3(builder);
+	builder.addSubsectionTitle(tr::lng_oxd_project_information());
+	AddAbout(builder, tr::lng_oxd_project_information_about());
+	PartMain2(builder);
 }
 
 void BuildMain(SectionBuilder &builder) {
@@ -3664,7 +3671,7 @@ void BuildMain(SectionBuilder &builder) {
 		builder.addSkip();
 		builder.card([&] {
 			builder.addSectionButton({
-				.title = tr::lng_extera_other(),
+				.title = tr::lng_oxd_project_information(),
 				.targetSection = ExteraOtherId(),
 				.icon = { &st::exteraIconOther },
 			});
@@ -3735,7 +3742,7 @@ const auto kPluginsMeta = BuildHelper({
 const auto kOtherMeta = BuildHelper({
 	.id = ExteraOther::Id(),
 	.parentId = ExteraMain::Id(),
-	.title = &tr::lng_extera_other,
+	.title = &tr::lng_oxd_project_information,
 	.icon = &st::exteraIconOther,
 }, BuildOther);
 

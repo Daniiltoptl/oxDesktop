@@ -54,6 +54,10 @@ State &Chat() {
 }
 
 [[nodiscard]] QString ModelName() {
+	const auto configured = String(u"ai_chat_custom_model"_q).trimmed();
+	if (Int(u"ai_chat_provider"_q) != 0 && !configured.isEmpty()) {
+		return configured;
+	}
 	const auto provider = Int(u"ai_chat_provider"_q);
 	switch (provider) {
 	case 1: return u"gpt-4o-mini"_q;
@@ -104,6 +108,10 @@ State &Chat() {
 }
 
 [[nodiscard]] QString OpenAiEndpoint(int provider) {
+	const auto configured = String(u"ai_chat_custom_url"_q).trimmed();
+	if (!configured.isEmpty()) {
+		return configured;
+	}
 	switch (provider) {
 	case 1: return u"https://api.openai.com/v1/chat/completions"_q;
 	case 2: return u"https://api.deepseek.com/chat/completions"_q;
@@ -487,12 +495,42 @@ void TestAiConnection(not_null<Window::SessionController*> controller) {
 	});
 }
 
+void SetAiProvider(int provider) {
+	auto &config = Config::Instance();
+	config.setString(u"ai_chat_custom_url"_q, QString());
+	config.setString(u"ai_chat_custom_model"_q, QString());
+	config.setInt(u"ai_chat_provider"_q, std::clamp(provider, 0, 5));
+	if (provider > 0 && provider < 5) {
+		config.setString(u"ai_chat_custom_url"_q, OpenAiEndpoint(provider));
+		config.setString(u"ai_chat_custom_model"_q, ModelName());
+	}
+}
+
 void ShowKeyBox(not_null<Window::SessionController*> controller) {
 	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		box->setWidth(st::boxWideWidth);
+		const auto provider = Int(u"ai_chat_provider"_q);
+		const auto keyUrl = [&]() -> QString {
+			switch (provider) {
+			case 1: return u"https://platform.openai.com/api-keys"_q;
+			case 2: return u"https://platform.deepseek.com/api_keys"_q;
+			case 3: return u"https://console.groq.com/keys"_q;
+			case 4: return u"https://openrouter.ai/settings/keys"_q;
+			default: return QString();
+			}
+		}();
+		auto help = [&]() -> rpl::producer<QString> {
+			if (provider == 0) {
+				return tr::lng_extera_ai_key_about();
+			} else if (provider == 5) {
+				return tr::lng_oxd_ai_key_custom_help();
+			}
+			return tr::lng_oxd_ai_key_provider_help(lt_url, rpl::single(keyUrl));
+		}();
 		box->setTitle(tr::lng_extera_ai_key());
 		box->addRow(object_ptr<Ui::FlatLabel>(
 			box,
-			tr::lng_extera_ai_key_about(),
+			std::move(help),
 			st::boxLabel));
 		const auto field = box->addRow(object_ptr<Ui::InputField>(
 			box,
@@ -503,12 +541,14 @@ void ShowKeyBox(not_null<Window::SessionController*> controller) {
 			box,
 			st::defaultInputField,
 			tr::lng_oxd_ai_custom_url(),
-			String(u"ai_chat_custom_url"_q)));
+			provider == 0 ? QString() : OpenAiEndpoint(provider)));
+		customUrlField->setVisible(provider != 0);
 		const auto customModelField = box->addRow(object_ptr<Ui::InputField>(
 			box,
 			st::defaultInputField,
 			tr::lng_oxd_ai_custom_model(),
-			String(u"ai_chat_custom_model"_q)));
+			ModelName()));
+		customModelField->setVisible(provider != 0);
 
 		const auto saveFields = [=] {
 			Config::Instance().setString(
@@ -519,7 +559,7 @@ void ShowKeyBox(not_null<Window::SessionController*> controller) {
 				customUrlField->getLastText().trimmed());
 			Config::Instance().setString(
 				u"ai_chat_custom_model"_q,
-				customModelField->getLastText().trimmed());
+				provider == 0 ? QString() : customModelField->getLastText().trimmed());
 		};
 		box->setFocusCallback([=] { field->setFocusFast(); });
 		box->addButton(tr::lng_settings_save(), [=] {

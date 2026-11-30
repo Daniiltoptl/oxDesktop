@@ -10,6 +10,7 @@ class SessionController;
 } // namespace Window
 
 namespace Extera {
+void SetAiProvider(int provider);
 
 void ShowAiChat(not_null<Window::SessionController*> controller);
 void ShowKeyBox(not_null<Window::SessionController*> controller);
