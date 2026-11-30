@@ -9649,7 +9649,17 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_oxd_support_step3_text" = "After the payment is checked, the badge appears next to your name for all oxDesktop users.";
 "lng_oxd_support_preview" = "This is how the badge looks.";
 "lng_oxd_badge_title" = "oxDesktop Badge";
+"lng_oxd_badge_notice" = "An oxDesktop community badge. Visible only in oxDesktop; it does not represent Telegram verification.";
+"lng_extera_badge_notice" = "An exteraGram community badge. Visible in compatible clients; it does not represent Telegram verification.";
+"lng_extera_badge_external_supporter" = "{name} supports exteraGram.";
+"lng_oxd_crash_offer" = "The previous session ended unexpectedly. Send the report and a description of what happened to @radoqi. Check the file contents before sending.";
+"lng_oxd_crash_saved" = "Report saved to:";
+"lng_oxd_crash_open" = "Open @radoqi";
 "lng_oxd_ocr_extract" = "Extract Text";
+"lng_oxd_ocr_enabled" = "Enable text recognition (OCR)";
+"lng_oxd_deleted_opacity" = "Dim deleted messages";
+"lng_oxd_ocr_show_button" = "Show Extract Text in image menus";
+"lng_oxd_ocr_settings_about" = "Recognize text from images. Disabling OCR also disables recognition shortcuts.";
 "lng_oxd_badge_get" = "Get a Badge";
 "lng_oxd_badge_text" = "The oxDesktop badge is shown next to your name in chats, the chat list and your profile for all oxDesktop users. To get a badge, contact the developer.";
 "lng_oxd_badge_contact" = "Contact Developer";

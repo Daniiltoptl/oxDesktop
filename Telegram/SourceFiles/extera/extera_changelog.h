@@ -17,6 +17,4 @@ void ShowUpdate(
 	const QString &version,
 	const QString &body);
 
-void FillLatestFromChangelog(not_null<Ui::VerticalLayout*> container);
-
 } // namespace Extera::Changelog

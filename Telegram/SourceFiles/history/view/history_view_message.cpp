@@ -84,7 +84,7 @@ namespace {
 	const auto customMark = Extera::String(u"deleted_mark_text"_q);
 	const auto mark = customMark.isEmpty() ? u"Удалено"_q : customMark;
 	return (item->isDeleted() || item->originalText().text.endsWith(mark))
-		? mark
+		? (mark.startsWith(u"\U0001F5D1"_q) ? mark : u"\U0001F5D1 "_q + mark)
 		: QString();
 }
 
@@ -606,6 +606,17 @@ Message::Message(
 , _bottomInfo(
 		&data->history()->owner().reactions(),
 		BottomInfoDataFromMessage(this)) {
+	Extera::Config::Instance().changes()
+		| rpl::filter([](const QString &key) {
+			return key == u"deleted_mark_text"_q
+				|| key == u"deleted_mark_color"_q
+				|| key == u"deleted_opacity"_q;
+		})
+		| rpl::start_with_next([=] {
+			if (data->isDeleted()) {
+				history()->owner().requestViewResize(this);
+			}
+		}, _settingsLifetime);
 	if (data->Get<HistoryMessageSuggestion>()) {
 		_hideReply = 1;
 	} else if (const auto media = data->media()) {
@@ -1865,6 +1876,10 @@ void Message::draw(Painter &p, const PaintContext &context) const {
 	if (isHidden()) {
 		return;
 	}
+	const auto deletedOpacity = item->isDeleted()
+		? std::clamp(Extera::Int(u"deleted_opacity"_q), 0, 80)
+		: 0;
+	const auto fadedDeleted = ScopedPainterOpacity(p, 1. - deletedOpacity / 100.);
 
 	const auto entry = logEntryOriginal();
 	const auto check = factcheckBlock();
@@ -5516,15 +5531,21 @@ void Message::drawInfo(
 		const auto badgeRect = QRectF(badgeX, badgeY, badgeW, badgeH);
 		const auto onMedia = (type == InfoDisplayType::Image)
 			|| (type == InfoDisplayType::Background);
+		auto markColor = QColor(Extera::String(u"deleted_mark_color"_q));
+		if (!markColor.isValid()) {
+			markColor = stm->msgDateFg->c;
+		}
+		auto markBackground = markColor;
+		markBackground.setAlpha(onMedia ? 210 : 24);
 		p.save();
 		p.setRenderHint(QPainter::Antialiasing);
-		p.setBrush(onMedia
-			? QColor(180, 42, 48, 200)
-			: QColor(230, 70, 70, 40));
-		p.setPen(QPen(QColor(235, 75, 75, 95), 0.75));
+		p.setBrush(markBackground);
+		p.setPen(Qt::NoPen);
 		p.drawRoundedRect(badgeRect, badgeH / 2., badgeH / 2.);
 		p.setFont(st::msgDateFont);
-		p.setPen(onMedia ? QColor(255, 255, 255) : QColor(235, 75, 75));
+		p.setPen(onMedia
+			? (markColor.lightness() > 150 ? QColor(0, 0, 0) : QColor(255, 255, 255))
+			: markColor);
 		p.drawText(badgeRect, Qt::AlignCenter, deletedMark);
 		p.restore();
 	}

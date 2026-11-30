@@ -34,6 +34,7 @@ void StartBadges();
 
 [[nodiscard]] BadgeKind BadgeKindFor(not_null<PeerData*> peer);
 [[nodiscard]] bool BadgeApiError(not_null<PeerData*> peer);
+[[nodiscard]] bool IsOxDesktopBadge(not_null<PeerData*> peer);
 [[nodiscard]] DocumentId BadgeEmoji(not_null<PeerData*> peer);
 [[nodiscard]] QString BadgeCustomText(not_null<PeerData*> peer);
 [[nodiscard]] int BadgeNumber(not_null<PeerData*> peer);

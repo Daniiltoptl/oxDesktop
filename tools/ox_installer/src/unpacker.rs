@@ -98,6 +98,20 @@ pub fn run_install(options: &InstallOptions, cancel_flag: &AtomicBool) -> Result
         }
     }
 
+    // Migrate old app-root Python DLL copies only after the private assembly has
+    // been installed. Preserve files changed independently by the user.
+    if options.target_dir.join("python/python.manifest").is_file() {
+        for name in ["python311.dll", "vcruntime140.dll", "vcruntime140_1.dll"] {
+            let old = options.target_dir.join(name);
+            let packaged = options.target_dir.join("python").join(name);
+            if let (Ok(old_bytes), Ok(packaged_bytes)) = (fs::read(&old), fs::read(&packaged)) {
+                if old_bytes == packaged_bytes {
+                    let _ = fs::remove_file(old);
+                }
+            }
+        }
+    }
+
     // Write installation manifest
     let manifest_content = manifest_lines.join("\n");
     let _ = fs::write(options.target_dir.join("install_manifest.txt"), manifest_content);

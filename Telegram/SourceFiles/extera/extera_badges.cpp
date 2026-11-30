@@ -54,6 +54,7 @@ struct ProfilesState {
 	base::flat_map<uint64, Profile> items;
 	base::flat_set<uint64> requestedIds;
 	base::flat_map<uint64, qint64> nextProfileAttempt;
+	base::flat_map<PeerData*, Fn<void()>> peerWatchers;
 	std::vector<TrustedSource> trustedSources;
 	base::flat_set<QString> trustedHashes;
 	int64 lastSyncTimestamp = 0;
@@ -65,6 +66,16 @@ struct ProfilesState {
 ProfilesState &State() {
 	static auto result = ProfilesState();
 	return result;
+}
+
+void NotifyBadgeChanges() {
+	auto callbacks = std::vector<Fn<void()>>();
+	for (const auto &[peer, notify] : State().peerWatchers) {
+		callbacks.push_back(notify);
+	}
+	for (const auto &notify : callbacks) {
+		notify();
+	}
 }
 
 [[nodiscard]] QString CachePath() {
@@ -95,6 +106,16 @@ bool ApplySingleProfile(const QJsonObject &obj) {
 		return false;
 	}
 	auto &state = State();
+	const auto incomingType = obj.value(u"type"_q).toString().toUpper();
+	if (const auto i = state.items.find(id); i != state.items.end()
+		&& (incomingType == u"USER"_q || incomingType == u"CHAT"_q)
+		&& !i->second.type.isEmpty()
+		&& i->second.type.compare(u"USER"_q, Qt::CaseInsensitive) != 0
+		&& i->second.type.compare(u"CHAT"_q, Qt::CaseInsensitive) != 0) {
+		// A user can belong to both registries. Keep the oxDesktop role and number
+		// rather than replacing them with an unrelated ExteraGram profile.
+		return true;
+	}
 	if (state.items.contains(id) && state.items[id].status == u"OWNER"_q) {
 		auto &existing = state.items[id];
 		if (obj.contains(u"number"_q)) {
@@ -129,8 +150,7 @@ bool ApplySingleProfile(const QJsonObject &obj) {
 	if (profile.badgeDocumentId == 0) {
 		if (profile.status == u"SUPPORTER"_q
 			|| profile.type.compare(u"extera"_q, Qt::CaseInsensitive) == 0
-			|| profile.type.compare(u"arrows"_q, Qt::CaseInsensitive) == 0
-			|| profile.type.compare(u"user"_q, Qt::CaseInsensitive) == 0) {
+			|| profile.type.compare(u"arrows"_q, Qt::CaseInsensitive) == 0) {
 			profile.badgeDocumentId = kExteraArrowsEmoji;
 		}
 	}
@@ -306,6 +326,7 @@ void FetchJsonWithEtag(
 }
 
 void RefreshProfiles(QNetworkAccessManager *manager) {
+	Extera::WsProxy::ApplyHttpProxy(manager);
 	FetchJsonWithEtag(
 		manager,
 		u"https://raw.githubusercontent.com/nanodevmc/oxDesktop/main/badges.json"_q,
@@ -313,6 +334,7 @@ void RefreshProfiles(QNetworkAccessManager *manager) {
 		[](const QByteArray &bytes) {
 			if (ApplyProfiles(bytes, false)) {
 				ScheduleSaveToCache();
+				NotifyBadgeChanges();
 			}
 		});
 	FetchJsonWithEtag(
@@ -329,11 +351,29 @@ void RefreshProfiles(QNetworkAccessManager *manager) {
 		[](const QByteArray &bytes) {
 			if (ApplyProfiles(bytes, true)) {
 				ScheduleSaveToCache();
+				NotifyBadgeChanges();
 			}
 		});
 }
 
 void MaybeFetchProfile(not_null<PeerData*> peer) {
+	auto &state = State();
+	if (!state.peerWatchers.contains(peer.get())) {
+		const auto weak = base::make_weak(&peer->session());
+		const auto id = peer->id;
+		state.peerWatchers[peer.get()] = [weak, id] {
+			if (const auto session = weak.get()) {
+				if (const auto current = session->data().peerLoaded(id)) {
+					session->changes().peerUpdated(
+						current,
+						Data::PeerUpdate::Flag::EmojiStatus);
+				}
+			}
+		};
+		peer->session().lifetime().add([key = peer.get()] {
+			State().peerWatchers.erase(key);
+		});
+	}
 	if (!peer->isUser()) {
 		return;
 	}
@@ -341,7 +381,6 @@ void MaybeFetchProfile(not_null<PeerData*> peer) {
 	if (!bare) {
 		return;
 	}
-	auto &state = State();
 	const auto existing = state.items.find(bare);
 	if (existing != state.items.end()
 		&& existing->second.status != u"NONE"_q
@@ -491,9 +530,6 @@ BadgeKind BadgeKindFor(not_null<PeerData*> peer) {
 	if (profile.status == u"OWNER"_q) {
 		return BadgeKind::Owner;
 	}
-	if (profile.badgeDocumentId != 0) {
-		return BadgeKind::Custom;
-	}
 	if (profile.status == u"DEVELOPER"_q) {
 		return peer->isUser() ? BadgeKind::Developer : BadgeKind::OfficialChannel;
 	} else if (profile.status == u"PORTER"_q) {
@@ -507,6 +543,9 @@ BadgeKind BadgeKindFor(not_null<PeerData*> peer) {
 	} else if (profile.status == u"TRUSTED"_q) {
 		return BadgeKind::Trusted;
 	}
+	if (profile.badgeDocumentId != 0) {
+		return BadgeKind::Custom;
+	}
 	return BadgeKind::None;
 }
 
@@ -518,6 +557,19 @@ bool BadgeApiError(not_null<PeerData*> peer) {
 	const auto &items = State().items;
 	const auto it = items.find(bare);
 	return (it != end(items)) && (it->second.status == u"API_ERROR"_q);
+}
+
+bool IsOxDesktopBadge(not_null<PeerData*> peer) {
+	const auto i = State().items.find(BareId(peer));
+	if (i == State().items.end()) {
+		return false;
+	}
+	// ExteraGram's API uses USER / CHAT; oxDesktop's registry uses role names.
+	const auto type = i->second.type.toLower();
+	return type == u"owner"_q || type == u"developer"_q
+		|| type == u"bughunter"_q || type == u"helper"_q
+		|| type == u"donor"_q || type == u"supporter"_q
+		|| type == u"trusted"_q || type == u"custom"_q;
 }
 
 DocumentId BadgeEmoji(not_null<PeerData*> peer) {

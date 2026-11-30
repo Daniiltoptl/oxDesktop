@@ -11685,14 +11685,14 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 		auto fill = (inputOverride && inputOverride->bgColor)
 			? *inputOverride->bgColor
 			: st::historyComposeAreaBg->c;
-		fill.setAlpha((inputOverride && inputOverride->alpha >= 0) ? inputOverride->alpha : 218);
+		fill.setAlpha((inputOverride && inputOverride->alpha >= 0) ? inputOverride->alpha : 210);
 		auto border = (inputOverride && inputOverride->borderColor)
 			? *inputOverride->borderColor
-			: st::windowBgActive->c;
-		border.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 90 : 40);
+			: st::historyComposeIconFg->c;
+		border.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 45 : 25);
 		const auto bw = (inputOverride && inputOverride->borderWidth >= 0.) ? inputOverride->borderWidth : 1.0;
 		const auto rad = (inputOverride && inputOverride->cornerRadius >= 0.)
-			? inputOverride->cornerRadius : (material ? pill.height() / 2. : 16.);
+			? inputOverride->cornerRadius : (material ? std::min(pill.height() / 2., double(style::ConvertScale(28))) : 16.);
 		p.setPen(QPen(border, bw));
 		p.setBrush(fill);
 		p.drawRoundedRect(pill, rad, rad);

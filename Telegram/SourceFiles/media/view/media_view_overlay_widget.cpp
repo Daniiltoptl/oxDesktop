@@ -2331,12 +2331,14 @@ void OverlayWidget::fillContextMenuActions(
 					: tr::lng_mediaview_copy(tr::now)),
 				[=] { copyMedia(); },
 				&st::mediaMenuIconCopy);
-			const auto ocrAction = addAction(
-				tr::lng_oxd_ocr_extract(tr::now),
-				[=] { openOcrBox(); },
-				&st::mediaMenuIconCopy);
-			if (menu) {
-				Extera::Ocr::AttachNewBadge(menu, ocrAction);
+			if (Extera::Bool(u"ocr_enabled"_q) && Extera::Bool(u"ocr_show_button"_q)) {
+				const auto ocrAction = addAction(
+					tr::lng_oxd_ocr_extract(tr::now),
+					[=] { openOcrBox(); },
+					&st::mediaMenuIconCopy);
+				if (menu) {
+					Extera::Ocr::AttachNewBadge(menu, ocrAction);
+				}
 			}
 		}
 	}
@@ -3733,7 +3735,8 @@ void OverlayWidget::showMediaOverview() {
 
 bool OverlayWidget::canExtractOcrText() const {
 	const auto story = _stories ? _stories->story() : nullptr;
-	return !_themePreviewShown
+	return Extera::Bool(u"ocr_enabled"_q)
+		&& !_themePreviewShown
 		&& !story
 		&& !hasCopyMediaRestriction()
 		&& ((_photo && _photoMedia && _photoMedia->loaded())

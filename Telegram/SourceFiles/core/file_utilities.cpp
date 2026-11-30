@@ -169,9 +169,9 @@ void ShowInFolder(const QString &filepath) {
 
 QString DefaultDownloadPathFolder(not_null<Main::Session*> session) {
 #if OS_MAC_STORE
-	return u"Telegram Lite"_q;
+	return u"oxDesktop"_q;
 #else // OS_MAC_STORE
-	return session->supportMode() ? u"Tsupport Desktop"_q : AppName.utf16();
+	return session->supportMode() ? u"Tsupport Desktop"_q : u"oxDesktop"_q;
 #endif // OS_MAC_STORE
 }
 

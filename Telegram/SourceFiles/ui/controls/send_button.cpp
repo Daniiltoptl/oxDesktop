@@ -20,6 +20,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "ui/text/format_values.h"
 
+#include <QtGui/QPainterPath>
+
 namespace Ui {
 namespace {
 
@@ -27,6 +29,23 @@ constexpr auto kWideScale = 5;
 constexpr auto kVoiceToRoundIndex = 0;
 constexpr auto kRoundToVoiceIndex = 1;
 constexpr auto kForbiddenOpacity = 0.5;
+
+QRectF PaintComposerActionBackground(QPainter &p, QRect bounds, bool over) {
+	const auto side = std::min(bounds.width(), bounds.height()) - style::ConvertScale(10);
+	const auto circle = QRectF(
+		bounds.center().x() - side / 2.,
+		bounds.center().y() - side / 2.,
+		side,
+		side);
+	auto color = st::windowBgActive->c;
+	if (over) {
+		color = color.lighter(110);
+	}
+	p.setPen(Qt::NoPen);
+	p.setBrush(color);
+	p.drawEllipse(circle);
+	return circle;
+}
 
 } // namespace
 
@@ -258,18 +277,24 @@ void SendButton::paintEvent(QPaintEvent *e) {
 void SendButton::paintRecord(QPainter &p, bool over) {
 	if (Extera::Bool(u"material_design"_q) && Extera::Bool(u"ox_md3_chats"_q, true)) {
 		auto hq = PainterHighQualityEnabler(p);
-		const auto btnRect = QRectF(rect()).adjusted(5., 5., -5., -5.);
-		auto bg = st::windowBgOver->c;
-		bg.setAlpha(over ? 190 : 140);
-		if (Extera::Bool(u"ox_md3_glow"_q, true) && over) {
-			auto glow = st::windowBgActive->c;
-			glow.setAlpha(50);
-			p.setPen(QPen(glow, 1.5));
-		} else {
-			p.setPen(Qt::NoPen);
+		if (isDisabled() || _state.forbidden) {
+			p.setOpacity(kForbiddenOpacity);
 		}
-		p.setBrush(bg);
-		p.drawEllipse(btnRect);
+		const auto circle = PaintComposerActionBackground(p, rect(), over);
+		p.save();
+		p.translate(circle.center());
+		p.scale(circle.width() / 32., circle.height() / 32.);
+		auto pen = QPen(st::windowActiveTextFg->c, 1.8);
+		pen.setCapStyle(Qt::RoundCap);
+		pen.setJoinStyle(Qt::RoundJoin);
+		p.setPen(pen);
+		p.setBrush(Qt::NoBrush);
+		p.drawRoundedRect(QRectF(-3., -9., 6., 11.), 3., 3.);
+		p.drawArc(QRectF(-6., -4., 12., 10.), 180 * 16, 180 * 16);
+		p.drawLine(QPointF(0., 6.), QPointF(0., 9.));
+		p.drawLine(QPointF(-3., 9.), QPointF(3., 9.));
+		p.restore();
+		return;
 	}
 	if (!isDisabled() && !_state.forbidden) {
 		paintRipple(
@@ -289,18 +314,27 @@ void SendButton::paintRecord(QPainter &p, bool over) {
 void SendButton::paintRound(QPainter &p, bool over) {
 	if (Extera::Bool(u"material_design"_q) && Extera::Bool(u"ox_md3_chats"_q, true)) {
 		auto hq = PainterHighQualityEnabler(p);
-		const auto btnRect = QRectF(rect()).adjusted(5., 5., -5., -5.);
-		auto bg = st::windowBgOver->c;
-		bg.setAlpha(over ? 190 : 140);
-		if (Extera::Bool(u"ox_md3_glow"_q, true) && over) {
-			auto glow = st::windowBgActive->c;
-			glow.setAlpha(50);
-			p.setPen(QPen(glow, 1.5));
-		} else {
-			p.setPen(Qt::NoPen);
+		if (isDisabled() || _state.forbidden) {
+			p.setOpacity(kForbiddenOpacity);
 		}
-		p.setBrush(bg);
-		p.drawEllipse(btnRect);
+		const auto circle = PaintComposerActionBackground(p, rect(), over);
+		p.save();
+		p.translate(circle.center());
+		p.scale(circle.width() / 32., circle.height() / 32.);
+		auto pen = QPen(st::windowActiveTextFg->c, 1.8);
+		pen.setCapStyle(Qt::RoundCap);
+		pen.setJoinStyle(Qt::RoundJoin);
+		p.setPen(pen);
+		p.setBrush(Qt::NoBrush);
+		p.drawRoundedRect(QRectF(-8., -5., 11., 10.), 2., 2.);
+		QPainterPath lens;
+		lens.moveTo(3., -2.);
+		lens.lineTo(8., -5.);
+		lens.lineTo(8., 5.);
+		lens.lineTo(3., 2.);
+		p.drawPath(lens);
+		p.restore();
+		return;
 	}
 	if (!isDisabled() && !_state.forbidden) {
 		paintRipple(
@@ -359,6 +393,29 @@ void SendButton::paintCancel(QPainter &p, bool over) {
 }
 
 void SendButton::paintSend(QPainter &p, bool over) {
+	if (Extera::Bool(u"material_design"_q) && Extera::Bool(u"ox_md3_chats"_q, true)) {
+		auto hq = PainterHighQualityEnabler(p);
+		if (isDisabled()) {
+			p.setOpacity(kForbiddenOpacity);
+		}
+		const auto circle = PaintComposerActionBackground(p, rect(), over);
+		p.save();
+		p.translate(circle.center());
+		p.scale(circle.width() / 32., circle.height() / 32.);
+		QPainterPath icon;
+		icon.moveTo(-7., -7.);
+		icon.lineTo(9., 0.);
+		icon.lineTo(-7., 7.);
+		icon.lineTo(-5., 1.5);
+		icon.lineTo(2., 0.);
+		icon.lineTo(-5., -1.5);
+		icon.closeSubpath();
+		p.setPen(Qt::NoPen);
+		p.setBrush(st::windowActiveTextFg);
+		p.drawPath(icon);
+		p.restore();
+		return;
+	}
 	const auto &sendIcon = over ? _st.inner.iconOver : _st.inner.icon;
 	if (const auto padding = _st.sendIconFillPadding; padding > 0) {
 		const auto ellipse = sendEllipseRect();
@@ -378,24 +435,6 @@ void SendButton::paintSend(QPainter &p, bool over) {
 			paintRipple(p, ellipse.topLeft(), &color);
 		}
 	} else if (!isDisabled()) {
-		if (Extera::Bool(u"material_design"_q) && Extera::Bool(u"ox_md3_chats"_q, true)) {
-			auto hq = PainterHighQualityEnabler(p);
-			const auto btnRect = QRectF(rect()).adjusted(5., 5., -5., -5.);
-			auto bg = st::windowBgActive->c;
-			if (over) {
-				bg = bg.lighter(115);
-			}
-			if (Extera::Bool(u"ox_md3_glow"_q, true)) {
-				auto glow = bg;
-				glow.setAlpha(over ? 70 : 35);
-				p.setPen(QPen(glow, 1.8));
-			} else {
-				p.setPen(Qt::NoPen);
-			}
-			bg.setAlpha(over ? 230 : 180);
-			p.setBrush(bg);
-			p.drawEllipse(btnRect);
-		}
 		auto color = _st.sendIconFg->c;
 		color.setAlpha(25);
 		paintRipple(

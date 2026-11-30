@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "settings/sections/settings_extera.h"
 
 #include "extera/extera_badges.h"
+#include "extera/extera_arrow_3d.h"
 #include "extera/extera_plugin_trust.h"
 
 #include "api/api_peer_colors.h"
@@ -114,6 +115,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_info.h"
 #include "styles/style_info_profile_top_bar.h"
 #include "styles/style_layers.h"
+#include "styles/style_boxes.h"
 #include "styles/style_menu_icons.h"
 
 #include <QtGui/QClipboard>
@@ -573,24 +575,38 @@ TopBar::TopBar(
 			const auto custom = Extera::BadgeCustomText(peer);
 			const auto name = peer->name();
 			const auto kind = Extera::BadgeKindFor(peer);
-			const auto exdToast = [weak](const QString &text) {
+			const auto exdToast = [weak, peer](const QString &text) {
 				const auto controller = weak.get();
 				if (!controller) {
 					return;
 				}
+				const auto ours = Extera::IsOxDesktopBadge(peer);
+				const auto number = Extera::BadgeNumber(peer);
 				controller->show(Box([=](not_null<Ui::GenericBox*> box) {
-					box->setTitle(rpl::single(u"oxDesktop • Badge"_q));
+					box->setWidth(st::boxWideWidth);
+					box->setTitle(rpl::single(ours ? u"oxDesktop"_q : u"exteraGram"_q));
+					const auto hero = box->addRow(
+						object_ptr<Ui::FixedHeightWidget>(box, 160));
+					const auto model = Ui::CreateChild<Extera::Arrow3DWidget>(hero);
+					model->setSupporterNumber(number);
+					model->setAccentColor(st::windowBgActive->c, st::boxBg->c);
+					hero->widthValue() | rpl::on_next([=](int width) {
+						model->setGeometry((width - 160) / 2, 0, 160, 160);
+					}, hero->lifetime());
+					model->show();
 					box->addRow(object_ptr<Ui::FlatLabel>(
 						box,
 						rpl::single(text),
 						st::boxLabel));
 					box->addRow(object_ptr<Ui::FlatLabel>(
 						box,
-						rpl::single(u"\nЗначки подтверждают статус разработчика, мецената или участника сообщества exteraGram / oxDesktop."_q),
+						(ours ? tr::lng_oxd_badge_notice() : tr::lng_extera_badge_notice()),
 						st::boxDividerLabel));
-					box->addLeftButton(rpl::single(u"Поддержать"_q), [=] {
+					box->addLeftButton(tr::lng_oxd_support_title(), [=] {
 						box->closeBox();
-						UrlClickHandler::Open(u"tg://support"_q);
+						UrlClickHandler::Open(ours
+							? u"https://t.me/oxsup_bot?start=support"_q
+							: u"https://t.me/exteraAuthBot?start=donate"_q);
 					});
 					box->addButton(tr::lng_close(), [=] {
 						box->closeBox();
@@ -612,12 +628,27 @@ TopBar::TopBar(
 				const auto title = num > 0
 					? (name + u" • #"_q + QString::number(num))
 					: name;
-				controller->show(Ui::MakeInformBox(title + u"\n\n"_q + custom));
+				const auto ours = Extera::IsOxDesktopBadge(peer);
+				const auto role = (kind == Kind::OfficialChannel)
+					? (ours
+						? tr::lng_extera_badge_resource(tr::now, lt_name, name)
+						: tr::lng_extera_badge_extera_resource(tr::now, lt_name, name))
+					: (kind == Kind::Developer || kind == Kind::Owner)
+					? (ours
+						? tr::lng_extera_badge_developer(tr::now, lt_name, name)
+						: tr::lng_extera_badge_extera_developer(tr::now, lt_name, name))
+					: (kind == Kind::Supporter)
+					? (ours
+						? tr::lng_extera_badge_supporter(tr::now, lt_name, name)
+						: tr::lng_extera_badge_external_supporter(tr::now, lt_name, name))
+					: QString();
+				exdToast(title + u"\n\n"_q
+					+ (role.isEmpty() ? QString() : role + u"\n\n"_q) + custom);
 				return;
 			}
 			switch (kind) {
 			case Kind::Owner:
-				exdToast(u"\u0421\u043E\u0437\u0434\u0430\u0442\u0435\u043B\u044C oxDesktop: "_q + name);
+				exdToast(tr::lng_extera_badge_developer(tr::now, lt_name, name));
 				break;
 			case Kind::Porter:
 				exdToast(tr::lng_extera_badge_developer(
@@ -628,31 +659,26 @@ TopBar::TopBar(
 					tr::now, lt_name, name));
 				break;
 			case Kind::Developer:
-				exdToast(tr::lng_extera_badge_extera_developer(
-					tr::now, lt_name, name));
+				exdToast(Extera::IsOxDesktopBadge(peer)
+					? tr::lng_extera_badge_developer(tr::now, lt_name, name)
+					: tr::lng_extera_badge_extera_developer(tr::now, lt_name, name));
 				break;
 			case Kind::OfficialChannel:
-				exdToast(tr::lng_extera_badge_extera_resource(
-					tr::now, lt_name, name));
+				exdToast(Extera::IsOxDesktopBadge(peer)
+					? tr::lng_extera_badge_resource(tr::now, lt_name, name)
+					: tr::lng_extera_badge_extera_resource(tr::now, lt_name, name));
 				break;
 			case Kind::Supporter: {
 				const auto num = Extera::BadgeNumber(peer);
-				if (num > 0) {
-					exdToast(name + u" — ExteraGram Supporter #"_q + QString::number(num));
-				} else {
-					exdToast(tr::lng_extera_badge_supporter(
-						tr::now, lt_name, name));
-				}
+				const auto role = Extera::IsOxDesktopBadge(peer)
+					? tr::lng_extera_badge_supporter(tr::now, lt_name, name)
+					: tr::lng_extera_badge_external_supporter(tr::now, lt_name, name);
+				exdToast(role + (num > 0 ? u"\n#"_q + QString::number(num) : QString()));
 				break;
 			}
 			case Kind::Custom: {
 				const auto num = Extera::BadgeNumber(peer);
-				if (num > 0) {
-					exdToast(name + u" — ExteraGram Supporter #"_q + QString::number(num));
-				} else {
-					exdToast(
-						tr::lng_extera_badge_supporter(tr::now, lt_name, name));
-				}
+				exdToast(name + (num > 0 ? u"\n#"_q + QString::number(num) : QString()));
 				break;
 			}
 			case Kind::Bughunter:

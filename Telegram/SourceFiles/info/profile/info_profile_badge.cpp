@@ -70,7 +70,8 @@ Ui::RpWidget *Badge::widget() const {
 void Badge::setContent(Content content) {
 	if (!(_allowed & content.badge)
 		|| (!_session->premiumBadgesShown()
-			&& content.badge == BadgeType::Premium)) {
+			&& content.badge == BadgeType::Premium
+			&& !content.communityBadge)) {
 		content.badge = BadgeType::None;
 	}
 	if (!(_allowed & content.badge)) {
@@ -340,6 +341,7 @@ rpl::producer<Badge::Content> VerifiedContentForPeer(
 					return Badge::Content{
 						BadgeType::Premium,
 						EmojiStatusId{ .documentId = emoji },
+						true,
 					};
 				}
 				return Badge::Content{ BadgeType::Trusted };
@@ -347,6 +349,7 @@ rpl::producer<Badge::Content> VerifiedContentForPeer(
 				return Badge::Content{
 					BadgeType::Premium,
 					EmojiStatusId{ .documentId = extera },
+					true,
 				};
 			}
 			badge = BadgeType::None;

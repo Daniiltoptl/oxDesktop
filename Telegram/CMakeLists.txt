@@ -2820,8 +2820,18 @@ set_target_properties(Telegram PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${output_fold
 if (WIN32)
     target_include_directories(Telegram PRIVATE ${libs_loc}/python311/include)
     target_link_libraries(Telegram PRIVATE ${libs_loc}/python311/libs/python311.lib)
+    if (build_winarm)
+        set(ox_python_arch arm64)
+    elseif (CMAKE_SIZEOF_VOID_P EQUAL 8)
+        set(ox_python_arch amd64)
+    else()
+        set(ox_python_arch x86)
+    endif()
+    configure_file("${res_loc}/winrc/python.manifest.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/python.manifest" @ONLY)
     add_custom_command(TARGET Telegram POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${libs_loc}/python311/embed $<TARGET_FILE_DIR:Telegram>/python
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_BINARY_DIR}/python.manifest" $<TARGET_FILE_DIR:Telegram>/python/python.manifest
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/SourceFiles/extera/python $<TARGET_FILE_DIR:Telegram>/python/extera
     )
 else()

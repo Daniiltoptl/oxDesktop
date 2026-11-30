@@ -73,86 +73,19 @@ not_null<Ui::RpWidget*> CreateNewBadge(
 }
 
 Tag FeatureTag(const QString &featureId) {
-	// Centralized feature badge lifecycle registry.
-	// NEW badges are removed on new versions (when requested by user).
-	// BETA badges are removed when checks and stability are confirmed.
-	if (featureId == u"polls_in_pm"_q) {
-		return Tag::Beta;
-	} else if (featureId == u"lyrics_quote_card"_q) {
-		return Tag::Beta;
-	} else if (featureId == u"gapless_playback"_q) {
-		return Tag::Beta;
-	} else if (featureId == u"media_deduplication"_q) {
-		return Tag::Beta;
-	} else if (featureId == u"queue_reply"_q) {
-		return Tag::New;
-	} else if (featureId == u"pinned_messages_viewer"_q) {
-		return Tag::New;
-	} else if (featureId == u"mini_player_always_on_top"_q) {
+	if (featureId == u"ocr_enabled"_q) {
 		return Tag::New;
 	}
 	return Tag::None;
-}
-
-not_null<Ui::RpWidget*> CreateLiquidPillBadge(
-		not_null<Ui::RpWidget*> parent,
-	rpl::producer<QString> text,
-	QColor bgTint,
-	QColor borderTint,
-	QColor textTint,
-	float radius) {
-	const auto label = Ui::CreateChild<Ui::FlatLabel>(
-		parent.get(),
-		std::move(text),
-		st::settingsPremiumNewBadge);
-	label->setTextColorOverride(textTint);
-
-	const auto badge = Ui::CreateChild<Ui::PaddingWrap<Ui::FlatLabel>>(
-		parent.get(),
-		object_ptr<Ui::FlatLabel>::fromRaw(label),
-		st::settingsPremiumNewBadgePadding);
-	badge->show();
-	badge->setAttribute(Qt::WA_TransparentForMouseEvents);
-	badge->paintRequest() | rpl::on_next([=] {
-		auto p = QPainter(badge);
-		auto hq = PainterHighQualityEnabler(p);
-		const auto rect = QRectF(badge->rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-
-		QLinearGradient grad(rect.topLeft(), rect.bottomLeft());
-		grad.setColorAt(0.0, bgTint);
-		grad.setColorAt(1.0, QColor(bgTint.red(), bgTint.green(), bgTint.blue(), bgTint.alpha() / 2));
-		p.setPen(QPen(borderTint, 1.0));
-		p.setBrush(grad);
-		p.drawRoundedRect(rect, radius, radius);
-	}, badge->lifetime());
-	return badge;
 }
 
 not_null<Ui::RpWidget*> CreateTagBadge(
 		not_null<Ui::RpWidget*> parent,
 		Tag tag) {
 	if (tag == Tag::Beta) {
-		return CreateLiquidBetaBadge(parent);
+		return CreateNewBadge(parent, rpl::single(u"BETA"_q));
 	}
-	return CreateLiquidPillBadge(
-		parent,
-		rpl::single(u"NEW"_q),
-		QColor(255, 255, 255, 14),
-		QColor(255, 110, 64, 80),
-		QColor(255, 171, 145),
-		3.5f);
-}
-
-not_null<Ui::RpWidget*> CreateLiquidBetaBadge(
-		not_null<Ui::RpWidget*> parent,
-	rpl::producer<QString> text) {
-	return CreateLiquidPillBadge(
-		parent,
-		text ? std::move(text) : rpl::single(u"BETA"_q),
-		QColor(255, 255, 255, 14),
-		QColor(255, 110, 64, 80),
-		QColor(255, 171, 145),
-		3.5f);
+	return CreateNewBadge(parent, tr::lng_premium_summary_new_badge());
 }
 
 void AddToRight(not_null<Ui::RpWidget*> parent) {

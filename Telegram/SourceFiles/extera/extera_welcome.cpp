@@ -4,6 +4,7 @@
 
 #include "base/call_delayed.h"
 #include "core/application.h"
+#include "core/sandbox.h"
 #include "core/version.h"
 #include "extera/extera_config.h"
 #include "styles/style_boxes.h"
@@ -50,7 +51,6 @@ enum class Step : uint8_t {
 	Welcome = 0,
 	Icon = 1,
 	Settings = 2,
-	Changelog = 3,
 };
 
 rpl::lifetime &Lifetime() {
@@ -206,9 +206,16 @@ void ShowWelcomeBox(not_null<Window::SessionController*> controller) {
 			AddLinkButton(
 				content,
 				tr::lng_extera_website(),
-				u"https://nanodevmc.github.io/oxDesktop/"_q,
+				u"GitHub Pages"_q,
 				u"https://nanodevmc.github.io/oxDesktop/"_q,
 				&st::exteraIconWebsite);
+			addText(tr::lng_oxd_badge_text());
+			AddLinkButton(
+				content,
+				tr::lng_oxd_badge_get(),
+				u"@oxsup_bot"_q,
+				u"https://t.me/oxsup_bot?start=support"_q,
+				&st::menuIconPremium);
 			box->addButton(tr::lng_oxd_wizard_setup(), [=] {
 				base::call_delayed(0, box, [=] {
 					state->step = Step::Icon;
@@ -401,17 +408,11 @@ void ShowWelcomeBox(not_null<Window::SessionController*> controller) {
 				nullptr);
 			addText(tr::lng_oxd_wizard_settings_about());
 			box->addButton(rpl::single(u"\u0427\u0442\u043E \u043D\u043E\u0432\u043E\u0433\u043E \u279C"_q), [=] {
-				base::call_delayed(0, box, [=] {
-					state->step = Step::Changelog;
-					(*rebuild)();
+				base::call_delayed(0, controller, [=] {
+					finish();
+					Extera::Changelog::Show(controller);
 				});
 			});
-		};
-
-		const auto fillChangelog = [=] {
-			addTitle(rpl::single(u"\u0427\u0442\u043E \u043D\u043E\u0432\u043E\u0433\u043E"_q));
-			Extera::Changelog::FillLatestFromChangelog(content);
-			box->addButton(tr::lng_oxd_wizard_finish(), finish);
 		};
 
 		*rebuild = [=] {
@@ -422,8 +423,6 @@ void ShowWelcomeBox(not_null<Window::SessionController*> controller) {
 			case Step::Welcome: fillWelcome(); break;
 			case Step::Icon: fillIcon(); break;
 			case Step::Settings: fillSettings(); break;
-			case Step::Changelog:
-			default: fillChangelog(); break;
 			}
 			content->resizeToWidth(st::boxWideWidth);
 		};
@@ -726,6 +725,27 @@ void StartWelcome() {
 				? window->sessionController()
 				: nullptr;
 			if (!controller) {
+				return;
+			}
+			const auto lastCrash = Core::Sandbox::Instance().takeLastCrashDump();
+			if (!lastCrash.isEmpty()) {
+				const auto reportPath = cWorkingDir() + u"tdata/last-oxdesktop-crash.txt"_q;
+				auto report = QFile(reportPath);
+				const auto saved = report.open(QIODevice::WriteOnly)
+					&& report.write(lastCrash) == lastCrash.size();
+				controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+					box->setTitle(rpl::single(u"oxDesktop"_q));
+					box->addRow(object_ptr<Ui::FlatLabel>(box, rpl::single(
+						(saved
+							? tr::lng_oxd_crash_saved(tr::now) + u" "_q + reportPath + u"\n\n"_q
+							: QString())
+						+ tr::lng_oxd_crash_offer(tr::now)), st::boxLabel));
+					box->addButton(tr::lng_oxd_crash_open(), [=] {
+						UrlClickHandler::Open(u"https://t.me/radoqi"_q);
+						box->closeBox();
+					});
+					box->addButton(tr::lng_close(), [=] { box->closeBox(); });
+				}));
 				return;
 			}
 			if (!Bool(u"wizard_shown"_q)) {

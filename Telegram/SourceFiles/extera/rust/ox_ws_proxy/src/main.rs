@@ -1198,14 +1198,26 @@ async fn handle_client(
                 return;
             }
 
-            let (mut ws_sink, mut ws_src) = ws.split();
+            let (ws_sink, mut ws_src) = ws.split();
+            let ws_sink = Arc::new(Mutex::new(ws_sink));
             let mut splitter = MsgSplitter::new(proto_tag);
 
             let bytes_up_clone = Arc::clone(&bytes_up);
             let client_to_ws = async {
                 let mut buf = vec![0u8; 65536];
+                let mut heartbeat = tokio::time::interval(Duration::from_secs(25));
+                heartbeat.tick().await;
                 loop {
-                    let n = match client_reader.read(&mut buf).await {
+                    let read = tokio::select! {
+                        read = client_reader.read(&mut buf) => read,
+                        _ = heartbeat.tick() => {
+                            if ws_sink.lock().await.send(Message::Ping(Vec::new().into())).await.is_err() {
+                                break;
+                            }
+                            continue;
+                        }
+                    };
+                    let n = match read {
                         Ok(0) => break,
                         Ok(n) => n,
                         Err(_) => break,
@@ -1221,7 +1233,7 @@ async fn handle_client(
 
                     let parts = splitter.split(&cipher_chunk, &plain);
                     for part in parts {
-                        if let Err(_) = ws_sink.send(Message::Binary(part.into())).await {
+                        if let Err(_) = ws_sink.lock().await.send(Message::Binary(part.into())).await {
                             return;
                         }
                     }
@@ -1244,6 +1256,13 @@ async fn handle_client(
                             clt_enc.apply_keystream(&mut data_vec);
 
                             if let Err(_) = client_writer.write_all(&data_vec).await {
+                                break;
+                            }
+                        }
+                        Message::Ping(payload) => {
+                            // The split read half cannot flush tungstenite's queued Pong.
+                            // Flush it through the shared writer even when MTProto is idle.
+                            if ws_sink.lock().await.send(Message::Pong(payload)).await.is_err() {
                                 break;
                             }
                         }

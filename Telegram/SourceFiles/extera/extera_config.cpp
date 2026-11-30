@@ -16,6 +16,8 @@ constexpr auto kSaveDelay = crl::time(1000);
 		{ u"translate_button"_q, true },
 		{ u"translate_chats"_q, false },
 		{ u"translate_provider"_q, 0 },
+		{ u"ocr_enabled"_q, true },
+		{ u"ocr_show_button"_q, true },
 		{ u"translate_target"_q, QString() },
 		{ u"translate_follow_app"_q, false },
 		{ u"translate_skip"_q, QString() },
@@ -188,6 +190,7 @@ constexpr auto kSaveDelay = crl::time(1000);
 		{ u"anti_delete"_q, true },
 		{ u"deleted_mark_text"_q, u"Удалено"_q },
 		{ u"deleted_mark_color"_q, u"#e53935"_q },
+		{ u"deleted_opacity"_q, 30 },
 		{ u"local_audio_player"_q, true },
 		{ u"custom_font_enabled"_q, false },
 		{ u"custom_font_family"_q, QString() },
@@ -209,7 +212,7 @@ Config::Config()
 }
 
 void Config::setWorkingDir(const QString &path) {
-	_path = path + u"tdata/extera.json"_q;
+	_path = QDir(path).filePath(u"tdata/extera.json"_q);
 	_loaded = false;
 	_values = QJsonObject();
 	load();
@@ -260,7 +263,11 @@ void Config::set(const QString &key, QJsonValue value) {
 		return;
 	}
 	_values.insert(key, value);
-	_saveTimer.callOnce(kSaveDelay);
+	if (key.startsWith(u"plugins_"_q)) {
+		saveNow();
+	} else {
+		_saveTimer.callOnce(kSaveDelay);
+	}
 	_changes.fire_copy(key);
 }
 
@@ -359,6 +366,9 @@ void Config::saveNow() {
 		return;
 	}
 	// Rolling config backup rotation (keep up to 3 versions)
+	if (!QDir().mkpath(QFileInfo(path()).absolutePath())) {
+		return;
+	}
 	const auto p = path();
 	if (QFile::exists(p)) {
 		const auto dir = QFileInfo(p).dir().absolutePath();

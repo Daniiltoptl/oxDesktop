@@ -105,3 +105,6 @@ scratch/*
 
 # The Telegram bot is an independent private repository deployed to the VPS.
 /bot/
+
+# Open-source projects
+exteragram

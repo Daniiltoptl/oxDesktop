@@ -75,13 +75,14 @@ void ApplyCapture(QWidget *widget) {
 	if (mode == applied) {
 		return;
 	}
-	widget->setProperty("oxd_capture", mode);
 	const auto affinity = (mode == 1)
 		? DWORD(0x00000001)
 		: (mode == 2)
 		? DWORD(0x00000011)
 		: DWORD(0x00000000);
-	SetWindowDisplayAffinity(HWND(widget->internalWinId()), affinity);
+	if (SetWindowDisplayAffinity(HWND(widget->internalWinId()), affinity)) {
+		widget->setProperty("oxd_capture", mode);
+	}
 #endif
 }
 
@@ -218,7 +219,7 @@ void PaintPreview(QPainter &p, QRect rect) {
 		p,
 		HideAvatar() ? Avatar() : PreviewAvatar(),
 		QRect(left, top, photo, photo));
-	drawText(top, HideName() ? Name() : u"метавка"_q, false);
+	drawText(top, HideName() ? Name() : u"Zhirk9d"_q, false);
 	auto y = top + line;
 	switch (Phone()) {
 	case PhoneMode::Unknown:
@@ -584,6 +585,7 @@ void ShowSettings(not_null<Window::SessionController*> controller) {
 		const auto dirty = std::make_shared<bool>(false);
 		const auto changed = [=] {
 			*dirty = true;
+			Apply();
 			preview->update();
 		};
 		box->boxClosing() | rpl::on_next([=] {

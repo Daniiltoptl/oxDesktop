@@ -831,8 +831,8 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 			auto p = QPainter(card);
 			auto hq = PainterHighQualityEnabler(p);
 			const auto rect = QRectF(card->rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-			p.setPen(QPen(QColor(255, 255, 255, 18), 1.0));
-			p.setBrush(QColor(255, 255, 255, 8));
+			p.setPen(QPen(st::windowBgRipple->c, 1.0));
+			p.setBrush(st::windowBgOver->c);
 			p.drawRoundedRect(rect, 10.0, 10.0);
 		}, card->lifetime());
 
@@ -866,8 +866,8 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 
 		addPerk(
 			&st::menuIconPremium,
-			u"Стрелочка ExteraGram и бейдж"_q,
-			u"Уникальный символ и бейдж поддержки рядом с вашим именем в чатах и профиле."_q);
+			u"Бейдж oxDesktop"_q,
+			u"Бейдж поддержки рядом с вашим именем в чатах и профиле. Его видят только пользователи oxDesktop."_q);
 
 		addPerk(
 			&st::menuIconChannel,
@@ -902,7 +902,7 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 		box->addButton(
 			rpl::single(isPurchased ? u"Подробнее о бейдже"_q : u"Получить бейдж"_q),
 			[=] {
-				UrlClickHandler::Open(u"https://t.me/exteraAuthBot?start=donate"_q);
+				UrlClickHandler::Open(u"https://t.me/oxsup_bot?start=support"_q);
 			});
 		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
 	}));
@@ -1669,6 +1669,36 @@ void PartAppearance4(SectionBuilder &builder) {
 	builder.addSubsectionTitle(tr::lng_extera_appearance());
 	builder.card([&] {
 		const auto settings = &Core::App().settings();
+		builder.addButton({
+			.id = u"extera/custom_font_pick"_q,
+			.title = tr::lng_oxd_custom_font_choose(),
+			.icon = { &st::exteraIconAppearance },
+			.onClick = [=] {
+				FileDialog::GetOpenPath(
+					Core::App().getFileDialogParent(),
+					tr::lng_oxd_custom_font_choose(tr::now),
+					u"Font files (*.ttf *.otf *.woff2);;All files (*.*)"_q,
+					[=](FileDialog::OpenResult &&result) {
+						if (result.paths.isEmpty()) return;
+						const auto path = result.paths.front();
+						const auto fontId = QFontDatabase::addApplicationFont(path);
+						if (fontId < 0) return;
+						const auto families = QFontDatabase::applicationFontFamilies(fontId);
+						if (families.isEmpty()) return;
+						const auto family = families.front();
+						Config().setString(u"custom_font_family"_q, family);
+						Config().setString(u"custom_font_path"_q, path);
+						Config().setBool(u"custom_font_enabled"_q, true);
+						settings->setCustomFontFamily(family);
+						Core::App().saveSettingsDelayed();
+						controller->show(Ui::MakeConfirmBox({
+							.text = tr::lng_extera_restart_required(),
+							.confirmed = [] { Core::Restart(); },
+							.confirmText = tr::lng_extera_restart(),
+						}));
+					});
+			},
+		});
 		AddCoreToggle(
 			builder,
 			u"system_fonts"_q,
@@ -1680,6 +1710,8 @@ void PartAppearance4(SectionBuilder &builder) {
 				settings->setCustomFontFamily(v
 					? style::SystemFontTag()
 					: QString());
+				Config().setBool(u"custom_font_enabled"_q, false);
+				Core::App().saveSettingsDelayed();
 				controller->show(Ui::MakeConfirmBox({
 					.text = tr::lng_extera_restart_required(),
 					.confirmed = [] { Core::Restart(); },
@@ -1706,43 +1738,6 @@ void PartAppearance4(SectionBuilder &builder) {
 			tr::lng_extera_custom_themes());
 	});
 	AddAbout(builder, tr::lng_extera_custom_themes_about());
-
-	builder.addSkip();
-	builder.card([&] {
-		const auto settings = &Core::App().settings();
-		builder.addButton({
-			.id = u"extera/custom_font_pick"_q,
-			.title = tr::lng_oxd_custom_font_choose(),
-			.icon = { &st::exteraIconAppearance },
-			.onClick = [=] {
-				FileDialog::GetOpenPath(
-					Core::App().getFileDialogParent(),
-					tr::lng_oxd_custom_font_choose(tr::now),
-					u"Font files (*.ttf *.otf *.woff2);;All files (*.*)"_q,
-					[=](FileDialog::OpenResult &&result) {
-						if (!result.paths.isEmpty()) {
-							const auto path = result.paths.front();
-							const auto fontId = QFontDatabase::addApplicationFont(path);
-							if (fontId >= 0) {
-								const auto families = QFontDatabase::applicationFontFamilies(fontId);
-								if (!families.isEmpty()) {
-									const auto family = families.front();
-									Config().setString(u"custom_font_family"_q, family);
-									Config().setString(u"custom_font_path"_q, path);
-									Config().setBool(u"custom_font_enabled"_q, true);
-									settings->setCustomFontFamily(family);
-									controller->show(Ui::MakeConfirmBox({
-										.text = tr::lng_extera_restart_required(),
-										.confirmed = [] { Core::Restart(); },
-										.confirmText = tr::lng_extera_restart(),
-									}));
-								}
-							}
-						}
-					});
-			},
-		});
-	});
 }
 
 void PartChats0(SectionBuilder &builder) {
@@ -1940,6 +1935,10 @@ void PartChats4(SectionBuilder &builder) {
 			builder,
 			u"telegram_ai_summaries"_q,
 			tr::lng_extera_ai_summaries());
+	});
+	builder.addSkip();
+	builder.addSubsectionTitle(tr::lng_extera_messages());
+	builder.card([&] {
 		AddToggle(
 			builder,
 			u"disable_greeting_sticker"_q,
@@ -1998,6 +1997,10 @@ void PartChats4(SectionBuilder &builder) {
 			{ u"color"_q, u"name"_q },
 			tr::lng_oxd_name_accent_about(),
 			true);
+	});
+	builder.addSkip();
+	builder.addSubsectionTitle(tr::lng_extera_appearance());
+	builder.card([&] {
 		AddToggle(
 			builder,
 			u"inline_math"_q,
@@ -3190,17 +3193,21 @@ void BuildPluginsEngine(SectionBuilder &builder) {
 		AddLink(
 			builder,
 			u"oxdesktop_plugins_docs"_q,
-			u"Документация oxDesktop SDK"_q,
+			u"oxDesktop SDK"_q,
 			QString(),
 			u"https://nanodevmc.github.io/oxDesktop/"_q,
 			{ &st::menuIconFaq });
 		AddLink(
 			builder,
 			u"plugins_docs"_q,
-			tr::lng_extera_plugins_docs(),
+			u"exteraGram SDK"_q,
 			QString(),
 			u"https://plugins.exteragram.app/docs"_q,
 			{ &st::menuIconFaq });
+	});
+	builder.addSkip();
+	builder.addSubsectionTitle(tr::lng_oxd_trusted_sources());
+	builder.card([&] {
 		for (const auto &source : Extera::PluginTrust::Sources()) {
 			const auto bare = source.id;
 			const auto username = source.username;
@@ -3280,22 +3287,24 @@ void BuildAiChat(SectionBuilder &builder) {
 			.id = u"extera/ai_service"_q,
 			.title = tr::lng_extera_ai_service(),
 			.icon = { &st::exteraIconWebsite },
-			.label = rpl::single(u"Google Gemini"_q),
+			.label = Config().intChanges(u"ai_chat_provider"_q)
+				| rpl::map([](int provider) {
+					const auto names = std::vector<QString>{
+						u"Google Gemini"_q, u"OpenAI"_q, u"DeepSeek"_q,
+						u"Groq"_q, u"OpenRouter"_q, u"Custom API"_q };
+					return names[std::clamp(provider, 0, int(names.size()) - 1)];
+				}),
 			.onClick = [=] {
 				if (controller) {
 					controller->show(Box([=](not_null<Ui::GenericBox*> box) {
-						box->setTitle(rpl::single(u"Сервис ИИ (Google Gemini)"_q));
-						box->setWidth(st::boxWideWidth);
-						box->addRow(object_ptr<Ui::FlatLabel>(
-							box,
-							rpl::single(u"Для работы встроенного ИИ-ассистента oxDesktop используется Google Gemini API. Вы можете получить персональный бесплатный ключ в Google AI Studio."_q),
-							st::boxLabel),
-							style::margins(16, 8, 16, 8));
-						box->addButton(rpl::single(u"Получить ключ (Google AI Studio)"_q), [=] {
-							UrlClickHandler::Open(u"https://aistudio.google.com/app/apikey"_q);
-						});
-						box->addButton(tr::lng_close(), [=] {
-							box->closeBox();
+						SingleChoiceBox(box, {
+							.title = tr::lng_extera_ai_service(),
+							.options = { u"Google Gemini"_q, u"OpenAI"_q, u"DeepSeek"_q,
+								u"Groq"_q, u"OpenRouter"_q, u"Custom API"_q },
+							.initialSelection = std::clamp(Extera::Int(u"ai_chat_provider"_q), 0, 5),
+							.callback = [=](int index) {
+								Config().setInt(u"ai_chat_provider"_q, index);
+							},
 						});
 					}));
 				}
@@ -3448,6 +3457,13 @@ void BuildAppearance(SectionBuilder &builder) {
 void BuildTranslate(SectionBuilder &builder) {
 	AddCategorySearch(builder, { ExteraChatsId() }, [&] {
 		PartGeneral2(builder);
+		builder.addDivider();
+		builder.addSkip();
+		builder.card([&] {
+			AddToggle(builder, u"ocr_enabled"_q, tr::lng_oxd_ocr_enabled());
+			AddToggle(builder, u"ocr_show_button"_q, tr::lng_oxd_ocr_show_button());
+		});
+		AddAbout(builder, tr::lng_oxd_ocr_settings_about());
 	});
 }
 
@@ -3516,6 +3532,13 @@ void PartSmartGhost(SectionBuilder &builder) {
 			{ u"anti"_q, u"delete"_q },
 			rpl::single(u"Сохранять удаленные собеседником сообщения с пометкой в конце."_q),
 			true);
+		AddSlider(
+			builder,
+			u"deleted_opacity"_q,
+			tr::lng_oxd_deleted_opacity,
+			{ 0, 10, 20, 30, 40, 50, 60, 70, 80 },
+			{},
+			[](int value) { return QString::number(value) + u"%"_q; });
 		builder.addButton({
 			.id = u"extera/deleted_mark_text"_q,
 			.title = rpl::single(u"Текст пометки удалённого"_q),
@@ -3568,6 +3591,10 @@ void PartSmartGhost(SectionBuilder &builder) {
 							current.isEmpty() ? u"#e53935"_q : current));
 						box->addButton(tr::lng_settings_save(), [=] {
 							const auto val = field->getLastText().trimmed();
+							if (!val.isEmpty() && !QColor(val).isValid()) {
+								field->showError();
+								return;
+							}
 							Extera::Config::Instance().setString(
 								u"deleted_mark_color"_q,
 								val.isEmpty() ? u"#e53935"_q : val);

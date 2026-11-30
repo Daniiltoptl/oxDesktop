@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/media/history_view_media_unwrapped.h"
 #include "history/view/media/history_view_sticker_player_abstract.h"
 #include "base/weak_ptr.h"
+#include "rpl/lifetime.h"
 
 namespace Main {
 class Session;
@@ -134,6 +135,8 @@ private:
 	mutable std::shared_ptr<Data::DocumentMedia> _dataMedia;
 	ClickHandlerPtr _link;
 	QSize _size;
+	int _customSize = 0;
+	rpl::lifetime _settingsLifetime;
 	QImage _lastFrameCached;
 	QString _diceEmoji;
 	int _diceIndex = -1;

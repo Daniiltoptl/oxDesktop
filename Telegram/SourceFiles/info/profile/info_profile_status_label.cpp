@@ -145,9 +145,7 @@ void StatusLabel::refresh() {
 			const auto updateIn = Data::OnlineChangeTimeout(
 				user,
 				currentTime);
-			if (showOnline) {
-				_refreshTimer.callOnce(updateIn);
-			}
+			_refreshTimer.callOnce(updateIn);
 			return MaybeHiddenPrefixed(
 				(showOnline && _colorized)
 					? Ui::Text::Colorized(result)

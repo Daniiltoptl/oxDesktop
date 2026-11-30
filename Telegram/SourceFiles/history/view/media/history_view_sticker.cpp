@@ -99,6 +99,12 @@ Sticker::Sticker(
 , _cachingTag(ChatHelpers::StickerLottieSize::MessageHistory)
 , _skipPremiumEffect(skipPremiumEffect)
 , _sensitiveBlurred(parent->data()->isMediaSensitive()) {
+	Extera::Config::Instance().intChanges(u"sticker_size"_q)
+		| rpl::skip(1)
+		| rpl::start_with_next([=] {
+			initSize(_customSize);
+			_parent->history()->owner().requestViewResize(_parent);
+		}, _settingsLifetime);
 	if ((_dataMedia = _data->activeMediaView())) {
 		dataMediaCreated();
 	} else {
@@ -155,6 +161,7 @@ bool Sticker::webpagePart() const {
 }
 
 void Sticker::initSize(int customSize) {
+	_customSize = customSize;
 	if (customSize > 0) {
 		const auto original = Size(_data);
 		const auto proposed = QSize{ customSize, customSize };

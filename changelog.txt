@@ -1,24 +1,10 @@
-7.4.7 pre-release (29.11.2026)
+7.4.7 (30.11.2026)
 
 Ru:
-- Полная поставка Linux: AppImage, кастомный установщик с ярлыком, безопасным обновлением и параметрами `--prefix` / `--uninstall`
-- Исправлены кэши Windows CI и ошибка линковки Python-плагинов: `python311.dll` теперь подключается штатно, без несовместимого delay-load
-- Возвращён полупрозрачный MD3 composer в чатах и исправлена загрузка бейджей ExteraGram
-- Обновлены README, скрипты установки и визуальные SVG-иллюстрации
-- Проведён аудит установщика и CI; устранены небезопасные сценарии удаления
-- Объединены upstream-заметки Telegram Desktop 7.4.6–7.4.7: предложения и продажи on-chain подарков, изолированные HTML-виджеты, черновики и публикация историй, музыка в историях, отмена загрузок и улучшенный рендеринг текста в Windows
-
-En:
-- Full Linux delivery: AppImage and a custom installer with desktop integration, safe updates, `--prefix`, and `--uninstall`
-- Fixed Windows CI caches and Python plugin linking: `python311.dll` now loads normally instead of using incompatible delay-load
-- Restored the translucent MD3 chat composer and ExteraGram badge retrieval
-- Refreshed the README, installation scripts, and SVG illustrations
-- Audited the installer and CI, eliminating unsafe removal paths
-- Combined Telegram Desktop 7.4.6–7.4.7 upstream notes: on-chain gift offers and sales, isolated HTML widgets, story drafts and posting, story music, upload cancellation, and improved Windows text rendering
-
-7.4.6.1 pre-release (27.11.2026)
-
-Ru:
+- AppImage и установщик Linux с ярлыком, обновлением и параметрами `--prefix` / `--uninstall`
+- Кэши Cargo и CMake в Windows CI, поставка Python runtime для плагинов
+- Обновлены README, скрипты установки и SVG-иллюстрации
+- Добавлена очистка компонентов Python, OCR и логов при удалении приложения
 - Встроенный деинсталлятор (`uninstall.exe`) прямо в папке программы с выбором очистки данных
 - Распознавание текста с фото без слова «локально» и ускорение до <1 сек ([Распознавание](tg://settings/extera/chats?=ocr_enabled))
 - Кнопка быстрого распознавания текста в окне просмотра медиа ([Чаты](tg://settings/extera/chats?=ocr_button))
@@ -39,6 +25,10 @@ Ru:
 - Режим стримера выключен по умолчанию ([Конфиденциальность](tg://settings/privacy?highlight=streamer_mode))
 
 En:
+- AppImage and Linux installer with desktop integration, updates, `--prefix`, and `--uninstall`
+- Cargo and CMake caches in Windows CI, bundled Python runtime for plugins
+- Updated README, installation scripts, and SVG illustrations
+- Added Python, OCR, and log cleanup when uninstalling
 - Standalone uninstaller (`uninstall.exe`) in app directory with optional user data cleanup
 - Fast text recognition from photos under 1s with streamlined labels ([Recognition](tg://settings/extera/chats?=ocr_enabled))
 - Direct text recognition action in photo overlay view ([Chats](tg://settings/extera/chats?=ocr_button))

@@ -30,7 +30,7 @@ DownloadPathBox::DownloadPathBox(
 		this,
 		_group,
 		Directory::Downloads,
-		tr::lng_download_path_default_radio(tr::now),
+		tr::lng_download_path_default_radio(tr::now).replace(u"Telegram"_q, u"oxDesktop"_q),
 		st::defaultBoxCheckbox)
 	: nullptr)
 , _temp(this, _group, Directory::Temp, tr::lng_download_path_temp_radio(tr::now), st::defaultBoxCheckbox)
@@ -65,7 +65,7 @@ void DownloadPathBox::updateControlsVisibility() {
 	}
 	newHeight += st::boxOptionListPadding.bottom() + _dir->getMargins().bottom();
 
-	setDimensions(st::boxWideWidth, newHeight);
+	setDimensions(st::boxWideWidth + st::boxPadding.left(), newHeight);
 }
 
 void DownloadPathBox::resizeEvent(QResizeEvent *e) {

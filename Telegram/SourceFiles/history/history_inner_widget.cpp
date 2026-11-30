@@ -3124,17 +3124,19 @@ void HistoryInner::showContextMenu(QContextMenuEvent *e, bool showFromTouch) {
 			_menu->addAction(tr::lng_context_copy_image(tr::now), [=] {
 				copyContextImage(photo, itemId);
 			}, &st::menuIconCopy);
-			const auto ocrAction = _menu->addAction(tr::lng_oxd_ocr_extract(tr::now), [=] {
-				if (const auto mediaView = photo->activeMediaView()) {
-					if (const auto image = mediaView->image(Data::PhotoSize::Large)) {
-						const auto raw = image->original();
-						if (!raw.isNull()) {
-							Extera::Ocr::ExtractAndShowBox(controller, raw);
+			if (Extera::Bool(u"ocr_enabled"_q) && Extera::Bool(u"ocr_show_button"_q)) {
+				const auto ocrAction = _menu->addAction(tr::lng_oxd_ocr_extract(tr::now), [=] {
+					if (const auto mediaView = photo->activeMediaView()) {
+						if (const auto image = mediaView->image(Data::PhotoSize::Large)) {
+							const auto raw = image->original();
+							if (!raw.isNull()) {
+								Extera::Ocr::ExtractAndShowBox(controller, raw);
+							}
 						}
 					}
-				}
-			}, &st::menuIconTranslate);
-			Extera::Ocr::AttachNewBadge(_menu->menu(), ocrAction);
+				}, &st::menuIconTranslate);
+				Extera::Ocr::AttachNewBadge(_menu->menu(), ocrAction);
+			}
 		}
 		if (photo->hasAttachedStickers()) {
 			_menu->addAction(tr::lng_context_attached_stickers(tr::now), [=] {

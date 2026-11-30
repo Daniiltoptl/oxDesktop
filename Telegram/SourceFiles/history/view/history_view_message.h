@@ -11,6 +11,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/history_view_bottom_info.h"
 #include "iv/markdown/iv_markdown_article.h"
 #include "ui/effects/animations.h"
+#include "rpl/lifetime.h"
 
 class HistoryItem;
 struct HistoryMessageEdited;
@@ -561,6 +562,7 @@ private:
 	mutable uint32 _fromLinkRipplePointSet : 1 = 0;
 
 	BottomInfo _bottomInfo;
+	rpl::lifetime _settingsLifetime;
 	mutable QPoint _lastMediaPosition;
 
 };

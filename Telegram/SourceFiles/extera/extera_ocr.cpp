@@ -730,6 +730,10 @@ void AttachNewBadge(not_null<Ui::Menu::Menu*> menu, QAction *action) {
 void ExtractText(
 		const QImage &image,
 		Fn<void(QString text, QString error)> done) {
+	if (!Bool(u"ocr_enabled"_q)) {
+		done(QString(), u"OCR is disabled in settings."_q);
+		return;
+	}
 	ExtractTextInternal(
 		image,
 		DefaultProfile(),
@@ -741,6 +745,9 @@ void ExtractText(
 void ExtractAndShowBox(
 		not_null<Window::SessionController*> controller,
 		const QImage &image) {
+	if (!Bool(u"ocr_enabled"_q)) {
+		return;
+	}
 	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
 		const auto strings = Strings();
 		box->setWidth(st::boxWideWidth * 5 / 4);

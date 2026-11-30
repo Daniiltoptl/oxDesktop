@@ -25,7 +25,9 @@ constexpr auto kDefaultPort = 1443;
 constexpr auto kPortAttempts = 20;
 constexpr auto kRestartDelay = crl::time(3000);
 constexpr auto kAutoEnableDelay = crl::time(7500);
-constexpr auto kRestartCooldown = crl::time(2000);
+// A single DC configuration error does not mean that all active tunnels failed.
+// Give new routes time to connect before replacing the process and its streams.
+constexpr auto kRestartCooldown = crl::time(60000);
 constexpr auto kMaxRestarts = 5;
 
 std::atomic<bool> gProxyActive{ false };
@@ -153,6 +155,7 @@ void Launch() {
 		return;
 	}
 	state.stopping = false;
+	state.lastRestartAt = crl::now();
 	CleanOurProxies();
 	const auto port = ChoosePort();
 	gProxyPort.store(port, std::memory_order_relaxed);
@@ -313,6 +316,9 @@ void Stop() {
 		process->kill();
 		process->waitForFinished(1000);
 		process->deleteLater();
+	}
+	if (!Core::IsAppLaunched()) {
+		return;
 	}
 	auto &settings = Core::App().settings().proxy();
 	if (IsOurs(settings.selected())) {

@@ -993,7 +993,7 @@ exteraForwardsIconEmoji: IconEmoji {
 	padding: margins(0px, 2px, 3px, 0px);
 }
 exteraStreamerBar: 10px;
-exteraStreamerPreviewHeight: 300px;
+exteraStreamerPreviewHeight: 270px;
 exteraStreamerRadius: 14px;
 exteraStreamerPadding: 14px;
 exteraStreamerPhoto: 42px;

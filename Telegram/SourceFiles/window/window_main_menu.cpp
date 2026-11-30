@@ -213,16 +213,14 @@ void DecorateMd3Button(
 		if (active || (over && paintHoverFill)) {
 			p.setPen(Qt::NoPen);
 			p.setBrush(anim::with_alpha(
-				st::windowBgActive->c,
+				st::windowFg->c,
 				active ? (over ? 0.09 : 0.05) : 0.08));
 			p.drawRoundedRect(pill, radius, radius);
 		}
 		p.setBrush(Qt::NoBrush);
 		p.setPen(QPen(
 			anim::with_alpha(
-				active
-					? st::windowBgActive->c
-					: st::windowSubTextFg->c,
+				st::windowSubTextFg->c,
 				over ? 0.34 : 0.20),
 			1.));
 		p.drawRoundedRect(
@@ -233,11 +231,10 @@ void DecorateMd3Button(
 }
 
 void DecorateMd3MenuItem(
-		not_null<Ui::SettingsButton*> button,
-		bool isProfile = false) {
+		not_null<Ui::SettingsButton*> button) {
 	DecorateMd3Button(
 		button,
-		[=] { return isProfile || button->toggled(); },
+		[=] { return button->toggled(); },
 		false);
 }
 
@@ -253,9 +250,7 @@ void DecorateMd3Hierarchy(not_null<QWidget*> root, int depth = 0) {
 		if (widget->property("md3_overlay").toBool()) {
 			continue;
 		} else if (const auto settingsBtn = dynamic_cast<Ui::SettingsButton*>(widget)) {
-			const auto isProfile =
-				settingsBtn->property("extera_menu_id").toString() == u"profile"_q;
-			DecorateMd3MenuItem(settingsBtn, isProfile);
+			DecorateMd3MenuItem(settingsBtn);
 		} else if (const auto button = dynamic_cast<Ui::AbstractButton*>(widget)) {
 			DecorateMd3Button(button, nullptr, true);
 		} else if (const auto shadow = dynamic_cast<Ui::PlainShadow*>(widget)) {

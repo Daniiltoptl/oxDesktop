@@ -547,15 +547,15 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
 	if (topOverride || (Extera::Bool(u"material_design"_q) && Extera::Bool(u"ox_md3_chats"_q, true))) {
 		auto tint = (topOverride && topOverride->bgColor)
 			? *topOverride->bgColor
-			: st::windowBgActive->c;
+			: st::windowSubTextFg->c;
 		tint.setAlpha((topOverride && topOverride->alpha >= 0)
 			? topOverride->alpha
-			: (Extera::Bool(u"ox_md3_glow"_q, true) ? 16 : 8));
+			: (Extera::Bool(u"ox_md3_glow"_q, true) ? 12 : 6));
 		p.fillRect(QRect(0, 0, width(), st::topBarHeight), tint);
 		auto line = (topOverride && topOverride->borderColor)
 			? *topOverride->borderColor
-			: st::windowBgActive->c;
-		line.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 70 : 35);
+			: st::windowSubTextFg->c;
+		line.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 35 : 20);
 		p.fillRect(QRect(0, st::topBarHeight - 1, width(), 1), line);
 	}
 	if (slidingTop < 0) {

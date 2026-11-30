@@ -2289,7 +2289,7 @@ void History::applyInboxReadUpdate(
 void History::inboxRead(MsgId upTo, std::optional<int> stillUnread) {
 	if (stillUnread.has_value() && folderKnown()) {
 		setUnreadCount(*stillUnread);
-	} else if (const auto still = countStillUnreadLocal(upTo)) {
+	} else if (const auto still = countStillUnreadLocal(upTo); still && folderKnown()) {
 		setUnreadCount(*still);
 	} else {
 		owner().histories().requestDialogEntry(this);

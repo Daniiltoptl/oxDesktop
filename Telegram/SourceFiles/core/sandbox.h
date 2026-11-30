@@ -66,6 +66,11 @@ public:
 	rpl::producer<> widgetUpdateRequests() const;
 
 	MTP::ProxyData sandboxProxy() const;
+	[[nodiscard]] QByteArray takeLastCrashDump() {
+		auto result = _lastCrashDump;
+		_lastCrashDump.clear();
+		return result;
+	}
 
 	static Sandbox &Instance() {
 		Expects(QCoreApplication::instance() != nullptr);

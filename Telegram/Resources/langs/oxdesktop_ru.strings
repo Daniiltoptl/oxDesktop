@@ -431,6 +431,12 @@
 "lng_oxd_auto_update_download" = "Только скачивать";
 "lng_oxd_auto_update_off" = "Выключено";
 "lng_oxd_badge_title" = "Бейдж oxDesktop";
+"lng_oxd_badge_notice" = "Значок сообщества oxDesktop. Отображается только в oxDesktop и не является верификацией Telegram.";
+"lng_extera_badge_notice" = "Значок сообщества exteraGram. Отображается в совместимых клиентах и не является верификацией Telegram.";
+"lng_extera_badge_external_supporter" = "{name} поддерживает exteraGram.";
+"lng_oxd_crash_offer" = "Предыдущий запуск завершился с ошибкой. Отправьте отчёт и описание действий перед сбоем разработчику @radoqi. Перед отправкой проверьте содержимое файла.";
+"lng_oxd_crash_saved" = "Отчёт сохранён:";
+"lng_oxd_crash_open" = "Открыть @radoqi";
 "lng_oxd_badge_get" = "Получить бейдж";
 "lng_oxd_badge_text" = "Бейдж oxDesktop отображается рядом с именем в чатах, списке чатов и профиле у всех пользователей oxDesktop. Для получения бейджа необходимо связаться с разработчиком.";
 "lng_oxd_badge_contact" = "Написать разработчику";
@@ -659,6 +665,10 @@
 "lng_oxd_ghost_mode" = "Режим призрака";
 "lng_oxd_ghost_mode_about" = "Главный переключатель режима призрака во всех чатах и каналах.";
 "lng_oxd_ocr_extract" = "Распознать текст";
+"lng_oxd_ocr_enabled" = "Включить распознавание текста (OCR)";
+"lng_oxd_deleted_opacity" = "Затемнение удалённых сообщений";
+"lng_oxd_ocr_show_button" = "Показывать «Распознать текст» в меню изображений";
+"lng_oxd_ocr_settings_about" = "Распознаёт текст на изображениях. При отключении OCR сочетания клавиш для распознавания тоже отключаются.";
 
 "lng_oxd_sponsor_sub" = "@lusksquad \u2022 \u0421\u043F\u043E\u043D\u0441\u043E\u0440";
 "lng_oxd_sponsor_about" = "\u041F\u043E\u0434\u043F\u0438\u0448\u0438\u0442\u0435\u0441\u044C \u043D\u0430 \u043A\u0430\u043D\u0430\u043B \u043D\u0430\u0448\u0435\u0433\u043E \u0441\u043F\u043E\u043D\u0441\u043E\u0440\u0430, \u0447\u0442\u043E\u0431\u044B \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0430\u0442\u044C \u0440\u0430\u0437\u0440\u0430\u0431\u043E\u0442\u043A\u0443 oxDesktop!";

@@ -67,10 +67,6 @@ if (NOT DEFINED CMAKE_CONFIGURATION_TYPES)
     set(configuration_types_init 1)
 endif()
 
-if (MSVC)
-    set(CMAKE_DISABLE_PRECOMPILED_HEADERS ON CACHE BOOL "Disable PCH for sccache" FORCE)
-endif()
-
 project(Telegram
     LANGUAGES C CXX
     VERSION ${desktop_app_version_cmake}
@@ -110,7 +106,7 @@ if (DESKTOP_APP_USE_COMPILER_CACHE)
         endif()
     endif()
     if (MSVC)
-        set(CMAKE_DISABLE_PRECOMPILED_HEADERS ON CACHE BOOL "Disable PCH when compiler cache is enabled" FORCE)
+        set(CMAKE_DISABLE_PRECOMPILE_HEADERS ON CACHE BOOL "Disable PCH when compiler cache is enabled" FORCE)
     endif()
 endif()
 
@@ -145,6 +141,15 @@ include(cmake/target_prepare_qrc.cmake)
 
 include(cmake/options.cmake)
 
+if (MSVC)
+    # Python is an app-local implicit import. Keep dependency searches restricted
+    # to the application directory and System32, excluding CWD and PATH.
+    get_target_property(ox_dependency_flags common_options INTERFACE_LINK_OPTIONS)
+    list(TRANSFORM ox_dependency_flags REPLACE
+        "^/DEPENDENTLOADFLAG:0x800$" "/DEPENDENTLOADFLAG:0xA00")
+    set_property(TARGET common_options PROPERTY INTERFACE_LINK_OPTIONS "${ox_dependency_flags}")
+endif()
+
 include(cmake/external/qt/package.cmake)
 
 set(desktop_app_skip_libs
@@ -154,6 +159,22 @@ set(desktop_app_skip_libs
 
 add_subdirectory(cmake)
 add_subdirectory(Telegram)
+
+if (MSVC AND DESKTOP_APP_USE_COMPILER_CACHE)
+    # Apply to every target after subprojects have been configured. A target can
+    # override the initializer; /Fp and /Yc make its compilation uncacheable.
+    function(ox_disable_target_pch directory)
+        get_property(ox_targets DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
+        foreach(ox_target IN LISTS ox_targets)
+            set_property(TARGET ${ox_target} PROPERTY DISABLE_PRECOMPILE_HEADERS ON)
+        endforeach()
+        get_property(ox_children DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
+        foreach(ox_child IN LISTS ox_children)
+            ox_disable_target_pch("${ox_child}")
+        endforeach()
+    endfunction()
+    ox_disable_target_pch("${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
 
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/version.txt")
