@@ -1,5 +1,10 @@
 {
   "code": "es",
+  "error_title": "Error de instalación",
+  "error_install": "No se pudieron extraer los archivos del cliente o acceder a la carpeta de instalación.",
+  "error_space_query": "No se pudo comprobar el espacio libre en {path} (error de Windows: {error}). La instalación se ha detenido.",
+  "error_space_size": "No se pudo calcular el espacio necesario: el paquete es demasiado grande.",
+  "error_space_insufficient": "No hay suficiente espacio libre en la unidad de instalación.\n\nNecesario: {required}\nDisponible: {available}\n\nElige otra carpeta o libera espacio y vuelve a intentarlo.",
   "name": "Español",
   "tag": "ES",
   "slogan": "Cliente de Telegram rápido y seguro con evasión de bloqueos",

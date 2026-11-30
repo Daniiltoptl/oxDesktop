@@ -177,8 +177,12 @@ unsafe extern "system" fn wnd_proc(
             0
         }
         WM_APP_ERROR => {
-            let err_title = to_wide_null("Ошибка установки");
-            let err_msg = to_wide_null("Не удалось извлечь файлы клиента или каталог недоступен.");
+            let locale = app
+                .as_ref()
+                .map(|app| app.locale())
+                .unwrap_or(&crate::i18n::FALLBACK_LOCALE);
+            let err_title = to_wide_null(locale.error_title);
+            let err_msg = to_wide_null(&unpacker::take_install_error().message(locale));
             MessageBoxW(hwnd, err_msg.as_ptr(), err_title.as_ptr(), MB_ICONERROR);
             PostQuitMessage(1);
             0
@@ -281,10 +285,27 @@ fn main() {
             hwnd: unpacker::SendHwnd(std::ptr::null_mut()),
         };
         let cancel = std::sync::atomic::AtomicBool::new(false);
-        if unpacker::run_install(&options, &cancel).is_ok() {
-            std::process::exit(0);
-        } else {
-            std::process::exit(1);
+        match unpacker::run_install(&options, &cancel) {
+            Ok(()) => std::process::exit(0),
+            Err(error) => {
+                use windows_sys::Win32::System::Console::{
+                    AttachConsole, GetStdHandle, ATTACH_PARENT_PROCESS, STD_ERROR_HANDLE,
+                };
+                unsafe {
+                    let stderr = GetStdHandle(STD_ERROR_HANDLE);
+                    if stderr.is_null()
+                        || stderr == windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE
+                    {
+                        AttachConsole(ATTACH_PARENT_PROCESS);
+                    }
+                }
+                let index = crate::i18n::LocaleStrings::default_system();
+                let locale = crate::i18n::AVAILABLE_LOCALES
+                    .get(index)
+                    .unwrap_or(&crate::i18n::FALLBACK_LOCALE);
+                eprintln!("{}: {}", locale.error_title, error.message(locale));
+                std::process::exit(1);
+            }
         }
     }
 

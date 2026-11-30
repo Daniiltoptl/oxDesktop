@@ -1,10 +1,12 @@
 use std::fs::{self, File};
 use std::io::Cursor;
+use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use windows_sys::Win32::Foundation::HWND;
+use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
 use windows_sys::Win32::UI::WindowsAndMessaging::PostMessageW;
 use zip::ZipArchive;
 
@@ -13,6 +15,101 @@ pub const WM_APP_FINISHED: u32 = 0x8002;
 pub const WM_APP_ERROR: u32 = 0x8003;
 
 static PAYLOAD_ZIP: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/payload.zip"));
+static INSTALL_ERROR: Mutex<Option<InstallError>> = Mutex::new(None);
+
+#[derive(Debug)]
+pub enum InstallError {
+    Failed,
+    SizeOverflow,
+    SpaceQuery { path: PathBuf, code: u32 },
+    InsufficientSpace { required: u64, available: u64 },
+}
+
+impl InstallError {
+    pub fn message(&self, locale: &crate::i18n::LocaleStrings) -> String {
+        match self {
+            Self::Failed => locale.error_install.to_string(),
+            Self::SizeOverflow => locale.error_space_size.to_string(),
+            Self::SpaceQuery { path, code } => locale
+                .error_space_query
+                .replace("{path}", &path.display().to_string())
+                .replace("{error}", &code.to_string()),
+            Self::InsufficientSpace {
+                required,
+                available,
+            } => {
+                let amount =
+                    |bytes: u64| format!("{:.2} MiB ({} B)", bytes as f64 / 1048576.0, bytes);
+                locale
+                    .error_space_insufficient
+                    .replace("{required}", &amount(*required))
+                    .replace("{available}", &amount(*available))
+            }
+        }
+    }
+}
+
+pub fn take_install_error() -> InstallError {
+    INSTALL_ERROR
+        .lock()
+        .unwrap()
+        .take()
+        .unwrap_or(InstallError::Failed)
+}
+
+fn required_space(archive: &mut ZipArchive<Cursor<&[u8]>>) -> Result<u64, InstallError> {
+    let mut bytes = 0u64;
+    for index in 0..archive.len() {
+        let file = archive.by_index(index).map_err(|_| InstallError::Failed)?;
+        file.enclosed_name().ok_or(InstallError::Failed)?;
+        if !file.is_dir() {
+            bytes = bytes
+                .checked_add(file.size())
+                .ok_or(InstallError::SizeOverflow)?;
+        }
+    }
+    // Allow filesystem allocation overhead, the manifest and shortcut metadata.
+    // Existing files are not credited: extraction must also fit a fresh install.
+    let reserve = (64 * 1024 * 1024).max(bytes / 10);
+    bytes.checked_add(reserve).ok_or(InstallError::SizeOverflow)
+}
+
+fn check_free_space(target: &Path, required: u64) -> Result<(), InstallError> {
+    // The directory is created first so Windows resolves mount points/junctions
+    // on the actual target volume rather than an ancestor or the current drive.
+    let resolved = fs::canonicalize(target).map_err(|err| InstallError::SpaceQuery {
+        path: target.to_owned(),
+        code: err.raw_os_error().unwrap_or(0) as u32,
+    })?;
+    let mut directory: Vec<u16> = resolved.as_os_str().encode_wide().collect();
+    // GetDiskFreeSpaceExW requires a trailing separator for UNC directories.
+    if directory.last() != Some(&(b'\\' as u16)) {
+        directory.push(b'\\' as u16);
+    }
+    directory.push(0);
+    let mut available = 0u64;
+    let ok = unsafe {
+        GetDiskFreeSpaceExW(
+            directory.as_ptr(),
+            &mut available,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+        )
+    };
+    if ok == 0 {
+        return Err(InstallError::SpaceQuery {
+            path: resolved,
+            code: std::io::Error::last_os_error().raw_os_error().unwrap_or(0) as u32,
+        });
+    }
+    if available < required {
+        return Err(InstallError::InsufficientSpace {
+            required,
+            available,
+        });
+    }
+    Ok(())
+}
 
 #[derive(Clone, Copy)]
 pub struct SendHwnd(pub HWND);
@@ -33,24 +130,29 @@ pub fn start_installation(options: InstallOptions, cancel_flag: Arc<AtomicBool>)
             Ok(_) => unsafe {
                 PostMessageW(options.hwnd.0, WM_APP_FINISHED, 1, 0);
             },
-            Err(_) => unsafe {
-                PostMessageW(options.hwnd.0, WM_APP_ERROR, 0, 0);
-            },
+            Err(error) => {
+                *INSTALL_ERROR.lock().unwrap() = Some(error);
+                unsafe {
+                    PostMessageW(options.hwnd.0, WM_APP_ERROR, 0, 0);
+                }
+            }
         }
     });
 }
 
-pub fn run_install(options: &InstallOptions, cancel_flag: &AtomicBool) -> Result<(), ()> {
+pub fn run_install(options: &InstallOptions, cancel_flag: &AtomicBool) -> Result<(), InstallError> {
     if PAYLOAD_ZIP.is_empty() {
-        return Err(());
+        return Err(InstallError::Failed);
     }
 
     if let Err(_) = fs::create_dir_all(&options.target_dir) {
-        return Err(());
+        return Err(InstallError::Failed);
     }
 
     let cursor = Cursor::new(PAYLOAD_ZIP);
-    let mut archive = ZipArchive::new(cursor).map_err(|_| ())?;
+    let mut archive = ZipArchive::new(cursor).map_err(|_| InstallError::Failed)?;
+    let required = required_space(&mut archive)?;
+    check_free_space(&options.target_dir, required)?;
     let total_files = archive.len();
 
     let mut main_exe_path: Option<PathBuf> = None;
@@ -58,11 +160,11 @@ pub fn run_install(options: &InstallOptions, cancel_flag: &AtomicBool) -> Result
 
     for i in 0..total_files {
         if cancel_flag.load(Ordering::Relaxed) {
-            return Err(());
+            return Err(InstallError::Failed);
         }
 
-        let mut file = archive.by_index(i).map_err(|_| ())?;
-        let enclosed_name = file.enclosed_name().ok_or(())?.to_owned();
+        let mut file = archive.by_index(i).map_err(|_| InstallError::Failed)?;
+        let enclosed_name = file.enclosed_name().ok_or(InstallError::Failed)?.to_owned();
         let out_path = options.target_dir.join(&enclosed_name);
 
         if file.is_dir() {
@@ -71,8 +173,8 @@ pub fn run_install(options: &InstallOptions, cancel_flag: &AtomicBool) -> Result
             if let Some(parent) = out_path.parent() {
                 let _ = fs::create_dir_all(parent);
             }
-            let mut outfile = File::create(&out_path).map_err(|_| ())?;
-            std::io::copy(&mut file, &mut outfile).map_err(|_| ())?;
+            let mut outfile = File::create(&out_path).map_err(|_| InstallError::Failed)?;
+            std::io::copy(&mut file, &mut outfile).map_err(|_| InstallError::Failed)?;
 
             manifest_lines.push(enclosed_name.to_string_lossy().to_string());
 
@@ -114,11 +216,14 @@ pub fn run_install(options: &InstallOptions, cancel_flag: &AtomicBool) -> Result
 
     // Write installation manifest
     let manifest_content = manifest_lines.join("\n");
-    let _ = fs::write(options.target_dir.join("install_manifest.txt"), manifest_content);
+    let _ = fs::write(
+        options.target_dir.join("install_manifest.txt"),
+        manifest_content,
+    );
 
     // CI embeds the separately linked removal binary, without the client ZIP.
     if !options.target_dir.join("uninstall.exe").is_file() {
-        return Err(());
+        return Err(InstallError::Failed);
     }
 
     let target_exe = main_exe_path.unwrap_or_else(|| options.target_dir.join("oxDesktop.exe"));
@@ -157,7 +262,11 @@ pub fn run_install(options: &InstallOptions, cancel_flag: &AtomicBool) -> Result
         }
     }
 
-    crate::registry::register_uninstall(&options.target_dir, &target_exe, crate::app::INSTALLER_VERSION);
+    crate::registry::register_uninstall(
+        &options.target_dir,
+        &target_exe,
+        crate::app::INSTALLER_VERSION,
+    );
 
     if !options.hwnd.0.is_null() {
         unsafe {

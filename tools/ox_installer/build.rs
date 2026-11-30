@@ -150,6 +150,11 @@ fn generate_locales(out_dir: &Path) {
                             extract_json_val(&content, "finish"),
                             extract_json_val(&content, "downgrade_title"),
                             extract_json_val(&content, "downgrade_msg"),
+                            extract_json_val(&content, "error_title"),
+                            extract_json_val(&content, "error_install"),
+                            extract_json_val(&content, "error_space_query"),
+                            extract_json_val(&content, "error_space_size"),
+                            extract_json_val(&content, "error_space_insufficient"),
                         ));
                     }
                 }
@@ -192,6 +197,11 @@ fn generate_locales(out_dir: &Path) {
     code.push_str("    pub finish: &'static str,\n");
     code.push_str("    pub downgrade_title: &'static str,\n");
     code.push_str("    pub downgrade_msg: &'static str,\n");
+    code.push_str("    pub error_title: &'static str,\n");
+    code.push_str("    pub error_install: &'static str,\n");
+    code.push_str("    pub error_space_query: &'static str,\n");
+    code.push_str("    pub error_space_size: &'static str,\n");
+    code.push_str("    pub error_space_insufficient: &'static str,\n");
     code.push_str("}\n\n");
 
     code.push_str("pub static AVAILABLE_LOCALES: &[LocaleStrings] = &[\n");
@@ -217,6 +227,11 @@ fn generate_locales(out_dir: &Path) {
         code.push_str(&format!("        finish: {:?},\n", loc.17));
         code.push_str(&format!("        downgrade_title: {:?},\n", loc.18));
         code.push_str(&format!("        downgrade_msg: {:?},\n", loc.19));
+        code.push_str(&format!("        error_title: {:?},\n", loc.20));
+        code.push_str(&format!("        error_install: {:?},\n", loc.21));
+        code.push_str(&format!("        error_space_query: {:?},\n", loc.22));
+        code.push_str(&format!("        error_space_size: {:?},\n", loc.23));
+        code.push_str(&format!("        error_space_insufficient: {:?},\n", loc.24));
         code.push_str("    },\n");
     }
     code.push_str("];\n");

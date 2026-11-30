@@ -19,6 +19,11 @@ pub static FALLBACK_LOCALE: LocaleStrings = LocaleStrings {
     installed_sub: "The client has been successfully installed",
     launch_now: "Launch oxDesktop now",
     finish: "Finish",
+    error_title: "Installation error",
+    error_install: "Could not extract the client files or access the installation folder.",
+    error_space_query: "Could not check free space in {path} (Windows error {error}). Installation has stopped.",
+    error_space_size: "Could not calculate the required installation space: the payload is too large.",
+    error_space_insufficient: "Not enough free space on the installation drive.\n\nRequired: {required}\nAvailable: {available}\n\nChoose another folder or free up space and try again.",
     downgrade_title: "Downgrade Warning",
     downgrade_msg: "A newer or pre-release (beta/dev) version of oxDesktop is already installed.\n\nDo you really want to install an older version?",
 };

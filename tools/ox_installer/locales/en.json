@@ -1,5 +1,10 @@
 {
   "code": "en",
+  "error_title": "Installation error",
+  "error_install": "Could not extract the client files or access the installation folder.",
+  "error_space_query": "Could not check free space in {path} (Windows error {error}). Installation has stopped.",
+  "error_space_size": "Could not calculate the required installation space: the payload is too large.",
+  "error_space_insufficient": "Not enough free space on the installation drive.\n\nRequired: {required}\nAvailable: {available}\n\nChoose another folder or free up space and try again.",
   "name": "English",
   "tag": "EN",
   "slogan": "Fast and secure Telegram desktop client with anti-censorship",
