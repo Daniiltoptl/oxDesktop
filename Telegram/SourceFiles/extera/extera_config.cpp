@@ -139,6 +139,7 @@ constexpr auto kSaveDelay = crl::time(1000);
 		{ u"full_members"_q, true },
 		{ u"ws_proxy"_q, false },
 		{ u"ws_proxy_auto"_q, true },
+		{ u"ws_proxy_auto_timeout_ms"_q, 7500 },
 		{ u"ws_proxy_secret"_q, QString() },
 		{ u"ws_proxy_port"_q, 0 },
 		{ u"welcome_shown"_q, false },

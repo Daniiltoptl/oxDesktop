@@ -6,8 +6,10 @@
 #include "mtproto/facade.h"
 #include "mtproto/mtproto_proxy_data.h"
 #include "base/timer.h"
+#include "logs.h"
 
 #include <atomic>
+#include <algorithm>
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
 #include <QtCore/QPointer>
@@ -24,7 +26,6 @@ namespace {
 constexpr auto kDefaultPort = 1443;
 constexpr auto kPortAttempts = 20;
 constexpr auto kRestartDelay = crl::time(3000);
-constexpr auto kAutoEnableDelay = crl::time(7500);
 // A single DC configuration error does not mean that all active tunnels failed.
 // Give new routes time to connect before replacing the process and its streams.
 constexpr auto kRestartCooldown = crl::time(60000);
@@ -38,10 +39,13 @@ struct State {
 	MTP::ProxyData proxy;
 	std::unique_ptr<base::Timer> restartTimer;
 	std::unique_ptr<base::Timer> autoTimer;
+	std::unique_ptr<base::Timer> autoFallbackTimer;
+	crl::time nextAutoAttemptAt = 0;
 	crl::time lastRestartAt = 0;
 	int restarts = 0;
 	bool stopping = false;
 	bool isConnected = false;
+	rpl::lifetime settingsLifetime;
 
 	~State() {
 		if (process && !QCoreApplication::closingDown()) {
@@ -62,6 +66,7 @@ State &Instance() {
                                 auto &st = Instance();
                                 st.restartTimer.reset();
                                 st.autoTimer.reset();
+                                st.autoFallbackTimer.reset();
                         });
                 }
                 return true;
@@ -275,8 +280,7 @@ rpl::producer<QString> statusTextValue() {
 bool IsOurs(const MTP::ProxyData &proxy) {
 	return proxy.type == MTP::ProxyData::Type::Mtproto
 		&& (proxy.host == u"127.0.0.1"_q || proxy.host == u"localhost"_q)
-		&& (proxy.password.endsWith(Secret())
-			|| (proxy.port >= kDefaultPort && proxy.port < kDefaultPort + kPortAttempts));
+		&& proxy.password.endsWith(Secret());
 }
 
 void CleanOurProxies() {
@@ -296,6 +300,19 @@ void CleanOurProxies() {
 }
 
 void Start() {
+	static const auto watching = [] {
+		Config::Instance().changes(
+		) | rpl::filter([](const QString &key) {
+			return key == u"ws_proxy_auto"_q || key == u"ws_proxy_auto_timeout_ms"_q;
+		}) | rpl::on_next([] {
+			auto &state = Instance();
+			if (state.autoTimer) {
+				state.autoTimer->cancel();
+			}
+			StartAutoTimer();
+		}, Instance().settingsLifetime);
+		return true;
+	}();
 	if (Enabled()) {
 		Instance().restarts = 0;
 		Launch();
@@ -308,6 +325,9 @@ void Stop() {
 	gProxyActive.store(false, std::memory_order_release);
 	if (state.autoTimer) {
 		state.autoTimer->cancel();
+	}
+	if (state.autoFallbackTimer) {
+		state.autoFallbackTimer->cancel();
 	}
 	if (state.restartTimer) {
 		state.restartTimer->cancel();
@@ -333,6 +353,10 @@ void Stop() {
 void Restart() {
 	auto &state = Instance();
 	if (!Available()) {
+		return;
+	}
+	const auto &settings = Core::App().settings().proxy();
+	if (settings.isEnabled() && !IsOurs(settings.selected())) {
 		return;
 	}
 	// A secondary DC can fail its configuration request while the main session
@@ -375,16 +399,37 @@ void StartAutoTimer() {
 		|| !Extera::Bool(u"ws_proxy_auto"_q)) {
 		return;
 	}
+	const auto &proxySettings = Core::App().settings().proxy();
+	if (proxySettings.isEnabled() && !IsOurs(proxySettings.selected())) {
+		// Never replace an explicitly selected external proxy.
+		return;
+	}
 	if (!state.autoTimer) {
 		state.autoTimer = std::make_unique<base::Timer>([] {
 			auto &state = Instance();
-			if (!state.isConnected && !Enabled() && Available()) {
+			const auto &settings = Core::App().settings().proxy();
+			if (!state.isConnected && !Enabled() && Available()
+				&& Extera::Bool(u"ws_proxy_auto"_q)
+				&& (!settings.isEnabled() || IsOurs(settings.selected()))) {
 				SetEnabled(true);
+				if (!state.autoFallbackTimer) {
+					state.autoFallbackTimer = std::make_unique<base::Timer>([] {
+						auto &state = Instance();
+						if (state.isConnected || !Enabled()) {
+							return;
+						}
+						LOG(("oxWsProxy: automatic bypass did not connect in 30s; retry direct connection"));
+						state.nextAutoAttemptAt = crl::now() + 60000;
+						SetEnabled(false);
+					});
+				}
+				state.autoFallbackTimer->callOnce(30000);
 			}
 		});
 	}
 	if (!state.autoTimer->isActive()) {
-		state.autoTimer->callOnce(kAutoEnableDelay);
+		const auto configured = std::clamp(Extera::Int(u"ws_proxy_auto_timeout_ms"_q), 1000, 60000);
+		state.autoTimer->callOnce(std::max(crl::time(configured), state.nextAutoAttemptAt - crl::now()));
 	}
 }
 
@@ -407,7 +452,13 @@ void ApplyHttpProxy(QNetworkAccessManager *manager) {
 	if (!manager) {
 		return;
 	}
-	if (gProxyActive.load(std::memory_order_acquire)) {
+	if (!Core::IsAppLaunched()) {
+		manager->setProxy(QNetworkProxy(QNetworkProxy::NoProxy));
+		return;
+	}
+	const auto &settings = Core::App().settings().proxy();
+	if (gProxyActive.load(std::memory_order_acquire)
+		&& settings.isEnabled() && IsOurs(settings.selected())) {
 		manager->setProxy(QNetworkProxy(
 			QNetworkProxy::HttpProxy,
 			u"127.0.0.1"_q,
