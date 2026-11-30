@@ -165,6 +165,11 @@ def _read_metadata_direct(path: str) -> Dict[str, Any]:
                     json_data = json.loads(raw_json)
                     valid_id = _validate_plugin_id(json_data.get("id"))
                     has_perms = json_data.get("permissions") is not None
+                    raw_requirements = json_data.get("requirements", [])
+                    if isinstance(raw_requirements, str):
+                        raw_requirements = _tokenize_list_string(raw_requirements)
+                    elif not isinstance(raw_requirements, (list, tuple)):
+                        raw_requirements = []
                     return {
                         "id": valid_id,
                         "name": json_data.get("name") or valid_id,
@@ -175,7 +180,7 @@ def _read_metadata_direct(path: str) -> Dict[str, Any]:
                         "app_version": json_data.get("app_version"),
                         "sdk_version": json_data.get("sdk_version"),
                         "beta": bool(json_data.get("beta", False)),
-                        "requirements": [str(x) for x in json_data.get("requirements", [])],
+                        "requirements": [str(x) for x in raw_requirements],
                         "permissions": _validate_permissions(json_data.get("permissions", [])),
                         "permissions_declared": has_perms,
                         "is_archive": True,

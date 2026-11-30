@@ -11,6 +11,7 @@ Ru:
 - Улучшения редактора видео, чек-листов, экспорта сообщений и восстановления воспроизведения после ошибки загрузки
 - Покупка личного бейджа oxDesktop в боте; бейдж виден пользователям oxDesktop ([Открыть бота](https://t.me/oxsup_bot))
 - AppImage и установщик для Linux; обновлённый установщик Windows ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
+- Плагины: установка зависимостей восстанавливается после сбоя сети и не оставляет повреждённые файлы; для опасных плагинов доступна осознанная ручная установка с задержкой 15 и 3 секунды
 - Обновлён испанский перевод благодаря участникам Crowdin ([Перевод проекта](tg://settings/extera))
 
 En:
@@ -24,6 +25,7 @@ En:
 - Improvements to video editing, checklists, message exports and playback recovery after a download error
 - Get a personal oxDesktop badge through the bot; badges are visible to oxDesktop users ([Open bot](https://t.me/oxsup_bot))
 - AppImage and installer for Linux, plus an updated Windows installer ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
+- Plugins: dependency installation now recovers after network failures without leaving broken files; dangerous plugins can be force-installed after deliberate 15-second and 3-second cooldowns
 - Spanish translation updates from Crowdin contributors ([Project translation](tg://settings/extera))
 
 7.4.4 (21.11.2026)

@@ -1683,6 +1683,67 @@ void AddTopActions(
 	crl::on_main(actions, [=] { actions->raise(); });
 }
 
+constexpr auto kForceInstallCooldown = 15;
+constexpr auto kForceConfirmCooldown = 3;
+
+not_null<Ui::RoundButton*> AddCooldownButton(
+		not_null<Ui::GenericBox*> box,
+		const style::RoundButton &st,
+		const style::margins &margin,
+		int seconds,
+		Fn<QString(int)> textFor,
+		Fn<void()> onReady) {
+	struct State {
+		rpl::variable<int> left;
+		base::Timer timer;
+		Ui::Animations::Simple shake;
+		int baseX = 0;
+	};
+	const auto state = box->lifetime().make_state<State>();
+	state->left = seconds;
+	const auto button = box->addRow(
+		object_ptr<Ui::RoundButton>(box, rpl::single(QString()), st),
+		margin);
+	button->setText(state->left.value() | rpl::map([=](int left) {
+		return textFor(left);
+	}));
+	button->setFullRadius(true);
+	button->setTextTransform(Ui::RoundButtonTextTransform::NoTransform);
+	button->setClickedCallback([=] {
+		if (state->left.current() > 0) {
+			if (!state->shake.animating()) {
+				state->baseX = button->x();
+				state->shake.start([=] {
+					const auto progress = state->shake.value(1.);
+					const auto offset = std::sin(progress * 3.14159265 * 6.)
+						* (1. - progress)
+						* style::ConvertScale(10);
+					button->move(
+						state->baseX + int(offset),
+						button->y());
+				}, 0., 1., 500);
+			}
+			return;
+		}
+		onReady();
+	});
+	state->timer.setCallback([=] {
+		const auto left = state->left.current() - 1;
+		state->left = std::max(left, 0);
+		if (left <= 0) {
+			state->timer.cancel();
+		}
+	});
+	state->timer.callEach(1000);
+	box->boxClosing() | rpl::on_next([=] {
+		state->timer.cancel();
+	}, box->lifetime());
+	box->widthValue() | rpl::on_next([=](int width) {
+		button->setFullWidth(width - margin.left() - margin.right());
+	}, button->lifetime());
+	return button;
+}
+
 } // namespace
 
 void AddSourcePill(
@@ -1965,24 +2026,221 @@ void ShowSourceBox(
 	}));
 }
 
-void ShowDangerBox(not_null<Window::SessionController*> controller) {
-	controller->show(Ui::MakeInformBox({
-		.text = tr::lng_oxd_plugin_danger_text(),
-		.title = tr::lng_oxd_plugin_danger_title(),
-	}));
+void ShowForceConfirmBox(
+		not_null<Window::SessionController*> controller,
+		const QString &path,
+		QString title,
+		QString warning) {
+	const auto meta = Call(u"metadata"_q, QJsonObject{
+		{ u"path"_q, path },
+	}).toObject();
+	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		box->setStyle(st::exteraInstallBox);
+		box->setWidth(st::exteraInstallWidth);
+		box->setNoContentMargin(true);
+		AddInstallIcon(box, controller, meta.value(u"icon"_q).toString());
+		box->addRow(
+			object_ptr<Ui::FlatLabel>(
+				box,
+				title,
+				st::exteraInstallName),
+			st::exteraInstallNamePadding,
+			style::al_top);
+		AddSourcePill(box, controller, false);
+		const auto card = AddCard(box);
+		card->add(
+			object_ptr<Ui::FlatLabel>(
+				card,
+				warning,
+				st::exteraInstallDescription),
+			st::exteraInstallCardPadding);
+		AddCooldownButton(
+			box,
+			st::exteraForceConfirm,
+			st::exteraForceConfirmMargin,
+			kForceConfirmCooldown,
+			[](int left) {
+				return (left > 0)
+					? tr::lng_oxd_force_install_wait(
+						tr::now,
+						lt_seconds,
+						QString::number(left))
+					: tr::lng_oxd_force_install(tr::now);
+			},
+			[=] {
+				const auto info = Call(u"force_install"_q, QJsonObject{
+					{ u"path"_q, path },
+				}).toObject();
+				box->closeBox();
+				notifyListChanged();
+				const auto name = meta.value(u"name"_q).toString();
+				controller->showToast(
+					info.value(u"error"_q).toString().isEmpty()
+						? tr::lng_extera_plugins_installed_name(
+							tr::now,
+							lt_name,
+							name)
+						: tr::lng_extera_plugins_install_failed(tr::now));
+			});
+		const auto cancel = box->addRow(
+			object_ptr<Ui::RoundButton>(
+				box,
+				rpl::single(tr::lng_oxd_force_cancel(tr::now)),
+				st::exteraInstallCancel),
+			st::exteraInstallCancelMargin);
+		cancel->setFullRadius(true);
+		cancel->setTextTransform(Ui::RoundButtonTextTransform::NoTransform);
+		cancel->setClickedCallback([=] { box->closeBox(); });
+		box->widthValue() | rpl::on_next([=](int width) {
+			const auto margin = st::exteraInstallCancelMargin;
+			cancel->setFullWidth(width - margin.left() - margin.right());
+		}, cancel->lifetime());
+		Ui::AddSkip(box->verticalLayout(), st::exteraInstallCancelMargin.bottom());
+	}), Ui::LayerOption::CloseOther);
+}
+
+void ShowDangerBox(
+		not_null<Window::SessionController*> controller,
+		const QString &path) {
+	const auto meta = Call(u"metadata"_q, QJsonObject{
+		{ u"path"_q, path },
+	}).toObject();
+	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		box->setStyle(st::exteraInstallBox);
+		box->setWidth(st::exteraInstallWidth);
+		box->setNoContentMargin(true);
+		AddInstallIcon(box, controller, meta.value(u"icon"_q).toString());
+		box->addRow(
+			object_ptr<Ui::FlatLabel>(
+				box,
+				tr::lng_oxd_plugin_danger_title(),
+				st::exteraInstallName),
+			st::exteraInstallNamePadding,
+			style::al_top);
+		AddSourcePill(box, controller, false);
+		const auto card = AddCard(box);
+		card->add(
+			object_ptr<Ui::FlatLabel>(
+				card,
+				tr::lng_oxd_plugin_danger_text(tr::now),
+				st::exteraInstallDescription),
+			st::exteraInstallCardPadding);
+		const auto close = box->addRow(
+			object_ptr<Ui::RoundButton>(
+				box,
+				rpl::single(tr::lng_close(tr::now)),
+				st::exteraInstallCancel),
+			st::exteraInstallButtonMargin);
+		close->setFullRadius(true);
+		close->setTextTransform(Ui::RoundButtonTextTransform::NoTransform);
+		close->setClickedCallback([=] { box->closeBox(); });
+		AddCooldownButton(
+			box,
+			st::exteraForceButton,
+			st::exteraForceButtonMargin,
+			kForceInstallCooldown,
+			[](int left) {
+				return (left > 0)
+					? tr::lng_oxd_force_anyway_wait(
+						tr::now,
+						lt_seconds,
+						QString::number(left))
+					: tr::lng_oxd_force_anyway(tr::now);
+			},
+			[=] {
+				ShowForceConfirmBox(
+					controller,
+					path,
+					tr::lng_oxd_force_confirm_title(tr::now),
+					tr::lng_oxd_force_danger_text(tr::now));
+			});
+		box->widthValue() | rpl::on_next([=](int width) {
+			const auto margin = st::exteraInstallButtonMargin;
+			close->setFullWidth(width - margin.left() - margin.right());
+		}, close->lifetime());
+		Ui::AddSkip(box->verticalLayout(), st::exteraInstallCancelMargin.bottom());
+	}), Ui::LayerOption::CloseOther);
 }
 
 void ShowUnknownBlockedBox(
-		not_null<Window::SessionController*> controller) {
-	controller->show(Ui::MakeConfirmBox({
-		.text = tr::lng_oxd_plugin_unknown_blocked(),
-		.confirmed = [=](Fn<void()> close) {
-			close();
+		not_null<Window::SessionController*> controller,
+		const QString &path) {
+	const auto meta = Call(u"metadata"_q, QJsonObject{
+		{ u"path"_q, path },
+	}).toObject();
+	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		box->setStyle(st::exteraInstallBox);
+		box->setWidth(st::exteraInstallWidth);
+		box->setNoContentMargin(true);
+		AddInstallIcon(box, controller, meta.value(u"icon"_q).toString());
+		box->addRow(
+			object_ptr<Ui::FlatLabel>(
+				box,
+				tr::lng_extera_plugins_unknown_source(),
+				st::exteraInstallName),
+			st::exteraInstallNamePadding,
+			style::al_top);
+		AddSourcePill(box, controller, false);
+		const auto card = AddCard(box);
+		card->add(
+			object_ptr<Ui::FlatLabel>(
+				card,
+				tr::lng_oxd_plugin_unknown_blocked(tr::now),
+				st::exteraInstallDescription),
+			st::exteraInstallCardPadding);
+		const auto settings = box->addRow(
+			object_ptr<Ui::RoundButton>(
+				box,
+				rpl::single(tr::lng_extera_safe_mode_open(tr::now)),
+				st::exteraInstallButton),
+			st::exteraInstallButtonMargin);
+		settings->setFullRadius(true);
+		settings->setTextTransform(Ui::RoundButtonTextTransform::NoTransform);
+		settings->setClickedCallback([=] {
+			box->closeBox();
 			UrlClickHandler::Open(u"tg://settings/extera/plugins"_q);
-		},
-		.confirmText = tr::lng_extera_safe_mode_open(),
-		.title = tr::lng_extera_plugins_unknown_source(),
-	}));
+		});
+		const auto close = box->addRow(
+			object_ptr<Ui::RoundButton>(
+				box,
+				rpl::single(tr::lng_close(tr::now)),
+				st::exteraInstallCancel),
+			st::exteraInstallCancelMargin);
+		close->setFullRadius(true);
+		close->setTextTransform(Ui::RoundButtonTextTransform::NoTransform);
+		close->setClickedCallback([=] { box->closeBox(); });
+		AddCooldownButton(
+			box,
+			st::exteraForceButton,
+			st::exteraInstallCancelMargin,
+			kForceInstallCooldown,
+			[](int left) {
+				return (left > 0)
+					? tr::lng_oxd_force_anyway_wait(
+						tr::now,
+						lt_seconds,
+						QString::number(left))
+					: tr::lng_oxd_force_anyway(tr::now);
+			},
+			[=] {
+				ShowForceConfirmBox(
+					controller,
+					path,
+					tr::lng_oxd_force_confirm_title(tr::now),
+					tr::lng_oxd_force_unknown_text(tr::now));
+			});
+		box->widthValue() | rpl::on_next([=](int width) {
+			const auto buttonMargin = st::exteraInstallButtonMargin;
+			const auto full = width
+				- buttonMargin.left()
+				- buttonMargin.right();
+			settings->setFullWidth(full);
+			const auto closeMargin = st::exteraInstallCancelMargin;
+			close->setFullWidth(
+				width - closeMargin.left() - closeMargin.right());
+		}, settings->lifetime());
+		Ui::AddSkip(box->verticalLayout(), st::exteraInstallCancelMargin.bottom());
+	}), Ui::LayerOption::CloseOther);
 }
 
 void ShowUnknownSourcesWarning(
@@ -2065,7 +2323,7 @@ void ShowInstallBox(
 	}
 	const auto capabilities = meta.value(u"capabilities"_q).toObject();
 	if (!capabilities.value(u"obfuscation"_q).toArray().isEmpty()) {
-		ShowDangerBox(controller);
+		ShowDangerBox(controller, path);
 		return;
 	}
 	if (trusted) {
@@ -2090,7 +2348,7 @@ void ShowInstallBox(
 		} else if (Extera::Bool(u"plugins_unknown_sources"_q)) {
 			ShowInstallBoxResolved(strong, path, false);
 		} else {
-			ShowUnknownBlockedBox(strong);
+			ShowUnknownBlockedBox(strong, path);
 		}
 	});
 }

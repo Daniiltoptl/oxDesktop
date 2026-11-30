@@ -91,6 +91,34 @@ def _marker_ok(marker: str) -> bool:
         return True
 
 
+def forget_failures():
+    """Drop cached per-process install failures so the next ensure() retries."""
+    with _lock:
+        _failed.clear()
+
+
+def _discard(paths):
+    """Remove files created by a failed wheel extraction (best effort)."""
+    parents = set()
+    for path in reversed(paths):
+        try:
+            if os.path.isdir(path):
+                parents.add(path)
+            elif os.path.exists(path):
+                parents.add(os.path.dirname(path))
+                os.remove(path)
+        except OSError:
+            pass
+    root = os.path.normpath(_target) if _target else ""
+    for path in sorted(parents, key=len, reverse=True):
+        if not path or os.path.normpath(path) == root:
+            continue
+        try:
+            os.rmdir(path)
+        except OSError:
+            pass
+
+
 def _install_one(spec: str, depth: int = 0):
     match = _NAME_RE.match(spec or "")
     if not match:
@@ -117,16 +145,23 @@ def _install_one(spec: str, depth: int = 0):
         wheel["url"], headers={"User-Agent": _get_user_agent()})
     with urllib.request.urlopen(request, timeout=60) as response:
         data = response.read()
-    with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        for member in archive.namelist():
-            path = os.path.normpath(os.path.join(_target, member))
-            if not path.startswith(os.path.normpath(_target)):
-                continue
-            archive.extract(member, _target)
-    for requirement in info.get("info", {}).get("requires_dist") or []:
-        spec_part, _, marker = requirement.partition(";")
-        if _marker_ok(marker.strip()):
-            _install_one(spec_part, depth + 1)
+    created = []
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            for member in archive.namelist():
+                path = os.path.normpath(os.path.join(_target, member))
+                if not path.startswith(os.path.normpath(_target)):
+                    continue
+                if not os.path.exists(path):
+                    created.append(path)
+                archive.extract(member, _target)
+        for requirement in info.get("info", {}).get("requires_dist") or []:
+            spec_part, _, marker = requirement.partition(";")
+            if _marker_ok(marker.strip()):
+                _install_one(spec_part, depth + 1)
+    except Exception:
+        _discard(created)
+        raise
 
 
 def missing(requirements) -> list:
@@ -135,7 +170,7 @@ def missing(requirements) -> list:
     result = []
     for spec in requirements:
         match = _NAME_RE.match(str(spec or ""))
-        if match and not _installed(match.group(1)) and match.group(1) not in _failed:
+        if match and not _installed(match.group(1)):
             result.append(str(spec))
     return result
 
@@ -145,6 +180,7 @@ def ensure(requirements) -> list:
         return []
     errors = []
     with _lock:
+        _failed.clear()
         for spec in requirements:
             try:
                 _install_one(str(spec))
@@ -153,3 +189,5 @@ def ensure(requirements) -> list:
     import importlib
     importlib.invalidate_caches()
     return errors
+
+

@@ -513,6 +513,44 @@ def is_trusted_file(path):
         return False
 
 
+_forced_cache = None
+
+
+def _forced_path():
+    return os.path.join(SETTINGS_DIR, "_forced.json")
+
+
+def _forced_hashes():
+    global _forced_cache
+    if _forced_cache is None:
+        try:
+            with open(_forced_path(), encoding="utf-8") as f:
+                _forced_cache = set(json.load(f))
+        except Exception:
+            _forced_cache = set()
+    return _forced_cache
+
+
+def _add_forced(digest):
+    hashes = _forced_hashes()
+    if not digest or digest in hashes:
+        return
+    hashes.add(digest)
+    try:
+        os.makedirs(SETTINGS_DIR, exist_ok=True)
+        with open(_forced_path(), "w", encoding="utf-8") as f:
+            json.dump(sorted(hashes), f)
+    except Exception as e:
+        log(f"forced save failed: {e}")
+
+
+def is_forced_file(path):
+    try:
+        return file_sha256(path) in _forced_hashes()
+    except Exception:
+        return False
+
+
 def _is_obfuscated(record):
     caps = record.capabilities
     if caps is None:
@@ -525,6 +563,8 @@ def _is_obfuscated(record):
 
 
 def _blocked_reason(record):
+    if not _safe_mode and is_forced_file(record.path):
+        return None
     if _is_obfuscated(record):
         if not (record.elyx and _unknown_allowed):
             return "OBFUSCATED"
@@ -625,15 +665,23 @@ def _install_requirements(record, requirements):
     def work():
         import requirements_installer
         try:
+            requirements_installer.forget_failures()
             problems = requirements_installer.ensure(requirements)
         except Exception as e:
             problems = [repr(e)]
 
         def finish():
             record.installing = False
+            if problems:
+                for problem in problems:
+                    log(f"plugin {record.id} requirement failed: {problem}")
+                record.error = "Requirements installation failed: " + "; ".join(problems)
+                try:
+                    _extera.plugins_changed()
+                except Exception:
+                    pass
+                return
             record.requirements_done = True
-            for problem in problems:
-                log(f"plugin {record.id} requirement failed: {problem}")
             if _records.get(record.id) is record and is_enabled(record.id) and not _safe_mode:
                 _activate(record)
             try:
@@ -1263,6 +1311,21 @@ def _alert_click(args):
     return True
 
 
+def _force_install(args):
+    path = args.get("path")
+    if not path:
+        return {"error": "missing plugin path"}
+    try:
+        digest = file_sha256(path)
+        if digest:
+            _add_forced(digest)
+            _add_trusted(digest)
+        return _install({"path": path})
+    except Exception as e:
+        log(f"force install failed:\n{traceback.format_exc(limit=4)}")
+        return {"error": str(e)}
+
+
 def _trust(args):
     path = args.get("path")
     digest = args.get("hash") or (file_sha256(path) if path else None)
@@ -1409,6 +1472,7 @@ _METHODS = {
     "menu_list": _menu_list,
     "menu_click": _menu_click,
     "install": _install,
+    "force_install": _force_install,
     "delete": _delete,
     "set_enabled": _set_enabled,
     "metadata": _metadata,

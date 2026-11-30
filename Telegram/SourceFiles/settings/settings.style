@@ -925,6 +925,19 @@ exteraInstallCancel: RoundButton(defaultLightButton) {
 	style: semiboldTextStyle;
 }
 exteraInstallCancelMargin: margins(16px, 8px, 16px, 16px);
+exteraForceButton: RoundButton(exteraInstallCancel) {
+	textFg: attentionButtonFg;
+	textFgOver: attentionButtonFgOver;
+}
+exteraForceButtonMargin: margins(16px, 8px, 16px, 0px);
+exteraForceConfirm: RoundButton(exteraInstallButton) {
+	textBg: attentionButtonFg;
+	textBgOver: attentionButtonFgOver;
+	ripple: RippleAnimation(defaultRippleAnimation) {
+		color: attentionButtonBgRipple;
+	}
+}
+exteraForceConfirmMargin: margins(16px, 18px, 16px, 0px);
 menuIconOxdPuzzle: icon {{ "menu/oxd_puzzle", menuIconColor }};
 exteraDescriptionLines: 5;
 exteraDescriptionMore: margins(16px, 0px, 16px, 12px);

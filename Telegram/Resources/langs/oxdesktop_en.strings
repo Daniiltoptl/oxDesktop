@@ -217,6 +217,14 @@
 "lng_oxd_plugin_code_copied" = "Plugin code copied";
 "lng_oxd_plugin_danger_title" = "Dangerous Plugin";
 "lng_oxd_plugin_danger_text" = "The code of this plugin is encrypted or obfuscated, so its contents cannot be checked. Such a plugin is completely unsafe and cannot be installed. Contact the plugin developer or the oxDesktop developers.";
+"lng_oxd_force_anyway" = "Install Anyway";
+"lng_oxd_force_anyway_wait" = "Install Anyway ({seconds})";
+"lng_oxd_force_confirm_title" = "Install at Your Own Risk?";
+"lng_oxd_force_danger_text" = "The code of this plugin is encrypted or obfuscated, so oxDesktop cannot check what it does. Installing it is entirely at your own risk: it will get access to your account and device and may steal your data or your session. Press INSTALL only if you trust the author and understand the consequences.";
+"lng_oxd_force_unknown_text" = "This plugin was not found in trusted sources, so oxDesktop cannot confirm that it is authentic. Installing it is entirely at your own risk: it will get access to your account and device and may steal your data or your session. Press INSTALL only if you trust the author and understand the consequences.";
+"lng_oxd_force_install" = "INSTALL";
+"lng_oxd_force_install_wait" = "INSTALL ({seconds})";
+"lng_oxd_force_cancel" = "Think Again";
 "lng_oxd_plugin_unknown_blocked" = "This plugin was not found in trusted sources. Installing plugins from unknown sources is turned off in plugin settings.";
 "lng_oxd_plugin_checking_source" = "Checking the plugin source";
 "lng_oxd_unknown_warning" = "Download plugins only from official sources. Always check the code of a plugin before installing it, for example by sending its file to any AI model for review. If part of the code is encrypted or unreadable, do not use the plugin.\n\nA plugin has full access to your account and device. A malicious plugin can steal your data, sessions and cookies or take over your account.";
