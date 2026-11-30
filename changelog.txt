@@ -1,6 +1,8 @@
 7.4.7 (30.11.2026)
 
 Ru:
+- Ghost Mode учитывает тип чата при отправке квитанций просмотра медиа и увеличении счётчика просмотров канала
+- Защита от захвата в режиме стримера повторно применяется при пересоздании окна Windows
 - Монохромные emoji в начале названия папки используются как её иконка в боковой панели, вкладках и настройках
 - Добавлены 374 проверенные строки испанского перевода из Crowdin
 - Загрузка Python из папки `python/` через Windows private assembly и проверка загрузчика перед упаковкой
@@ -36,6 +38,8 @@ Ru:
 - Режим стримера выключен по умолчанию ([Конфиденциальность](tg://settings/privacy?highlight=streamer_mode))
 
 En:
+- Respect per-chat Ghost Mode options for media playback receipts and channel view increments
+- Reapply streamer capture protection when Windows recreates a native window
 - Use leading monochrome emoji as folder icons in the sidebar, tabs, and settings
 - Import 374 reviewed Spanish translations from Crowdin
 - Load Python from `python/` through a Windows private assembly and validate loader binding before packaging

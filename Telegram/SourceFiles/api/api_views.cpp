@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_session.h"
 #include "history/history.h"
 #include "history/history_item.h"
+#include "extera/extera_ghost.h"
 #include "main/main_session.h"
 
 namespace Api {
@@ -97,7 +98,7 @@ void ViewsManager::viewsIncrement() {
 		const auto requestId = _api.request(MTPmessages_GetMessagesViews(
 			i->first->input(),
 			MTP_vector<MTPint>(ids),
-			MTP_bool(true)
+			MTP_bool(!Extera::HideReadFor(i->first))
 		)).done([=](
 				const MTPmessages_MessageViews &result,
 				mtpRequestId requestId) {

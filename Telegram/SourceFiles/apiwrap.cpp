@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "apiwrap.h"
+#include "extera/extera_ghost.h"
 #include "extera/extera_emoji.h"
 #include "extera/extera_plugins.h"
 
@@ -1446,7 +1447,14 @@ void ApiWrap::markContentsRead(
 		QVector<MTPint>>();
 	markedIds.reserve(items.size());
 	for (const auto &item : items) {
+		// As in AyuGram, mention/reaction cleanup without unread media can
+		// reach the server while media playback receipts stay hidden.
+		const auto passthrough = (item->isUnreadMention() || item->hasUnreadReaction())
+			&& !item->isUnreadMedia();
 		if (!item->markContentsRead(true) || !item->isRegular()) {
+			continue;
+		}
+		if (Extera::HideReadFor(item->history()->peer) && !passthrough) {
 			continue;
 		}
 		if (const auto channel = item->history()->peer->asChannel()) {
@@ -1471,7 +1479,12 @@ void ApiWrap::markContentsRead(
 }
 
 void ApiWrap::markContentsRead(not_null<HistoryItem*> item) {
+	const auto passthrough = (item->isUnreadMention() || item->hasUnreadReaction())
+		&& !item->isUnreadMedia();
 	if (!item->markContentsRead(true) || !item->isRegular()) {
+		return;
+	}
+	if (Extera::HideReadFor(item->history()->peer) && !passthrough) {
 		return;
 	}
 	const auto ids = MTP_vector<MTPint>(1, MTP_int(item->id));

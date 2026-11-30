@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_histories.h"
 #include "extera/extera_config.h"
+#include "extera/extera_ghost.h"
 
 #include "api/api_text_entities.h"
 #include "data/business/data_shortcut_messages.h"
@@ -274,19 +275,7 @@ void Histories::readInboxTill(
 	if (!IsServerMsgId(tillId) && tillId) { return; }
 	Expects(IsServerMsgId(tillId) || !tillId);
 
-	const auto isGhostHidden = [&] {
-		if (!Extera::Bool(u"ghost_mode"_q)) {
-			return false;
-		}
-		if (history->peer->isChat() || history->peer->isMegagroup()) {
-			return Extera::Bool(u"ghost_hide_read_groups"_q);
-		} else if (history->peer->asChannel()) {
-			return Extera::Bool(u"ghost_hide_read_channels"_q);
-		} else if (history->peer->isUser()) {
-			return Extera::Bool(u"ghost_hide_read_pms"_q);
-		}
-		return false;
-	}();
+	const auto isGhostHidden = Extera::HideReadFor(history->peer);
 	if (isGhostHidden && !force) {
 		history->inboxRead(tillId);
 		if (history->folderKnown()) {
