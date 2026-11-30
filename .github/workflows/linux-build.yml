@@ -76,7 +76,7 @@ jobs:
             echo "Last successful Linux build: Run $LAST_ID @ $LAST_SHA"
             git fetch --depth=50 origin main 2>/dev/null || true
             if RAW_DIFF=$(git diff --name-only "$LAST_SHA" HEAD); then
-              CPP_DIFF=$(echo "$RAW_DIFF" | grep -v '^Telegram/SourceFiles/extera/rust/' | grep -v '^Telegram/SourceFiles/extera/python/' | grep -v '\.md$' | grep -v '^$' || true)
+              CPP_DIFF=$(echo "$RAW_DIFF" | grep -E '^(Telegram/SourceFiles/|Telegram/Resources/|Telegram/ThirdParty/|Telegram/(lib_[^/]+|codegen)$|Telegram/(CMakeLists\.txt$|cmake/)|CMakeLists\.txt$|cmake/|tools/patch_(lib_ui|qt_schannel)\.py$|tools/patches/|version\.(txt|h\.in)$|build_(linux|mac)\.sh$|build_win\.bat$)' | grep -v '^Telegram/SourceFiles/extera/rust/' | grep -v '^Telegram/SourceFiles/extera/python/' || true)
             else
               CPP_DIFF="Unable to compare the previous build"
             fi

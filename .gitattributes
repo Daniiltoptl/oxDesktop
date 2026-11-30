@@ -3,6 +3,8 @@
 
 # Ensure diffs have LF endings
 *.diff text eol=lf
+# Patch context intentionally contains leading spaces and tabs.
+tools/patches/*.patch text eol=lf -whitespace
 *.bat text eol=crlf
 
 # Keep the zxcvbn word lists byte-identical to upstream so their digests hold

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pathlib
+import subprocess
 import sys
 
 
@@ -36,6 +37,18 @@ def patch_file(path: pathlib.Path, replacements: list[tuple[str, str, str]]) -> 
 def main() -> int:
     root = pathlib.Path(__file__).resolve().parent.parent
     lib_ui = root / "Telegram" / "lib_ui" / "ui" / "widgets"
+    # Upstream 993406da adds custom folder icon painting. Apply this separately
+    # from our theme changes so the pinned library and MD3 styling stay intact.
+    sidebar_patch = root / "tools/patches/lib_ui_sidebar_icons.patch"
+    command = ["git", "-C", str(root / "Telegram/lib_ui"), "apply"]
+    already_applied = subprocess.run(
+        command + ["--reverse", "--check", str(sidebar_patch)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    ).returncode == 0
+    if not already_applied:
+        subprocess.run(command + ["--check", str(sidebar_patch)], check=True)
+        subprocess.run(command + [str(sidebar_patch)], check=True)
+        print("[patch_lib_ui] Applied upstream sidebar icon support")
 
     patch_file(
         lib_ui / "checkbox.h",

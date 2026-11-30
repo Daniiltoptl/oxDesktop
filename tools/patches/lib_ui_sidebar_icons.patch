@@ -1,0 +1,117 @@
+diff --git a/ui/widgets/side_bar_button.cpp b/ui/widgets/side_bar_button.cpp
+index 7633972..141fe0e 100644
+--- a/ui/widgets/side_bar_button.cpp
++++ b/ui/widgets/side_bar_button.cpp
+@@ -100,6 +100,14 @@ void SideBarButton::setIconOverride(
+ 		const style::icon *iconOverrideActive) {
+ 	_iconOverride = iconOverride;
+ 	_iconOverrideActive = iconOverrideActive;
++	_iconCache = _iconCacheActive = QImage();
++	update();
++}
++
++void SideBarButton::setIconPainter(
++		Fn<bool(QPainter &, QRect, QColor)> painter) {
++	_iconPainter = std::move(painter);
++	_iconCache = _iconCacheActive = QImage();
+ 	update();
+ }
+ 
+@@ -176,14 +184,13 @@ void SideBarButton::paintEvent(QPaintEvent *e) {
+ 	}
+ 
+ 	if (_showIcon) {
+-		const auto &icon = computeIcon();
+ 		const auto x = iconLeft();
+ 		const auto y = iconTop();
+ 		if (_iconCacheBadgeWidth || (_lock.locked && !_showText)) {
+ 			validateIconCache();
+ 			p.drawImage(x, y, _active ? _iconCacheActive : _iconCache);
+ 		} else {
+-			icon.paint(p, x, y, width());
++			paintIcon(p, QPoint(x, y), width());
+ 		}
+ 	}
+ 	if (_showText) {
+@@ -276,21 +283,39 @@ int SideBarButton::iconTop() const {
+ 		: _st.iconPosition.y();
+ }
+ 
++void SideBarButton::paintIcon(
++		QPainter &p,
++		QPoint position,
++		int outerWidth) const {
++	const auto &icon = computeIcon();
++	const auto color = _active ? _st.textFgActive : _st.textFg;
++	const auto rect = style::rtlrect(
++		QRect(position, icon.size()),
++		outerWidth);
++	if (!_iconPainter || !_iconPainter(p, rect, color->c)) {
++		icon.paint(p, position, outerWidth);
++	}
++}
++
+ void SideBarButton::validateIconCache() {
+ 	Expects(_st.iconPosition.x() < 0);
+ 
+-	if (!(_active ? _iconCacheActive : _iconCache).isNull()) {
++	auto &image = _active ? _iconCacheActive : _iconCache;
++	if (!image.isNull() && !_iconPainter) {
+ 		return;
+ 	}
+ 	const auto &icon = computeIcon();
+-	auto image = QImage(
+-		icon.size() * style::DevicePixelRatio(),
+-		QImage::Format_ARGB32_Premultiplied);
+-	image.setDevicePixelRatio(style::DevicePixelRatio());
++	if (image.isNull()) {
++		const auto ratio = style::DevicePixelRatio();
++		image = QImage(
++			icon.size() * ratio,
++			QImage::Format_ARGB32_Premultiplied);
++		image.setDevicePixelRatio(ratio);
++	}
+ 	image.fill(Qt::transparent);
+ 	{
+ 		auto p = QPainter(&image);
+-		icon.paint(p, 0, 0, icon.width());
++		paintIcon(p, QPoint(), icon.width());
+ 		p.setCompositionMode(QPainter::CompositionMode_Source);
+ 		auto hq = PainterHighQualityEnabler(p);
+ 		if (_iconCacheBadgeWidth) {
+@@ -325,7 +350,6 @@ void SideBarButton::validateIconCache() {
+ 				radius);
+ 		}
+ 	}
+-	(_active ? _iconCacheActive : _iconCache) = std::move(image);
+ }
+ 
+ void SideBarButton::validateLockIconCache() {
+diff --git a/ui/widgets/side_bar_button.h b/ui/widgets/side_bar_button.h
+index 5e9e3dc..ac677dd 100644
+--- a/ui/widgets/side_bar_button.h
++++ b/ui/widgets/side_bar_button.h
+@@ -33,6 +33,7 @@ public:
+ 	void setIconOverride(
+ 		const style::icon *iconOverride,
+ 		const style::icon *iconOverrideActive = nullptr);
++	void setIconPainter(Fn<bool(QPainter &, QRect, QColor)> painter);
+ 	void setLocked(bool locked);
+ 	void setShowIcon(bool shown);
+ 	void setShowText(bool shown);
+@@ -54,6 +55,7 @@ private:
+ 	[[nodiscard]] const style::icon &computeIcon() const;
+ 	[[nodiscard]] int iconLeft() const;
+ 	[[nodiscard]] int iconTop() const;
++	void paintIcon(QPainter &p, QPoint position, int outerWidth) const;
+ 	void validateIconCache();
+ 	void validateLockIconCache();
+ 
+@@ -71,6 +73,7 @@ private:
+ 	bool _showText = true;
+ 
+ 	Fn<bool()> _paused;
++	Fn<bool(QPainter &, QRect, QColor)> _iconPainter;
+ 	Text::MarkedContext _context;
+ 
+ 	struct {
