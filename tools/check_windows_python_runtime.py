@@ -5,6 +5,8 @@ from ctypes import wintypes
 from pathlib import Path
 import sys
 
+from windows_pe import require_app_local_loader_flags
+
 
 class ACTCTXW(ctypes.Structure):
     _fields_ = [
@@ -22,6 +24,8 @@ class ACTCTXW(ctypes.Structure):
 
 def check(root: Path) -> None:
     root = root.resolve()
+    require_app_local_loader_flags((root / "oxDesktop.exe").read_bytes())
+    print("DependentLoadFlags OK: 0x0A00")
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel.CreateActCtxW.argtypes = [ctypes.POINTER(ACTCTXW)]
     kernel.CreateActCtxW.restype = wintypes.HANDLE
