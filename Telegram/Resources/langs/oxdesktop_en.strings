@@ -652,6 +652,13 @@
 "lng_oxd_sponsor_success" = "You have successfully subscribed!";
 
 "lng_oxd_ai_custom_url" = "Custom API URL";
+"lng_oxd_settings_local_title" = "Local settings";
+"lng_oxd_settings_local_about" = "Saves settings on this device. Settings are not synced between devices.";
+"lng_oxd_settings_local_last" = "Last manual save: {time}";
+"lng_oxd_settings_local_never" = "Not saved manually yet";
+"lng_oxd_settings_local_save" = "Save settings";
+"lng_oxd_settings_local_saved" = "Settings saved";
+"lng_oxd_settings_local_failed" = "Could not save settings. Try again.";
 "lng_oxd_ai_custom_model" = "Custom Model";
 "lng_oxd_ai_test_button" = "Test Connection";
 "lng_oxd_ai_test_success" = "Success! API is working properly.";

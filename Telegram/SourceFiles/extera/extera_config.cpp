@@ -360,14 +360,14 @@ void Config::reset() {
 	}
 }
 
-void Config::saveNow() {
+bool Config::saveNow() {
 	_saveTimer.cancel();
 	if (_path.isEmpty()) {
-		return;
+		return false;
 	}
 	// Rolling config backup rotation (keep up to 3 versions)
 	if (!QDir().mkpath(QFileInfo(path()).absolutePath())) {
-		return;
+		return false;
 	}
 	const auto p = path();
 	if (QFile::exists(p)) {
@@ -386,10 +386,13 @@ void Config::saveNow() {
 	}
 	auto file = QSaveFile(path());
 	if (!file.open(QIODevice::WriteOnly)) {
-		return;
+		return false;
 	}
-	file.write(QJsonDocument(_values).toJson(QJsonDocument::Indented));
-	file.commit();
+	const auto bytes = QJsonDocument(_values).toJson(QJsonDocument::Indented);
+	if (file.write(bytes) != bytes.size()) {
+		return false;
+	}
+	return file.commit();
 }
 
 bool IsBoolKey(const QString &key) {

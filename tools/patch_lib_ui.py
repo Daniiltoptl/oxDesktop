@@ -138,6 +138,34 @@ def main() -> int:
         ],
     )
 
+    patch_file(
+        root / "Telegram/lib_ui/ui/platform/win/ui_window_title_win.cpp",
+        [
+            (
+                '#include "ui/widgets/buttons.h"\n',
+                '#include "ui/widgets/buttons.h"\n#include "ui/widgets/checkbox.h"\n',
+                '#include "ui/widgets/checkbox.h"',
+            ),
+            (
+                '\tQPainter(this).fillRect(\n'
+                '\t\te->rect(),\n'
+                '\t\tactive ? _controls.st()->bgActive : _controls.st()->bg);\n',
+                '\tif (MaterialDesign()) {\n'
+                '\t\tauto painter = QPainter(this);\n'
+                '\t\tpainter.fillRect(e->rect(), st::windowBg);\n'
+                '\t\tauto tone = st::windowBgActive->c;\n'
+                '\t\ttone.setAlpha(active ? 10 : 4);\n'
+                '\t\tpainter.fillRect(e->rect(), tone);\n'
+                '\t\treturn;\n'
+                '\t}\n'
+                '\tQPainter(this).fillRect(\n'
+                '\t\te->rect(),\n'
+                '\t\tactive ? _controls.st()->bgActive : _controls.st()->bg);\n',
+                'tone.setAlpha(active ? 10 : 4);',
+            ),
+        ],
+    )
+
     return 0
 
 

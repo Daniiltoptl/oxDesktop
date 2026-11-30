@@ -710,3 +710,10 @@
 "lng_oxd_ocr_invalid_image_error" = "Не удалось подготовить изображение.";
 "lng_oxd_ocr_bad_translator_reply" = "Некорректный ответ переводчика";
 "lng_oxd_ocr_translate_failed" = "Не удалось перевести текст";
+"lng_oxd_settings_local_title" = "Локальные настройки";
+"lng_oxd_settings_local_about" = "Сохраняет настройки на этом устройстве. Между устройствами они не синхронизируются.";
+"lng_oxd_settings_local_last" = "Последнее ручное сохранение: {time}";
+"lng_oxd_settings_local_never" = "Ещё не сохранялись вручную";
+"lng_oxd_settings_local_save" = "Сохранить настройки";
+"lng_oxd_settings_local_saved" = "Настройки сохранены";
+"lng_oxd_settings_local_failed" = "Не удалось сохранить настройки. Повторить.";

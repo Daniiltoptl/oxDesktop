@@ -167,6 +167,22 @@ if (MSVC AND DESKTOP_APP_USE_COMPILER_CACHE)
         get_property(ox_targets DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
         foreach(ox_target IN LISTS ox_targets)
             set_property(TARGET ${ox_target} PROPERTY DISABLE_PRECOMPILE_HEADERS ON)
+            get_target_property(ox_headers ${ox_target} PRECOMPILE_HEADERS)
+            get_target_property(ox_reused_pch ${ox_target} PRECOMPILE_HEADERS_REUSE_FROM)
+            if (NOT ox_headers AND ox_reused_pch)
+                get_target_property(ox_headers ${ox_reused_pch} PRECOMPILE_HEADERS)
+            endif()
+            if (ox_headers)
+                foreach(ox_header IN LISTS ox_headers)
+                    # These projects rely on their PCH for common declarations.
+                    # Keep the include, without /Yc, /Yu or /Fp, so sccache can
+                    # cache the ordinary translation unit. Conditional headers
+                    # must not produce an empty /FI argument for other languages.
+                    string(REGEX REPLACE "^<(.+)>$" "\\1" ox_header "${ox_header}")
+                    target_compile_options(${ox_target} PRIVATE
+                        "$<$<BOOL:${ox_header}>:/FI${ox_header}>")
+                endforeach()
+            endif()
         endforeach()
         get_property(ox_children DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
         foreach(ox_child IN LISTS ox_children)

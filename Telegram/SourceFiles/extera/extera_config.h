@@ -31,7 +31,7 @@ public:
 	[[nodiscard]] QByteArray exportJson() const;
 	bool importJson(const QByteArray &data);
 	void reset();
-	void saveNow();
+	bool saveNow();
 
 private:
 	Config();

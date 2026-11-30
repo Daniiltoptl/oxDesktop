@@ -335,6 +335,12 @@ void Restart() {
 	if (!Available()) {
 		return;
 	}
+	// A secondary DC can fail its configuration request while the main session
+	// is connected. Keep that session and its live tunnels intact.
+	if (state.isConnected && state.process
+		&& state.process->state() == QProcess::Running) {
+		return;
+	}
 	const auto now = crl::now();
 	if (state.process
 		&& state.process->state() != QProcess::NotRunning

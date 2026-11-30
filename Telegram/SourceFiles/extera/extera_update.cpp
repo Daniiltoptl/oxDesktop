@@ -477,15 +477,15 @@ void ShowUpdateBox(not_null<Window::SessionController*> controller) {
 		syncCard->add(
 			object_ptr<Ui::FlatLabel>(
 				syncCard,
-				u"Синхронизация настроек"_q,
+				tr::lng_oxd_settings_local_title(tr::now),
 				st::exteraThreatTitle),
 			style::margins(18, 16, 18, 4));
 
 		const auto getSyncText = [] {
 			const auto val = Extera::String(u"last_sync_time"_q);
-			return u"Последняя синхронизация: "_q + (val.isEmpty()
-				? QDateTime::currentDateTime().toString(u"dd.MM.yyyy hh:mm"_q)
-				: val);
+			return tr::lng_oxd_settings_local_about(tr::now) + u"\n\n"_q
+				+ tr::lng_oxd_settings_local_last(tr::now, lt_time,
+					val.isEmpty() ? tr::lng_oxd_settings_local_never(tr::now) : val);
 		};
 
 		const auto syncTimeLabel = syncCard->add(
@@ -498,15 +498,21 @@ void ShowUpdateBox(not_null<Window::SessionController*> controller) {
 		const auto syncBtn = syncCard->add(
 			object_ptr<Ui::LinkButton>(
 				syncCard,
-				u"Синхронизировать сейчас"_q,
+				tr::lng_oxd_settings_local_save(tr::now),
 				st::boxLinkButton),
 			style::margins(18, 0, 18, 16));
 		syncBtn->setClickedCallback([=] {
 			const auto now = QDateTime::currentDateTime().toString(u"dd.MM.yyyy hh:mm"_q);
-			Extera::Config::Instance().setString(u"last_sync_time"_q, now);
-			Extera::Config::Instance().saveNow();
-			syncTimeLabel->setText(u"Последняя синхронизация: "_q + now);
-			syncBtn->setText(u"Сохранено ✓"_q);
+			auto &config = Extera::Config::Instance();
+			const auto previous = Extera::String(u"last_sync_time"_q);
+			config.setString(u"last_sync_time"_q, now);
+			if (config.saveNow()) {
+				syncTimeLabel->setText(getSyncText());
+				syncBtn->setText(tr::lng_oxd_settings_local_saved(tr::now));
+			} else {
+				config.setString(u"last_sync_time"_q, previous);
+				syncBtn->setText(tr::lng_oxd_settings_local_failed(tr::now));
+			}
 		});
 
 		// Primary Pill Action Button
