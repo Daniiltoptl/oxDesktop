@@ -7,6 +7,7 @@ use zip::ZipWriter;
 
 fn main() {
     println!("cargo:rerun-if-changed=payload");
+    println!("cargo:rerun-if-env-changed=OX_UNINSTALLER_ONLY");
     println!("cargo:rerun-if-changed=assets");
     println!("cargo:rerun-if-changed=../../version.txt");
 
@@ -20,6 +21,11 @@ fn main() {
 
     println!("cargo:rerun-if-changed=locales");
     generate_locales(&out_dir);
+
+    // The small removal binary never links the installation payload.
+    if env::var_os("OX_UNINSTALLER_ONLY").is_some() {
+        return;
+    }
 
     let zip_path = out_dir.join("payload.zip");
 

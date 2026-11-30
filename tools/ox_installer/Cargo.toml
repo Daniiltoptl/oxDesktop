@@ -2,6 +2,11 @@
 name = "ox_installer"
 version = "7.4.6"
 edition = "2021"
+default-run = "ox_installer"
+
+[[bin]]
+name = "ox_uninstaller"
+path = "src/uninstaller_main.rs"
 
 [dependencies]
 google_material_symbols = "0.3.1"

@@ -116,12 +116,9 @@ pub fn run_install(options: &InstallOptions, cancel_flag: &AtomicBool) -> Result
     let manifest_content = manifest_lines.join("\n");
     let _ = fs::write(options.target_dir.join("install_manifest.txt"), manifest_content);
 
-    // Deploy standalone uninstaller into install directory
-    if let Ok(current_exe) = std::env::current_exe() {
-        let uninstall_target = options.target_dir.join("uninstall.exe");
-        if current_exe != uninstall_target {
-            let _ = fs::copy(&current_exe, &uninstall_target);
-        }
+    // CI embeds the separately linked removal binary, without the client ZIP.
+    if !options.target_dir.join("uninstall.exe").is_file() {
+        return Err(());
     }
 
     let target_exe = main_exe_path.unwrap_or_else(|| options.target_dir.join("oxDesktop.exe"));

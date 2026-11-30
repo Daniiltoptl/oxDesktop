@@ -570,9 +570,22 @@ jobs:
           if (Test-Path $payloadDir) { Remove-Item -Recurse -Force $payloadDir }
           New-Item -ItemType Directory -Path $payloadDir -Force | Out-Null
           Copy-Item (Join-Path $portable '*') $payloadDir -Recurse -Force
-          
+
           Push-Location $installerDir
-          cargo build --release
+          try {
+            $env:OX_UNINSTALLER_ONLY = '1'
+            cargo build --release --locked --bin ox_uninstaller
+            if ($LASTEXITCODE -ne 0) { throw 'Uninstaller build failed' }
+          } finally {
+            Remove-Item Env:OX_UNINSTALLER_ONLY -ErrorAction SilentlyContinue
+          }
+          $remover = Join-Path $installerDir 'target\release\ox_uninstaller.exe'
+          if ((Get-Item -LiteralPath $remover).Length -gt 5MB) {
+            throw 'Uninstaller unexpectedly exceeds 5 MiB; check for embedded payload'
+          }
+          Copy-Item -LiteralPath $remover -Destination (Join-Path $payloadDir 'uninstall.exe') -Force
+          cargo build --release --locked --bin ox_installer
+          if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
           Pop-Location
           
           $builtInstaller = Join-Path $installerDir 'target\release\ox_installer.exe'
