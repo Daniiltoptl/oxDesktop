@@ -135,10 +135,12 @@ async fn connect_fronted_ws(
     sni: &str,
     connector: &TlsConnector,
 ) -> Result<WebSocketStream<MaybeTlsStream<TcpStream>>, Box<dyn std::error::Error + Send + Sync>> {
-    let tcp = TcpStream::connect(format!("{}:443", dc_ip)).await?;
+    let tcp = TcpStream::connect(format!("{}:443", dc_ip)).await
+        .map_err(|error| format!("TCP connect: {error}"))?;
     let _ = tcp.set_nodelay(true);
     let server_name = ServerName::try_from(sni.to_string())?;
-    let tls = connector.connect(server_name, tcp).await?;
+    let tls = connector.connect(server_name, tcp).await
+        .map_err(|error| format!("TLS handshake: {error}"))?;
     let stream = MaybeTlsStream::Rustls(tls);
 
     let uri = format!("wss://{}/apiws", target_host);
@@ -152,7 +154,8 @@ async fn connect_fronted_ws(
         HeaderValue::from_static("binary"),
     );
 
-    let (ws, _resp) = client_async(request, stream).await?;
+    let (ws, _resp) = client_async(request, stream).await
+        .map_err(|error| format!("WebSocket upgrade: {error}"))?;
     Ok(ws)
 }
 
@@ -462,6 +465,15 @@ impl Drop for AbortOnDrop {
     }
 }
 
+type BackendErrors = Arc<Mutex<std::collections::BTreeMap<&'static str, (usize, String)>>>;
+
+async fn record_backend_error(errors: &BackendErrors, route: &'static str, message: String) {
+    let mut errors = errors.lock().await;
+    let entry = errors.entry(route).or_insert_with(|| (0, String::new()));
+    entry.0 += 1;
+    entry.1 = message.chars().take(320).collect();
+}
+
 async fn race_backend_connection(
     actual_dc: u8,
     ips: &'static [&'static str],
@@ -473,7 +485,7 @@ async fn race_backend_connection(
 ) -> Option<BackendConn> {
     let (tx, mut rx) = mpsc::channel::<BackendConn>(1);
     let mut guards = AbortOnDrop(Vec::new());
-    let last_err: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+    let last_err: BackendErrors = Arc::new(Mutex::new(std::collections::BTreeMap::new()));
 
     // 1. Parallel Direct WS probes
     for host in candidate_hosts {
@@ -500,9 +512,11 @@ async fn race_backend_connection(
                         }).await;
                     }
                     Ok(Err(e)) => {
-                        *last_err.lock().await = Some(format!("Direct WS ({}): {}", host_name, e));
+                        record_backend_error(&last_err, "direct-ws", format!("host={host_name} error={e}")).await;
                     }
-                    Err(_) => {}
+                    Err(_) => {
+                        record_backend_error(&last_err, "direct-ws", format!("host={host_name} timeout=5000ms")).await;
+                    }
                 }
             }
         }));
@@ -519,17 +533,21 @@ async fn race_backend_connection(
                 candidate_hosts[(ip_idx + sni_idx) % candidate_hosts.len()].clone()
             };
             let tx = tx.clone();
+            let last_err = last_err.clone();
             guards.0.push(tokio::spawn(async move {
-                if let Ok(Ok(ws)) = tokio::time::timeout(
+                match tokio::time::timeout(
                     Duration::from_millis(5000),
                     connect_fronted_ws(ip, &target_host, sni, &connector),
                 )
-                .await
-                {
+                .await {
+                    Ok(Ok(ws)) => {
                     let _ = tx.send(BackendConn {
                         stream: BackendStream::Ws(ws),
                         desc: format!("Fronted WS ({}:443 via {})", ip, sni),
                     }).await;
+                    }
+                    Ok(Err(error)) => record_backend_error(&last_err, "fronted-ws", format!("ip={ip} host={target_host} sni={sni} error={error}")).await,
+                    Err(_) => record_backend_error(&last_err, "fronted-ws", format!("ip={ip} sni={sni} timeout=5000ms")).await,
                 }
             }));
         }
@@ -543,6 +561,7 @@ async fn race_backend_connection(
             let target_ip = ips[i % ips.len()];
             let cf_url = format!("wss://{}/apiws?dst={}&dc={}", cf_domain, target_ip, actual_dc);
             let tx = tx.clone();
+            let last_err = last_err.clone();
             guards.0.push(tokio::spawn(async move {
                 tokio::time::sleep(Duration::from_millis(40)).await;
                 if let Ok(mut req) = cf_url.into_client_request() {
@@ -550,16 +569,19 @@ async fn race_backend_connection(
                         "Sec-WebSocket-Protocol",
                         HeaderValue::from_static("binary"),
                     );
-                    if let Ok(Ok((ws, _))) = tokio::time::timeout(
+                    match tokio::time::timeout(
                         Duration::from_millis(6500),
                         tokio_tungstenite::connect_async(req),
                     )
-                    .await
-                    {
+                    .await {
+                        Ok(Ok((ws, _))) => {
                         let _ = tx.send(BackendConn {
                             stream: BackendStream::Ws(ws),
                             desc: format!("CF Relay ({})", cf_domain),
                         }).await;
+                        }
+                        Ok(Err(error)) => record_backend_error(&last_err, "cf-relay", format!("host={cf_domain} error={error}")).await,
+                        Err(_) => record_backend_error(&last_err, "cf-relay", format!("host={cf_domain} timeout=6500ms")).await,
                     }
                 }
             }));
@@ -570,19 +592,23 @@ async fn race_backend_connection(
     for &ip in ips {
         for &port in &[443u16, 80u16, 5222u16] {
             let tx = tx.clone();
+            let last_err = last_err.clone();
             let target_addr: Result<SocketAddr, _> = format!("{}:{}", ip, port).parse();
             if let Ok(addr) = target_addr {
                 guards.0.push(tokio::spawn(async move {
-                    if let Ok(Ok(stream)) = tokio::time::timeout(
+                    match tokio::time::timeout(
                         Duration::from_millis(4500),
                         tokio::net::TcpStream::connect(addr),
                     )
-                    .await
-                    {
+                    .await {
+                        Ok(Ok(stream)) => {
                         let _ = tx.send(BackendConn {
                             stream: BackendStream::Tcp(stream),
                             desc: format!("Direct MTProto TCP ({}:{})", ip, port),
                         }).await;
+                        }
+                        Ok(Err(error)) => record_backend_error(&last_err, "direct-tcp", format!("addr={addr} error={error}")).await,
+                        Err(_) => record_backend_error(&last_err, "direct-tcp", format!("addr={addr} timeout=4500ms")).await,
                     }
                 }));
             }
@@ -599,9 +625,10 @@ async fn race_backend_connection(
             Some(backend)
         }
         _ => {
-            if let Some(err) = last_err.lock().await.as_ref() {
+            let errors = last_err.lock().await;
+            for (route, (count, sample)) in errors.iter() {
                 logger
-                    .warn(&format!("[{}] Last backend error for DC{}: {}", peer, actual_dc, err))
+                    .warn(&format!("[{peer}] DC{actual_dc} route={route} failures={count} last={sample}"))
                     .await;
             }
             None
