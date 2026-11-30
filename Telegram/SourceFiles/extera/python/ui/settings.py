@@ -291,8 +291,47 @@ def _flatten_items(items: List[Any]) -> List[Any]:
     return flat
 
 
-def register_items(plugin_id: str, items: List[Any]):
-    _registered[plugin_id] = _flatten_items(items)
+def flatten_items(items: List[Any]) -> List[Any]:
+    return _flatten_items(list(items or []))
+
+
+def register_items(plugin_id: str, items: List[Any]) -> List[Any]:
+    flat = flatten_items(items)
+    _registered[plugin_id] = flat
+    return flat
+
+
+def selector_stored_value(item: Any, index: Any) -> Any:
+    """Translate a selector row index sent by the C++ UI to the plugin value."""
+    if type(item).__name__.lower() != "selector":
+        return index
+    keys = list(getattr(item, "options_keys", []) or [])
+    try:
+        position = int(index)
+    except (TypeError, ValueError):
+        return index
+    if position < 0 or position >= len(keys):
+        return index
+    if getattr(item, "options_map", None):
+        return keys[position]
+    return position
+
+
+def selector_ui_index(item: Any, value: Any) -> int:
+    """Translate a stored selector value to the index expected by the UI row."""
+    if type(item).__name__.lower() != "selector":
+        return value
+    keys = list(getattr(item, "options_keys", []) or [])
+    if isinstance(value, str) and value in keys:
+        return keys.index(value)
+    if isinstance(value, bool):
+        return int(value)
+    try:
+        position = int(value)
+    except (TypeError, ValueError):
+        return 0
+    return max(0, min(position, len(keys) - 1)) if keys else position
+
 
 
 def unregister_items(plugin_id: str):

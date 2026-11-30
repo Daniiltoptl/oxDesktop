@@ -849,13 +849,17 @@ def _settings_items(plugin_id):
     except Exception:
         log(f"[{plugin_id}] create_settings failed:\n{traceback.format_exc(limit=4)}")
         return []
-    settings.register_items(plugin_id, items)
+    flat = settings.register_items(plugin_id, items)
     result = []
-    for index, item in enumerate(items):
+    for index, item in enumerate(flat):
         data = settings.describe(item, index)
         if data is None:
             continue
-        if "key" in data and data["key"]:
+        if data.get("kind") == "selector":
+            fallback = getattr(item, "default", data.get("default"))
+            stored = get_setting(plugin_id, data.get("key", ""), fallback)
+            data["value"] = settings.selector_ui_index(item, stored)
+        elif "key" in data and data["key"]:
             data["value"] = get_setting(plugin_id, data["key"], data.get("default"))
         result.append(data)
     return result
@@ -1270,6 +1274,8 @@ def _setting_changed(args):
         return False
     key = getattr(item, "key", None)
     value = args.get("value")
+    if type(item).__name__.lower() == "selector":
+        value = settings.selector_stored_value(item, value)
     if key:
         set_setting(plugin_id, key, value)
     callback = getattr(item, "on_change", None)
