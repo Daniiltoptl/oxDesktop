@@ -42,6 +42,8 @@ struct State {
 	std::unique_ptr<base::Timer> autoFallbackTimer;
 	crl::time nextAutoAttemptAt = 0;
 	crl::time lastRestartAt = 0;
+	uint64 autoAttempt = 0;
+	uint64 autoFallbackAttempt = 0;
 	int restarts = 0;
 	bool stopping = false;
 	bool isConnected = false;
@@ -135,11 +137,16 @@ void ScheduleRestart() {
 		return;
 	}
 	if (state.restarts >= kMaxRestarts) {
-		const auto &settings = Core::App().settings().proxy();
-		if (settings.isEnabled() && IsOurs(settings.selected())) {
-			Core::App().setCurrentProxy(
-				settings.selected(),
-				MTP::ProxyData::Settings::Disabled);
+		// Give up on the bypass and fall back to a direct connection instead
+		// of leaving the client with a dead 127.0.0.1 proxy selected.
+		LOG(("oxWsProxy: giving up after %1 restarts, retrying later").arg(
+			kMaxRestarts));
+		state.nextAutoAttemptAt = crl::now() + 60000;
+		if (Enabled()) {
+			SetEnabled(false);
+		}
+		if (Extera::Bool(u"ws_proxy_auto"_q)) {
+			StartAutoTimer();
 		}
 		return;
 	}
@@ -329,6 +336,8 @@ void Stop() {
 	auto &state = Instance();
 	state.stopping = true;
 	gProxyActive.store(false, std::memory_order_release);
+	++state.autoAttempt;
+	state.autoFallbackAttempt = 0;
 	if (state.autoTimer) {
 		state.autoTimer->cancel();
 	}
@@ -381,8 +390,13 @@ void Restart() {
 	state.lastRestartAt = now;
 	state.stopping = false;
 	state.restarts = 0;
+	++state.autoAttempt;
+	state.autoFallbackAttempt = 0;
 	if (state.restartTimer) {
 		state.restartTimer->cancel();
+	}
+	if (state.autoFallbackTimer) {
+		state.autoFallbackTimer->cancel();
 	}
 	if (const auto process = base::take(state.process)) {
 		if (process->state() != QProcess::NotRunning) {
@@ -421,7 +435,10 @@ void StartAutoTimer() {
 				if (!state.autoFallbackTimer) {
 					state.autoFallbackTimer = std::make_unique<base::Timer>([] {
 						auto &state = Instance();
-						if (state.isConnected || !Enabled()) {
+						if (state.isConnected
+							|| !Enabled()
+							|| state.autoFallbackAttempt
+								!= state.autoAttempt) {
 							return;
 						}
 						LOG(("oxWsProxy: automatic bypass did not connect in 30s; retry direct connection"));
@@ -429,6 +446,7 @@ void StartAutoTimer() {
 						SetEnabled(false);
 					});
 				}
+				state.autoFallbackAttempt = ++state.autoAttempt;
 				state.autoFallbackTimer->callOnce(30000);
 			}
 		});
@@ -443,8 +461,12 @@ void HandleConnectionState(int32 connectionState) {
 	auto &state = Instance();
 	if (connectionState == MTP::ConnectedState) {
 		state.isConnected = true;
+		state.autoFallbackAttempt = 0;
 		if (state.autoTimer) {
 			state.autoTimer->cancel();
+		}
+		if (state.autoFallbackTimer) {
+			state.autoFallbackTimer->cancel();
 		}
 		return;
 	}
