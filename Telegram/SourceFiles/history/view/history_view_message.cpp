@@ -609,11 +609,15 @@ Message::Message(
 	Extera::Config::Instance().changes()
 		| rpl::filter([](const QString &key) {
 			return key == u"deleted_mark_text"_q
+				|| key == u"time_with_seconds"_q
 				|| key == u"deleted_mark_color"_q
 				|| key == u"deleted_opacity"_q;
 		})
-		| rpl::on_next([=] {
-			if (data->isDeleted()) {
+		| rpl::on_next([=](const QString &key) {
+			if (key == u"time_with_seconds"_q) {
+				_bottomInfo.update(BottomInfoDataFromMessage(this), width());
+			}
+			if (key == u"time_with_seconds"_q || data->isDeleted()) {
 				history()->owner().requestViewResize(this);
 			}
 		}, _settingsLifetime);

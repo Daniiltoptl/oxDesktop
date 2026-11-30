@@ -132,6 +132,10 @@ rpl::producer<int32> ColorIdValue(not_null<Data::ForumTopic*> topic) {
 
 rpl::producer<TextWithEntities> PhoneValue(not_null<UserData*> user) {
 	return rpl::merge(
+		Extera::Config::Instance().changes()
+			| rpl::filter([](const QString &key) {
+				return key.startsWith(u"streamer_"_q);
+			}) | rpl::to_empty,
 		Countries::Instance().updated(),
 		user->session().changes().peerFlagsValue(
 			user,
