@@ -2585,6 +2585,7 @@ PRIVATE
     qrc/telegram/picker.qrc
     qrc/telegram/telegram.qrc
     qrc/telegram/sounds.qrc
+    qrc/oxdesktop_langs.qrc
     winrc/Telegram.rc
     winrc/Telegram.manifest
     langs/lang.strings

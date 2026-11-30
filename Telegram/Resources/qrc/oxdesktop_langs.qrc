@@ -1,0 +1,9 @@
+<RCC>
+  <qresource prefix="/langs">
+    <file alias="oxdesktop_en.strings">../langs/oxdesktop_en.strings</file>
+    <file alias="oxdesktop_ru.strings">../langs/oxdesktop_ru.strings</file>
+    <file alias="oxdesktop_es.strings">../langs/oxdesktop_es.strings</file>
+    <file alias="oxdesktop_be.strings">../langs/oxdesktop_be.strings</file>
+    <file alias="oxdesktop_uk.strings">../langs/oxdesktop_uk.strings</file>
+  </qresource>
+</RCC>

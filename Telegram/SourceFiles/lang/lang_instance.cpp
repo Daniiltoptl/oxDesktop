@@ -732,6 +732,9 @@ void Instance::applyDifferenceToMe(
 			resetValue(key);
 		});
 	}
+	// Cloud packs contain Telegram strings. Restore this client's own strings
+	// after a cloud refresh, including values cached by older client versions.
+	updatePluralRules();
 	if (!_derived) {
 		_updated.fire({});
 	} else {
@@ -792,9 +795,7 @@ void Instance::updatePluralRules() {
 	Extera::ApplyCustom(twoLetter, [&](
 			const QByteArray &key,
 			const QByteArray &value) {
-		if (!_nonDefaultValues.contains(key)) {
-			applyValue(key, value);
-		}
+		applyValue(key, value);
 	});
 	if (_pluralId.isEmpty()) {
 		_pluralId = isCustom()

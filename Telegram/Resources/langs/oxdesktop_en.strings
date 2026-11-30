@@ -695,3 +695,9 @@
 "lng_oxd_ocr_translate_failed" = "Failed to translate text";
 "lng_oxd_ghost_hide_online" = "Hide online status";
 "lng_oxd_ghost_hide_online_about" = "Stops this client from announcing that you are online while Ghost Mode is enabled. Other logged-in clients can still change your status.";
+"lng_oxd_ws_proxy_auto" = "Automatic connection bypass";
+"lng_oxd_ws_proxy_auto_about" = "Enable the built-in bypass if a direct connection cannot be established within the selected timeout.";
+"lng_oxd_ws_proxy_timeout" = "Connection timeout";
+"lng_oxd_ai_key_provider_help" = "Create an API key in your provider's account: {url}. Enter the key below. For a custom provider, use its API documentation.";
+"lng_oxd_project_information" = "About the project";
+"lng_oxd_project_information_about" = "oxDesktop is an open-source Telegram desktop client. It brings community client features to the desktop: interface settings, plugins, translation, OCR and connection tools. The source code and project links are below.";
