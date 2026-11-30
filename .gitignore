@@ -107,6 +107,6 @@ scratch/*
 /bot/
 
 # Open-source projects
-exteragram
+/exteragram/
 /ayugramdesktop/
 /ElyxPlugins/
