@@ -16,6 +16,8 @@ mod theme;
 #[cfg(windows)]
 mod uninstaller;
 #[cfg(windows)]
+mod uninstaller_texts;
+#[cfg(windows)]
 mod unpacker;
 
 #[cfg(target_os = "linux")]
