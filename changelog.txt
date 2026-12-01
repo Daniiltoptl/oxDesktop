@@ -15,7 +15,7 @@ Ru:
 - Плагины: установка зависимостей восстанавливается после сбоя сети и не оставляет повреждённые файлы; для опасных плагинов доступна осознанная ручная установка с задержкой 15 и 3 секунды
 - Исправлены текстовые бейджи без кастомного эмодзи, цитирование локально сохранённого удалённого сообщения и возврат к прямому подключению после отказа встроенного обхода
 - Нажатие на бейдж открывает обновлённое окно в стиле Material Design 3 с 3D-моделью, ролью, номером и покупкой бейджа в боте
-- Локальная история онлайна: клиент запоминает, когда видел пользователя в сети, и показывает это время после перезапуска с пометкой «замечено локально», даже если сервер скрывает статус
+- Локальная история онлайна: клиент запоминает время, когда видел пользователя в сети, и показывает его после перезапуска, даже если сервер скрывает статус
 - Удаление Windows: «Удалить все» очищает tdata, «Оставить данные» сохраняет tdata; компоненты, Python/OCR и логи удаляются в обоих режимах
 - Установщик Windows: экран успешной установки центрирован по вертикали, галочка аккуратно стоит на логотипе, чекбокс и кнопка образуют единый центрированный блок
 - Настройки: меню сообщений вынесено в отдельную секцию, длинный раздел «Сообщения» стал компактнее
@@ -38,7 +38,7 @@ En:
 - Plugins: dependency installation now recovers after network failures without leaving broken files; dangerous plugins can be force-installed after deliberate 15-second and 3-second cooldowns
 - Fixed text-only badges without a custom emoji, quoting locally kept deleted messages, and returning to a direct connection after the built-in bypass fails
 - Clicking a badge opens an updated Material Design 3 dialog with the 3D model, role, number and badge purchase through the bot
-- Local online history: the client remembers when it saw a user online and shows that time after a restart with an "observed locally" mark, even when the server hides the status
+- Local online history: the client remembers when it saw a user online and shows that time after a restart, even when the server hides the status
 - Windows uninstall: "Remove all data" clears tdata, while "Keep data" preserves it; runtime components, Python/OCR and logs are removed in both modes
 - Windows installer: the success screen is vertically centred, the success mark sits on the logo, and the checkbox and button form one centred block
 - Settings: the message menu now lives in its own section, making the long message settings page more compact
