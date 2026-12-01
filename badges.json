@@ -21,7 +21,7 @@
       "text": "Помощник по багам oxDesktop"
     },
     "donor": {
-      "emoji": "5258079378159453410", 
+      "emoji": "5258079378159453410",
       "text": "Я поддержал oxDesktop."
     },
     "trusted": {
@@ -32,16 +32,22 @@
   "users": [
     {
       "id": 6486689289,
-      "type": "owner",
+      "type": "donor",
       "number": 1,
       "emoji": "5258296359907249075",
-      "text": "ПиуПиуПиу oxDesktop."
+      "text": "Разработчик и основатель oxDesktop."
     },
     {
       "id": 6296191170,
       "type": "developer",
       "number": 2,
       "text": "Совладелец oxDesktop."
+    },
+    {
+      "id": 6114324770,
+      "type": "bughelper",
+      "number": 3,
+      "emoji": "5258023599419171861"
     }
   ],
   "channels": [
