@@ -430,7 +430,6 @@ impl InstallerApp {
         graphics.fill_rect(0, 0, width, banner_dst_h, COLOR_SURFACE);
         graphics.fill_rounded_rect(width - 172, -62, 208, 208, 104, 0x33273A50);
         graphics.fill_rounded_rect(width - 126, -16, 116, 116, 58, 0x44273A50);
-        graphics.fill_rect(0, banner_dst_h - 2, width, 2, COLOR_ACCENT);
         if let Some(logo) = &self.logo_img {
             logo.draw(graphics.raw(), 32, 30, 76, 76);
         }

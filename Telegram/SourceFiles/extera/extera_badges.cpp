@@ -464,31 +464,6 @@ void StartBadges() {
 	}
 	started = true;
 
-	static const auto kBuiltinBadgesJson = R"({
-  "types": {
-    "owner": { "emoji": "5425060246269736415", "text": "Создатель oxDesktop" },
-    "developer": { "emoji": "5395339798430919126", "text": "Разработчик oxDesktop" },
-    "extera": { "emoji": "5391059537102927631", "text": "Стрелочки ExteraGram" },
-    "bughunter": { "emoji": "5416037430513936515", "text": "Охотник за багами" },
-    "helper": { "emoji": "5415603784845926997", "text": "Помощник" },
-    "donor": { "emoji": "5413871448441793380", "text": "Поддержка oxDesktop" },
-    "trusted": { "emoji": "5420443203671208138", "text": "Доверенный источник" }
-  },
-  "users": [
-    { "id": 6486689289, "type": "owner", "number": 1, "emoji": "5425060246269736415", "text": "Ведущий разработчик oxDesktop" },
-    { "id": 6296191170, "type": "developer", "number": 2, "text": "Второй в этой компании, друг разработчика oxDesktop." }
-  ],
-  "channels": [
-    { "id": 1571726392, "type": "extera", "text": "exteraGram — с 5-летием проекта!" },
-    { "id": 4364437246, "type": "developer" },
-    { "id": 4469639949, "type": "developer" }
-  ],
-  "trusted": [
-    { "id": 4469639949, "username": "oxDesktop", "name": "oxDesktop" }
-  ]
-})";
-	ApplyProfiles(QByteArray(kBuiltinBadgesJson), false);
-
 	for (const auto &p : {
 			cWorkingDir() + u"badges.json"_q,
 			u":/badges.json"_q,
@@ -681,13 +656,10 @@ DocumentId BadgeTypeEmoji(const QString &type) {
 
 std::optional<std::vector<TrustedSource>> TrustedSources() {
 	const auto &state = State();
-	if (!state.trustedSources.empty()) {
-		return state.trustedSources;
+	if (state.trustedSources.empty()) {
+		return state.defaultSources; // или defaultSources
 	}
-	static const auto defaultSources = std::vector<TrustedSource>{
-		{ .id = 4469639949ULL, .username = u"oxDesktop"_q },
-	};
-	return defaultSources;
+	return state.trustedSources;
 }
 
 bool IsTrustedHash(const QString &sha256) {

@@ -181,19 +181,15 @@ void Search(
 } // namespace
 
 std::vector<Source> Sources() {
-	if (const auto remote = Extera::TrustedSources()) {
+	if (const auto &remote = Extera::TrustedSources(); remote && !remote->empty()) {
 		auto result = std::vector<Source>();
 		result.reserve(remote->size());
 		for (const auto &source : *remote) {
 			result.push_back({ .id = source.id, .username = source.username });
 		}
-		if (!result.empty()) {
-			return result;
-		}
+		return result;
 	}
-	return {
-		{ .id = 4469639949ULL, .username = u"oxDesktop"_q },
-	};
+	return {};
 }
 
 std::vector<uint64> TrustedChannels() {

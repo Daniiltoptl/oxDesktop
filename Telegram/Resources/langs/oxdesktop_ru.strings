@@ -704,6 +704,19 @@
 "lng_oxd_ocr_enabled" = "Включить распознавание текста (OCR)";
 "lng_oxd_deleted_opacity" = "Затемнение удалённых сообщений";
 "lng_oxd_ocr_show_button" = "Показывать «Распознать текст» в меню изображений";
+"lng_oxd_ocr_assets_title" = "Компоненты OCR";
+"lng_oxd_ocr_assets_installed" = "Компоненты установлены";
+"lng_oxd_ocr_assets_missing" = "Компоненты не установлены";
+"lng_oxd_ocr_assets_preparing" = "Подготовка загрузки...";
+"lng_oxd_ocr_assets_downloading" = "Скачивание";
+"lng_oxd_ocr_assets_count" = "Компоненты";
+"lng_oxd_ocr_assets_speed" = "Скорость";
+"lng_oxd_ocr_assets_left" = "осталось";
+"lng_oxd_ocr_assets_done" = "Компоненты OCR установлены";
+"lng_oxd_ocr_assets_failed" = "Не удалось скачать компоненты OCR";
+"lng_oxd_ocr_assets_download" = "Скачать компоненты";
+"lng_oxd_ocr_assets_button" = "Компоненты OCR";
+"lng_oxd_ocr_assets_extracting" = "Распаковка OCR...";
 "lng_oxd_ocr_settings_about" = "Распознаёт текст на изображениях. При отключении OCR сочетания клавиш для распознавания тоже отключаются.";
 
 "lng_oxd_sponsor_sub" = "@lusksquad \u2022 \u0421\u043F\u043E\u043D\u0441\u043E\u0440";
