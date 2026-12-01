@@ -1928,6 +1928,8 @@ PRIVATE
     extera/extera_app_icon.cpp
     extera/extera_app_icon.h
     extera/extera_config.h
+    extera/extera_lastseen.cpp
+    extera/extera_lastseen.h
     extera/extera_ghost.h
     extera/extera_full_player.cpp
     extera/extera_full_player.h

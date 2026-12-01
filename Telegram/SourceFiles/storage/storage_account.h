@@ -120,6 +120,7 @@ public:
 	[[nodiscard]] QByteArray downloadsSerialized() const;
 
 	[[nodiscard]] EncryptionKey cacheKey() const;
+	[[nodiscard]] QString accountPath() const;
 	[[nodiscard]] QString cachePath() const;
 	[[nodiscard]] Cache::Database::Settings cacheSettings() const;
 	void updateCacheSettings(

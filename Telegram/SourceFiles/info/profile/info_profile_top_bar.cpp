@@ -609,7 +609,7 @@ TopBar::TopBar(
 						? u"oxDesktop"_q
 						: u"exteraGram"_q;
 					const auto subtitle = (number > 0)
-						? (brand + u" \xC2\xB7 #"_q + QString::number(number))
+						? (brand + u" · #"_q + QString::number(number))
 						: brand;
 					box->addRow(
 						object_ptr<Ui::FlatLabel>(

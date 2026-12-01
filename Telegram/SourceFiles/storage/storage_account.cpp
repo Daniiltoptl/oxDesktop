@@ -1888,6 +1888,12 @@ EncryptionKey Account::cacheBigFileKey() const {
 	return cacheKey();
 }
 
+QString Account::accountPath() const {
+	Expects(!_databasePath.isEmpty());
+
+	return _databasePath;
+}
+
 QString Account::cachePath() const {
 	Expects(!_databasePath.isEmpty());
 

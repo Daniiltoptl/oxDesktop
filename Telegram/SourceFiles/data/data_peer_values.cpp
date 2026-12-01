@@ -84,10 +84,19 @@ std::optional<QString> OnlineTextCommon(LastseenStatus status, TimeId now) {
 		return tr::lng_status_last_week(tr::now);
 	} else if (status.isWithinMonth()) {
 		return tr::lng_status_last_month(tr::now);
+	} else if (status.isLocalOnlineValue()) {
+		// A locally observed timestamp is formatted by OnlineText below.
+		return std::nullopt;
 	} else if (status.isHidden()) {
 		return tr::lng_status_recently(tr::now);
 	}
 	return std::nullopt;
+}
+
+QString WithLocalMark(LastseenStatus status, QString text) {
+	return status.isLocalOnlineValue()
+		? (text + u" · "_q + tr::lng_oxd_lastseen_local(tr::now))
+		: text;
 }
 
 [[nodiscard]] int UniqueReactionsLimit(not_null<Main::AppConfig*> config) {
@@ -489,36 +498,39 @@ crl::time OnlineChangeTimeout(not_null<UserData*> user, TimeId now) {
 }
 
 QString OnlineText(Data::LastseenStatus status, TimeId now) {
-	if (const auto common = OnlineTextCommon(status, now)) {
-		return *common;
-	}
-	const auto till = status.onlineTill();
-	Assert(till > 0);
-	const auto minutes = (now - till) / 60;
-	if (now <= till || !minutes) {
-		return tr::lng_status_lastseen_now(tr::now);
-	} else if (minutes < 60) {
-		return tr::lng_status_lastseen_minutes(tr::now, lt_count, minutes);
-	}
-	const auto hours = (now - till) / 3600;
-	const auto relative = Extera::Bool(u"relative_last_seen"_q);
-	if (hours < 12 || (relative && hours < 24)) {
-		return tr::lng_status_lastseen_hours(tr::now, lt_count, hours);
-	} else if (relative && hours < 24 * 30) {
-		return tr::lng_extera_lastseen_days(tr::now, lt_count, hours / 24);
-	}
-	const auto onlineFull = base::unixtime::parse(till);
-	const auto nowFull = base::unixtime::parse(now);
-	const auto locale = QLocale();
-	if (onlineFull.date() == nowFull.date()) {
-		const auto onlineTime = Extera::FormatTime(onlineFull.time());
-		return tr::lng_status_lastseen_today(tr::now, lt_time, onlineTime);
-	} else if (onlineFull.date().addDays(1) == nowFull.date()) {
-		const auto onlineTime = Extera::FormatTime(onlineFull.time());
-		return tr::lng_status_lastseen_yesterday(tr::now, lt_time, onlineTime);
-	}
-	const auto date = locale.toString(onlineFull.date(), QLocale::ShortFormat);
-	return tr::lng_status_lastseen_date(tr::now, lt_date, date);
+	const auto result = [&]() -> QString {
+		if (const auto common = OnlineTextCommon(status, now)) {
+			return *common;
+		}
+		const auto till = status.onlineTill();
+		Assert(till > 0);
+		const auto minutes = (now - till) / 60;
+		if (now <= till || !minutes) {
+			return tr::lng_status_lastseen_now(tr::now);
+		} else if (minutes < 60) {
+			return tr::lng_status_lastseen_minutes(tr::now, lt_count, minutes);
+		}
+		const auto hours = (now - till) / 3600;
+		const auto relative = Extera::Bool(u"relative_last_seen"_q);
+		if (hours < 12 || (relative && hours < 24)) {
+			return tr::lng_status_lastseen_hours(tr::now, lt_count, hours);
+		} else if (relative && hours < 24 * 30) {
+			return tr::lng_extera_lastseen_days(tr::now, lt_count, hours / 24);
+		}
+		const auto onlineFull = base::unixtime::parse(till);
+		const auto nowFull = base::unixtime::parse(now);
+		const auto locale = QLocale();
+		if (onlineFull.date() == nowFull.date()) {
+			const auto onlineTime = Extera::FormatTime(onlineFull.time());
+			return tr::lng_status_lastseen_today(tr::now, lt_time, onlineTime);
+		} else if (onlineFull.date().addDays(1) == nowFull.date()) {
+			const auto onlineTime = Extera::FormatTime(onlineFull.time());
+			return tr::lng_status_lastseen_yesterday(tr::now, lt_time, onlineTime);
+		}
+		const auto date = locale.toString(onlineFull.date(), QLocale::ShortFormat);
+		return tr::lng_status_lastseen_date(tr::now, lt_date, date);
+	}();
+	return WithLocalMark(status, result);
 }
 
 QString OnlineText(not_null<UserData*> user, TimeId now) {
@@ -531,23 +543,28 @@ QString OnlineText(not_null<UserData*> user, TimeId now) {
 QString OnlineTextFull(not_null<UserData*> user, TimeId now) {
 	if (const auto special = OnlineTextSpecial(user)) {
 		return *special;
-	} else if (const auto common = OnlineTextCommon(user->lastseen(), now)) {
+	}
+	const auto status = user->lastseen();
+	if (const auto common = OnlineTextCommon(status, now)) {
 		return *common;
 	}
-	const auto till = user->lastseen().onlineTill();
+	const auto till = status.onlineTill();
 	const auto onlineFull = base::unixtime::parse(till);
 	const auto nowFull = base::unixtime::parse(now);
 	const auto locale = QLocale();
 	if (onlineFull.date() == nowFull.date()) {
 		const auto onlineTime = Extera::FormatTime(onlineFull.time());
-		return tr::lng_status_lastseen_today(tr::now, lt_time, onlineTime);
+		return WithLocalMark(status, tr::lng_status_lastseen_today(
+			tr::now, lt_time, onlineTime));
 	} else if (onlineFull.date().addDays(1) == nowFull.date()) {
 		const auto onlineTime = Extera::FormatTime(onlineFull.time());
-		return tr::lng_status_lastseen_yesterday(tr::now, lt_time, onlineTime);
+		return WithLocalMark(status, tr::lng_status_lastseen_yesterday(
+			tr::now, lt_time, onlineTime));
 	}
 	const auto date = locale.toString(onlineFull.date(), QLocale::ShortFormat);
 	const auto time = Extera::FormatTime(onlineFull.time());
-	return tr::lng_status_lastseen_date_time(tr::now, lt_date, date, lt_time, time);
+	return WithLocalMark(status, tr::lng_status_lastseen_date_time(
+		tr::now, lt_date, date, lt_time, time));
 }
 
 bool OnlineTextActive(not_null<UserData*> user, TimeId now) {

@@ -3540,6 +3540,18 @@ void PartSmartGhost(SectionBuilder &builder) {
 	});
 
 	builder.addSkip();
+	builder.addSubsectionTitle(tr::lng_oxd_local_lastseen_title());
+	builder.card([&] {
+		AddToggle(
+			builder,
+			u"lastseen_local"_q,
+			tr::lng_oxd_local_lastseen_toggle(),
+			{ u"lastseen"_q, u"online"_q, u"local"_q },
+			tr::lng_oxd_local_lastseen_about(),
+			true);
+	});
+
+	builder.addSkip();
 	builder.addSubsectionTitle(rpl::single(u"Анти-удаление сообщений"_q));
 	builder.card([&] {
 		AddToggle(

@@ -18,6 +18,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "storage/localstorage.h"
 #include "storage/storage_account.h"
 #include "storage/storage_user_photos.h"
+#include "base/unixtime.h"
+#include "extera/extera_lastseen.h"
 #include "main/main_app_config.h"
 #include "main/main_session.h"
 #include "data/business/data_business_common.h"
@@ -179,6 +181,22 @@ Data::LastseenStatus UserData::lastseen() const {
 }
 
 bool UserData::updateLastseen(Data::LastseenStatus value) {
+	const auto now = base::unixtime::now();
+	const auto accountPath = session().local().accountPath();
+	const auto peerId = id.value;
+	if (!isSelf() && !isBot() && !isServiceUser()
+		&& Extera::Lastseen::Enabled()) {
+		if (value.isOnline(now) || _lastseen.isOnline(now)) {
+			Extera::Lastseen::Observe(accountPath, peerId, now);
+		}
+		if (const auto observed = Extera::Lastseen::Observed(
+				accountPath,
+				peerId)) {
+			if (value.isHidden()) {
+				value = Data::LastseenStatus::OnlineTill(observed, true);
+			}
+		}
+	}
 	if (_lastseen == value) {
 		return false;
 	}
