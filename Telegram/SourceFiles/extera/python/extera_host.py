@@ -1233,7 +1233,9 @@ def _install(args):
         record.capabilities = {}
     _records[record.id] = record
     _set_enabled_state(record.id, True)
-    if not _safe_mode:
+    if _safe_mode:
+        record.error = "Installed, but plugins cannot run while safe mode is enabled."
+    else:
         _activate(record)
     return record.info()
 
