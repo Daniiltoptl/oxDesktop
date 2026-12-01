@@ -4,6 +4,8 @@
 mod registry;
 #[cfg(windows)]
 mod uninstaller;
+#[cfg(windows)]
+mod uninstaller_texts;
 
 #[cfg(windows)]
 fn main() {

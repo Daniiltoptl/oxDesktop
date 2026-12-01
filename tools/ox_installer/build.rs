@@ -31,9 +31,11 @@ fn main() {
 
     let file = File::create(&zip_path).expect("Failed to create payload.zip");
     let mut zip = ZipWriter::new(file);
+    // XZ compresses the large client executable noticeably better than zstd on
+    // the same payload. The installer links the xz reader through the zip crate.
     let options = SimpleFileOptions::default()
-        .compression_method(zip::CompressionMethod::Zstd)
-        .compression_level(Some(19))
+        .compression_method(zip::CompressionMethod::Xz)
+        .compression_level(Some(9))
         .unix_permissions(0o755);
 
     let payload_dir = Path::new("payload");

@@ -1,14 +1,10 @@
-use std::ffi::{OsStr};
 use std::fs;
-use std::os::windows::ffi::OsStrExt;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
-fn to_wide_null(s: &str) -> Vec<u16> {
-    OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
-}
+use crate::uninstaller_texts::{texts, wide};
 
 pub fn run_uninstaller(args: &[String]) {
     let is_silent = args.iter().any(|a| {
@@ -37,11 +33,8 @@ pub fn run_uninstaller(args: &[String]) {
 
     // 2. User confirmation
     if !is_silent {
-        let title = to_wide_null("Удаление oxDesktop");
-        let msg = to_wide_null(&format!(
-            "Вы действительно хотите удалить oxDesktop и все его компоненты?\n\nПапка установки:\n{}",
-            install_dir.display()
-        ));
+        let title = wide(texts().title);
+        let msg = wide(&texts().confirm.replace("{path}", &install_dir.display().to_string()));
         unsafe {
             let res = MessageBoxW(
                 std::ptr::null_mut(),
@@ -59,9 +52,8 @@ pub fn run_uninstaller(args: &[String]) {
     let component_count = install_dir.components().count();
     if component_count < 3 {
         if !is_silent {
-            let title = to_wide_null("Удаление oxDesktop");
-            let msg = to_wide_null(
-                "Не удалось безопасно определить папку установки. Удаление отменено.");
+            let title = wide(texts().title);
+            let msg = wide(texts().unsafe_path);
             unsafe {
                 MessageBoxW(
                     std::ptr::null_mut(),
@@ -74,13 +66,11 @@ pub fn run_uninstaller(args: &[String]) {
         return;
     }
 
-    // 3. User data (tdata) confirmation
+    // 3. User data (tdata/profiles) confirmation
     let tdata_dir = install_dir.join("tdata");
     let delete_user_data = if !is_silent && tdata_dir.exists() {
-        let title = to_wide_null("Удаление oxDesktop");
-        let msg = to_wide_null(
-            "Удалить также данные сессий и историю сообщений (папку tdata)?\n\nНажмите «Да» для полной очистки,\nили «Нет», чтобы сохранить авторизацию в Telegram."
-        );
+        let title = wide(texts().title);
+        let msg = wide(texts().user_data);
         unsafe {
             let res = MessageBoxW(
                 std::ptr::null_mut(),
@@ -200,8 +190,8 @@ pub fn run_uninstaller(args: &[String]) {
 
     // 9. Completion notice
     if !is_silent {
-        let title = to_wide_null("Удаление oxDesktop");
-        let msg = to_wide_null("oxDesktop успешно удален с вашего компьютера.");
+        let title = wide(texts().title);
+        let msg = wide(texts().success);
         unsafe {
             MessageBoxW(
                 std::ptr::null_mut(),

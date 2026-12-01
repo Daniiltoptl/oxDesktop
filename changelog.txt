@@ -20,6 +20,7 @@ Ru:
 - Установщик Windows: экран успешной установки центрирован по вертикали, галочка аккуратно стоит на логотипе, чекбокс и кнопка образуют единый центрированный блок
 - Настройки: меню сообщений вынесено в отдельную секцию, длинный раздел «Сообщения» стал компактнее
 - Оформление: если файл пользовательского шрифта пропал, клиент возвращается к системному шрифту вместо сломанной типографики
+- Установщик Windows: содержимое сжимается XZ вместо zstd — установщик заметно меньше; деинсталлятор локализован на RU/EN/ES/BE/UK и точнее объясняет удаление профилей
 - Обновлён испанский перевод благодаря участникам Crowdin ([Перевод проекта](tg://settings/extera))
 
 En:
@@ -42,6 +43,7 @@ En:
 - Windows installer: the success screen is vertically centred, the success mark sits on the logo, and the checkbox and button form one centred block
 - Settings: the message menu now lives in its own section, making the long message settings page more compact
 - Appearance: a missing custom font file now falls back to the system font instead of broken typography
+- Windows installer: the payload is now compressed with XZ instead of zstd, so the installer is noticeably smaller; the uninstaller is localized into RU/EN/ES/BE/UK and explains the profile removal more precisely
 - Spanish translation updates from Crowdin contributors ([Project translation](tg://settings/extera))
 
 7.4.4 (21.11.2026)
