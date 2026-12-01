@@ -227,6 +227,10 @@
 "lng_oxd_force_cancel" = "Think Again";
 "lng_oxd_quote_deleted" = "The original message was deleted, so it cannot be quoted.";
 "lng_oxd_quote_deleted_sent" = "The original message was deleted — sent without a quote.";
+"lng_oxd_lastseen_local" = "observed locally";
+"lng_oxd_local_lastseen_title" = "Local online history";
+"lng_oxd_local_lastseen_toggle" = "Remember the last seen online time";
+"lng_oxd_local_lastseen_about" = "The client remembers when it saw a user online and shows that time after a restart, even if the server hides the status. These are local observations, not the server last seen.";
 "lng_oxd_plugin_unknown_blocked" = "This plugin was not found in trusted sources. Installing plugins from unknown sources is turned off in plugin settings.";
 "lng_oxd_plugin_checking_source" = "Checking the plugin source";
 "lng_oxd_unknown_warning" = "Download plugins only from official sources. Always check the code of a plugin before installing it, for example by sending its file to any AI model for review. If part of the code is encrypted or unreadable, do not use the plugin.\n\nA plugin has full access to your account and device. A malicious plugin can steal your data, sessions and cookies or take over your account.";
