@@ -46,6 +46,43 @@ _CORE_COLLISION_NAMES: Set[str] = {
 
 _metadata_cache: Dict[str, Tuple[Tuple[int, int], Dict[str, Any]]] = {}
 
+# Distribution names do not always match the modules imported by a plugin.
+# Only known, pure-Python dependencies are inferred from source; arbitrary
+# imports must not trigger package downloads.
+_IMPORTED_DISTRIBUTIONS = {
+    "bs4": "beautifulsoup4",
+    "requests": "requests",
+}
+
+
+def _inferred_requirements(tree: ast.AST) -> List[str]:
+    result: List[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            modules = (alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0:
+            modules = (node.module or "",)
+        else:
+            continue
+        for module in modules:
+            distribution = _IMPORTED_DISTRIBUTIONS.get(module.split(".", 1)[0])
+            if distribution and distribution not in result:
+                result.append(distribution)
+    return result
+
+
+def _merge_inferred_requirements(source: str, requirements: List[str]) -> List[str]:
+    try:
+        inferred = _inferred_requirements(ast.parse(source))
+    except SyntaxError:
+        return requirements
+    existing = {re.split(r"[<>=!~;\[ ]", spec, 1)[0].lower().replace("_", "-")
+                for spec in requirements}
+    for distribution in inferred:
+        if distribution not in existing:
+            requirements.append(distribution)
+    return requirements
+
 
 def _file_stat_key(path: str) -> Optional[Tuple[int, int]]:
     try:
@@ -180,7 +217,8 @@ def _read_metadata_direct(path: str) -> Dict[str, Any]:
                         "app_version": json_data.get("app_version"),
                         "sdk_version": json_data.get("sdk_version"),
                         "beta": bool(json_data.get("beta", False)),
-                        "requirements": [str(x) for x in raw_requirements],
+                        "requirements": _merge_inferred_requirements(
+                            read_source(path), [str(x) for x in raw_requirements]),
                         "permissions": _validate_permissions(json_data.get("permissions", [])),
                         "permissions_declared": has_perms,
                         "is_archive": True,
@@ -227,7 +265,7 @@ def _read_metadata_direct(path: str) -> Dict[str, Any]:
         "app_version": app_ver,
         "sdk_version": constants.get("__sdk_version__"),
         "beta": bool(constants.get("__beta__", False)),
-        "requirements": list(reqs),
+        "requirements": _merge_inferred_requirements(read_source(path), list(reqs)),
         "permissions": perms,
         "permissions_declared": declared_perms,
         "is_archive": is_archive_file,
