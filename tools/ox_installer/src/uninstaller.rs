@@ -66,7 +66,7 @@ pub fn run_uninstaller(args: &[String]) {
         return;
     }
 
-    // 3. User data (tdata/profiles) confirmation
+    // 3. User data (tdata) confirmation
     let tdata_dir = install_dir.join("tdata");
     let delete_user_data = if !is_silent && tdata_dir.exists() {
         let title = wide(texts().title);
@@ -163,9 +163,6 @@ pub fn run_uninstaller(args: &[String]) {
     }
 
     if delete_user_data {
-        // "Remove all data" also drops plugin profiles: they are user data,
-        // so the "keep data" path deliberately leaves them in place.
-        let _ = fs::remove_dir_all(install_dir.join("profiles"));
         let _ = fs::remove_dir_all(&tdata_dir);
     }
 

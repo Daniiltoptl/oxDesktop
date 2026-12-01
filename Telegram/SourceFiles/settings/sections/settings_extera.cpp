@@ -820,7 +820,7 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 		box->addRow(
 			object_ptr<Ui::FlatLabel>(
 				box,
-				rpl::single(u"Бейдж поддержки подтверждает ваш вклад в разработку клиента oxDesktop и серверов обхода блокировок."_q),
+				tr::lng_oxd_badge_support_about(),
 				st::boxLabel),
 			style::margins(16, 2, 16, 6));
 
@@ -866,18 +866,18 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 
 		addPerk(
 			&st::menuIconPremium,
-			u"Бейдж oxDesktop"_q,
-			u"Бейдж поддержки рядом с вашим именем в чатах и профиле. Его видят только пользователи oxDesktop."_q);
+			tr::lng_oxd_badge_perk_badge_title(tr::now),
+			tr::lng_oxd_badge_perk_badge_about(tr::now));
 
 		addPerk(
 			&st::menuIconChannel,
-			u"Номерной статус"_q,
-			u"Порядковый номер спонсора в глобальном реестре поддержки клиентов."_q);
+			tr::lng_oxd_badge_perk_number_title(tr::now),
+			tr::lng_oxd_badge_perk_number_about(tr::now));
 
 		addPerk(
 			&st::menuIconFaq,
-			u"Поддержка проекта"_q,
-			u"Помощь серверной инфраструктуре TgWsProxy и разработке новых функций."_q);
+			tr::lng_oxd_badge_perk_support_title(tr::now),
+			tr::lng_oxd_badge_perk_support_about(tr::now));
 
 		const auto nowPlayingLabel = box->addRow(
 			object_ptr<Ui::FlatLabel>(
@@ -900,7 +900,7 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 		});
 
 		box->addButton(
-			rpl::single(isPurchased ? u"Подробнее о бейдже"_q : u"Купить бейдж в боте"_q),
+			isPurchased ? tr::lng_oxd_badge_details() : tr::lng_oxd_badge_buy_in_bot(),
 			[=] {
 				UrlClickHandler::Open(isPurchased
 					? u"https://t.me/oxsup_bot?start=support"_q
@@ -2317,7 +2317,7 @@ void PartOther0(SectionBuilder &builder) {
 		});
 		builder.addButton({
 			.id = u"extera/badge_bot"_q,
-			.title = rpl::single(u"Купить стрелочку (@exteraAuthBot)"_q),
+			.title = tr::lng_oxd_buy_arrow_button(),
 			.icon = { &st::menuIconBotCommands },
 			.onClick = [=] { UrlClickHandler::Open(u"https://t.me/exteraAuthBot?start=donate"_q); },
 			.keywords = { u"badge"_q, u"donate"_q, u"bot"_q },
@@ -2355,7 +2355,7 @@ void PartOther1(SectionBuilder &builder) {
 			u"UQA8QlH0yECWALtLlaOI5Uulwwe0Wm1SPBbPzJ18AkvEKxCF"_q);
 		builder.addButton({
 			.id = u"extera/donate_other"_q,
-			.title = rpl::single(u"Другие методы"_q),
+			.title = tr::lng_oxd_other_methods(),
 			.icon = { &st::menuIconLike },
 			.onClick = [=] {
 				UrlClickHandler::Open(u"https://t.me/radoqi"_q);
@@ -3537,9 +3537,9 @@ void PartSmartGhost(SectionBuilder &builder) {
 		AddToggle(
 			builder,
 			u"ghost_hide_typing"_q,
-			rpl::single(u"Скрывать статус «печатает»"_q),
+			tr::lng_oxd_ghost_hide_typing(),
 			{ u"ghost"_q, u"typing"_q },
-			rpl::single(u"Не отправлять собеседнику индикацию набора текста и записи голосовых."_q),
+			tr::lng_oxd_ghost_hide_typing_about(),
 			true);
 	});
 
@@ -3556,14 +3556,14 @@ void PartSmartGhost(SectionBuilder &builder) {
 	});
 
 	builder.addSkip();
-	builder.addSubsectionTitle(rpl::single(u"Анти-удаление сообщений"_q));
+	builder.addSubsectionTitle(tr::lng_oxd_anti_delete_section());
 	builder.card([&] {
 		AddToggle(
 			builder,
 			u"anti_delete"_q,
-			rpl::single(u"Сохранять удаленные сообщения"_q),
+			tr::lng_oxd_anti_delete_toggle(),
 			{ u"anti"_q, u"delete"_q },
-			rpl::single(u"Сохранять удаленные собеседником сообщения с пометкой в конце."_q),
+			tr::lng_oxd_anti_delete_about(),
 			true);
 		AddSlider(
 			builder,
@@ -3574,28 +3574,28 @@ void PartSmartGhost(SectionBuilder &builder) {
 			[](int value) { return QString::number(value) + u"%"_q; });
 		builder.addButton({
 			.id = u"extera/deleted_mark_text"_q,
-			.title = rpl::single(u"Текст пометки удалённого"_q),
+			.title = tr::lng_oxd_anti_delete_mark_button(),
 			.icon = { &st::menuIconEdit },
 			.label = Config().stringChanges(u"deleted_mark_text"_q)
 				| rpl::map([](const QString &t) {
-					return t.isEmpty() ? u"Удалено"_q : t;
+					return t.isEmpty() ? tr::lng_oxd_anti_delete_default_mark(tr::now) : t;
 				}),
 			.onClick = [=] {
 				if (controller) {
 					controller->show(Box([=](not_null<Ui::GenericBox*> box) {
-						box->setTitle(rpl::single(u"Текст пометки удалённого сообщения"_q));
+						box->setTitle(tr::lng_oxd_anti_delete_mark_dialog_title());
 						box->setWidth(st::boxWideWidth);
 						const auto current = Extera::String(u"deleted_mark_text"_q);
 						const auto field = box->addRow(object_ptr<Ui::InputField>(
 							box,
 							st::defaultInputField,
-							rpl::single(u"Текст пометки"_q),
-							current.isEmpty() ? u"Удалено"_q : current));
+							tr::lng_oxd_anti_delete_mark_placeholder(),
+							current.isEmpty() ? tr::lng_oxd_anti_delete_default_mark(tr::now) : current));
 						box->addButton(tr::lng_settings_save(), [=] {
 							const auto val = field->getLastText().trimmed();
 							Extera::Config::Instance().setString(
 								u"deleted_mark_text"_q,
-								val.isEmpty() ? u"Удалено"_q : val);
+								val.isEmpty() ? tr::lng_oxd_anti_delete_default_mark(tr::now) : val);
 							box->closeBox();
 						});
 						box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
@@ -3605,7 +3605,7 @@ void PartSmartGhost(SectionBuilder &builder) {
 		});
 		builder.addButton({
 			.id = u"extera/deleted_mark_color"_q,
-			.title = rpl::single(u"Цвет пометки удалённого"_q),
+			.title = tr::lng_oxd_anti_delete_color_button(),
 			.icon = { &st::menuIconPalette },
 			.label = Config().stringChanges(u"deleted_mark_color"_q)
 				| rpl::map([](const QString &c) {
@@ -3614,13 +3614,13 @@ void PartSmartGhost(SectionBuilder &builder) {
 			.onClick = [=] {
 				if (controller) {
 					controller->show(Box([=](not_null<Ui::GenericBox*> box) {
-						box->setTitle(rpl::single(u"Цвет пометки (HEX, например #e53935)"_q));
+						box->setTitle(tr::lng_oxd_anti_delete_color_dialog_title());
 						box->setWidth(st::boxWideWidth);
 						const auto current = Extera::String(u"deleted_mark_color"_q);
 						const auto field = box->addRow(object_ptr<Ui::InputField>(
 							box,
 							st::defaultInputField,
-							rpl::single(u"HEX цвет (#e53935)"_q),
+							tr::lng_oxd_anti_delete_color_placeholder(),
 							current.isEmpty() ? u"#e53935"_q : current));
 						box->addButton(tr::lng_settings_save(), [=] {
 							const auto val = field->getLastText().trimmed();
