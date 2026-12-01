@@ -18,6 +18,8 @@ Ru:
 - Локальная история онлайна: клиент запоминает, когда видел пользователя в сети, и показывает это время после перезапуска с пометкой «замечено локально», даже если сервер скрывает статус
 - Удаление Windows: «Удалить все» очищает tdata и профили плагинов, «Оставить данные» сохраняет и tdata, и профили; компоненты, Python/OCR и логи удаляются в обоих режимах
 - Установщик Windows: экран успешной установки центрирован по вертикали, галочка аккуратно стоит на логотипе, чекбокс и кнопка образуют единый центрированный блок
+- Настройки: меню сообщений вынесено в отдельную секцию, длинный раздел «Сообщения» стал компактнее
+- Оформление: если файл пользовательского шрифта пропал, клиент возвращается к системному шрифту вместо сломанной типографики
 - Обновлён испанский перевод благодаря участникам Crowdin ([Перевод проекта](tg://settings/extera))
 
 En:
@@ -38,6 +40,8 @@ En:
 - Local online history: the client remembers when it saw a user online and shows that time after a restart with an "observed locally" mark, even when the server hides the status
 - Windows uninstall: "Remove all data" clears tdata and plugin profiles, while "Keep data" preserves both; runtime components, Python/OCR and logs are removed in both modes
 - Windows installer: the success screen is vertically centred, the success mark sits on the logo, and the checkbox and button form one centred block
+- Settings: the message menu now lives in its own section, making the long message settings page more compact
+- Appearance: a missing custom font file now falls back to the system font instead of broken typography
 - Spanish translation updates from Crowdin contributors ([Project translation](tg://settings/extera))
 
 7.4.4 (21.11.2026)

@@ -421,14 +421,29 @@ void Application::run() {
 
 	startLocalStorage();
 
+	auto customFontFamily = QString();
 	if (Extera::Bool(u"custom_font_enabled"_q)) {
 		const auto fontPath = Extera::String(u"custom_font_path"_q);
 		if (!fontPath.isEmpty() && QFile::exists(fontPath)) {
-			QFontDatabase::addApplicationFont(fontPath);
+			const auto fontId = QFontDatabase::addApplicationFont(fontPath);
+			if (fontId >= 0) {
+				const auto families = QFontDatabase::applicationFontFamilies(
+					fontId);
+				if (!families.isEmpty()) {
+					customFontFamily = families.front();
+					settings().setCustomFontFamily(customFontFamily);
+				}
+			}
+		}
+		if (customFontFamily.isEmpty()) {
+			// The font file disappeared or no longer loads: fall back to the
+			// system font instead of applying a missing family.
+			Extera::Set(u"custom_font_enabled"_q, false);
+			settings().setCustomFontFamily(QString());
 		}
 	}
 
-	style::SetCustomFont(settings().customFontFamily());
+	style::SetCustomFont(customFontFamily);
 	style::internal::StartFonts();
 
 	Test::ApplyStartupOverrides();

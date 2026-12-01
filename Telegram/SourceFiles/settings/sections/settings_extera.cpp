@@ -2104,6 +2104,10 @@ void PartChats5(SectionBuilder &builder) {
 			{ u"poll"_q },
 			tr::lng_extera_poll_results_about(),
 			true);
+	});
+	builder.addSkip();
+	builder.addSubsectionTitle(tr::lng_extera_message_menu());
+	builder.card([&] {
 		AddSwitchGroup(
 			builder,
 			u"message_menu"_q,
