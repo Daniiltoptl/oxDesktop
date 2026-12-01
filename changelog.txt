@@ -16,6 +16,7 @@ Ru:
 - Исправлены текстовые бейджи без кастомного эмодзи, цитирование локально сохранённого удалённого сообщения и возврат к прямому подключению после отказа встроенного обхода
 - Нажатие на бейдж открывает обновлённое окно в стиле Material Design 3 с 3D-моделью, ролью, номером и покупкой бейджа в боте
 - Локальная история онлайна: клиент запоминает, когда видел пользователя в сети, и показывает это время после перезапуска с пометкой «замечено локально», даже если сервер скрывает статус
+- Удаление Windows: «Удалить все» очищает tdata и профили плагинов, «Оставить данные» сохраняет и tdata, и профили; компоненты, Python/OCR и логи удаляются в обоих режимах
 - Обновлён испанский перевод благодаря участникам Crowdin ([Перевод проекта](tg://settings/extera))
 
 En:
@@ -34,6 +35,7 @@ En:
 - Fixed text-only badges without a custom emoji, quoting locally kept deleted messages, and returning to a direct connection after the built-in bypass fails
 - Clicking a badge opens an updated Material Design 3 dialog with the 3D model, role, number and badge purchase through the bot
 - Local online history: the client remembers when it saw a user online and shows that time after a restart with an "observed locally" mark, even when the server hides the status
+- Windows uninstall: "Remove all data" clears tdata and plugin profiles, while "Keep data" preserves both; runtime components, Python/OCR and logs are removed in both modes
 - Spanish translation updates from Crowdin contributors ([Project translation](tg://settings/extera))
 
 7.4.4 (21.11.2026)

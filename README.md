@@ -16,7 +16,7 @@ The interface combines Material Design 3 elements with controls made for oxDeskt
 
 | ✨ Appearance | 💬 Messages | 🛡️ Privacy |
 | :--- | :--- | :--- |
-| Material Design 3 elements; custom app icons; avatar and UI settings; sticker size; system fonts and emoji; optional All Chats tab. | Quick actions; QuoteReply; scheduled posts for channel editors; forwarding from another account; translation that preserves formatting. | Ghost mode; streamer mode; hide your phone number; show IDs and registration dates; reveal hidden group members; hide archive. |
+| Material Design 3 elements; custom app icons; avatar and UI settings; sticker size; system fonts and emoji; optional All Chats tab. | Quick actions; QuoteReply; scheduled posts for channel editors; forwarding from another account; translation that preserves formatting. | Ghost mode; streamer mode; hide your phone number; show IDs and registration dates; reveal hidden group members; local online history; hide archive. |
 
 | ✍️ Input and media | ⚡ Network and alerts | 🧩 Plugins and AI |
 | :--- | :--- | :--- |

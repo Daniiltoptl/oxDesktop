@@ -165,7 +165,7 @@ pub fn run_uninstaller(args: &[String]) {
     // These directories contain installed runtime components, not tdata. They
     // must be removed even when the user keeps Telegram session data.
     let known_dirs = [
-        "models", "log", "dump", "ocr", "modules", "profiles", "python",
+        "models", "log", "dump", "ocr", "modules", "python",
     ];
     for d in &known_dirs {
         let p = install_dir.join(d);
@@ -173,6 +173,9 @@ pub fn run_uninstaller(args: &[String]) {
     }
 
     if delete_user_data {
+        // "Remove all data" also drops plugin profiles: they are user data,
+        // so the "keep data" path deliberately leaves them in place.
+        let _ = fs::remove_dir_all(install_dir.join("profiles"));
         let _ = fs::remove_dir_all(&tdata_dir);
     }
 
