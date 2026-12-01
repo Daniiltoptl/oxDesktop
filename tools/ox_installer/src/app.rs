@@ -243,12 +243,11 @@ pub const CANCEL_BTN_W: i32 = 96;
 pub const INSTALL_BTN_W: i32 = 118;
 pub const ACTION_BTN_H: i32 = 40;
 
-pub const FINISH_CHK_Y: i32 = 250;
 pub const FINISH_CHK_H: i32 = 24;
 
 pub const FINISH_BTN_W: i32 = 160;
-pub const FINISH_BTN_Y: i32 = 296;
 pub const FINISH_BTN_H: i32 = 42;
+pub const FINISH_CONTENT_H: i32 = 234;
 
 pub struct Layout;
 
@@ -285,15 +284,25 @@ impl Layout {
     }
 
     #[inline]
-    pub fn finish_chk_rect(width: i32) -> Rect {
-        // The checkbox group is measured at paint time because translations have
-        // different widths. Keep the hit area to the full centred row.
-        Rect::new(0, FINISH_CHK_Y, width, FINISH_CHK_H)
+    fn finish_top(height: i32) -> i32 {
+        ((height - FINISH_CONTENT_H) / 2).max(24)
     }
 
     #[inline]
-    pub fn finish_btn_rect(width: i32) -> Rect {
-        Rect::new((width - FINISH_BTN_W) / 2, FINISH_BTN_Y, FINISH_BTN_W, FINISH_BTN_H)
+    pub fn finish_chk_rect(width: i32, height: i32) -> Rect {
+        // The checkbox group is measured at paint time because translations have
+        // different widths. Keep the hit area to the full centred row.
+        Rect::new(0, Self::finish_top(height) + 146, width, FINISH_CHK_H)
+    }
+
+    #[inline]
+    pub fn finish_btn_rect(width: i32, height: i32) -> Rect {
+        Rect::new(
+            (width - FINISH_BTN_W) / 2,
+            Self::finish_top(height) + 192,
+            FINISH_BTN_W,
+            FINISH_BTN_H,
+        )
     }
 
     #[inline]
@@ -644,52 +653,54 @@ impl InstallerApp {
         }
     }
 
-    fn render_finished(&self, hdc: HDC, graphics: &GdiGraphics, width: i32, _height: i32) {
+    fn render_finished(&self, hdc: HDC, graphics: &GdiGraphics, width: i32, height: i32) {
         let logo_size = 72;
         let logo_x = (width - logo_size) / 2;
-        let logo_y = 108;
+        let logo_y = Layout::finish_top(height);
 
         if let Some(logo) = &self.logo_img {
             logo.draw(graphics.raw(), logo_x, logo_y, logo_size, logo_size);
         }
 
-        graphics.fill_rounded_rect(logo_x + 50, logo_y + 50, 24, 24, 12, COLOR_ACCENT);
+        // Success mark sits on the bottom-right edge of the round logo.
+        let check_x = logo_x + logo_size - 26;
+        let check_y = logo_y + logo_size - 26;
+        graphics.fill_rounded_rect(check_x, check_y, 24, 24, 12, COLOR_ACCENT);
         unsafe {
             SelectObject(hdc, self.fonts.small);
             SetTextColor(hdc, argb_to_colorref(COLOR_TEXT_PRIMARY));
-            let mut r_chk = Rect::new(logo_x + 50, logo_y + 50, 24, 24).to_win32_rect();
+            let mut r_chk = Rect::new(check_x, check_y, 24, 24).to_win32_rect();
             let chk = to_wide_null("✓");
             DrawTextW(hdc, chk.as_ptr(), -1, &mut r_chk, 0x00000001 | 0x00000004 | 0x00000020);
 
             SelectObject(hdc, self.fonts.title);
             SetTextColor(hdc, argb_to_colorref(COLOR_TEXT_PRIMARY));
-            let mut r_title = Rect::new(0, logo_y + logo_size + 14, width, 28).to_win32_rect();
+            let mut r_title = Rect::new(0, logo_y + 86, width, 28).to_win32_rect();
             let title_str = to_wide_null(self.locale().title_finished);
             DrawTextW(hdc, title_str.as_ptr(), -1, &mut r_title, 0x00000001 | 0x00000020);
 
             SelectObject(hdc, self.fonts.body);
             SetTextColor(hdc, argb_to_colorref(COLOR_TEXT_SECONDARY));
-            let mut r_sub = Rect::new(0, logo_y + logo_size + 44, width, 20).to_win32_rect();
+            let mut r_sub = Rect::new(0, logo_y + 116, width, 20).to_win32_rect();
             let sub_str = to_wide_null(self.locale().installed_sub);
             DrawTextW(hdc, sub_str.as_ptr(), -1, &mut r_sub, 0x00000001 | 0x00000020);
         }
 
-        // Чекбокс выровнен строго по центру
+        // Чекбокс и кнопка выровнены как единая центрированная группа
         self.draw_checkbox(
             hdc,
             graphics,
             ButtonId::CheckLaunch,
-            Layout::finish_chk_rect(width),
+            Layout::finish_chk_rect(width, height),
             self.locale().launch_now,
             self.launch_after_install,
         );
 
-        // Кнопка Готово выровнена строго по центру
         self.draw_button(
             hdc,
             graphics,
             ButtonId::Finish,
-            Layout::finish_btn_rect(width),
+            Layout::finish_btn_rect(width, height),
             self.locale().finish,
             true,
         );
@@ -967,10 +978,10 @@ impl InstallerApp {
             }
             Screen::Installing => {}
             Screen::Finished => {
-                if Layout::finish_chk_rect(w).contains(x, y) {
+                if Layout::finish_chk_rect(w, h).contains(x, y) {
                     return Some(ButtonId::CheckLaunch);
                 }
-                if Layout::finish_btn_rect(w).contains(x, y) {
+                if Layout::finish_btn_rect(w, h).contains(x, y) {
                     return Some(ButtonId::Finish);
                 }
             }

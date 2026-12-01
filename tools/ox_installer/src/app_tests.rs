@@ -61,14 +61,15 @@ mod tests {
         let mut app = InstallerApp::new();
         app.screen = Screen::Finished;
         let w = WIN_WIDTH;
+        let h = WIN_HEIGHT;
 
         // CheckLaunch
-        let chk_rect = Layout::finish_chk_rect(w);
+        let chk_rect = Layout::finish_chk_rect(w, h);
         let hit_chk = app.hit_test(chk_rect.x + 5, chk_rect.y + 5);
         assert_eq!(hit_chk, Some(ButtonId::CheckLaunch));
 
         // Finish button
-        let finish_rect = Layout::finish_btn_rect(w);
+        let finish_rect = Layout::finish_btn_rect(w, h);
         let hit_finish = app.hit_test(finish_rect.x + 5, finish_rect.y + 5);
         assert_eq!(hit_finish, Some(ButtonId::Finish));
     }
