@@ -706,7 +706,7 @@ TopBar::TopBar(
 					? (name + u" • #"_q + QString::number(num))
 					: name;
 				const auto ours = Extera::IsOxDesktopBadge(peer);
-				const auto role = (kind == Kind::OfficialChannel)
+				const auto role = (kind == Kind::Official)
 					? (ours
 						? tr::lng_extera_badge_resource(tr::now, lt_name, name)
 						: tr::lng_extera_badge_extera_resource(tr::now, lt_name, name))
@@ -714,7 +714,7 @@ TopBar::TopBar(
 					? (ours
 						? tr::lng_extera_badge_developer(tr::now, lt_name, name)
 						: tr::lng_extera_badge_extera_developer(tr::now, lt_name, name))
-					: (kind == Kind::Supporter)
+					: (kind == Kind::Extera)
 					? (ours
 						? tr::lng_extera_badge_supporter(tr::now, lt_name, name)
 						: tr::lng_extera_badge_external_supporter(tr::now, lt_name, name))
@@ -727,12 +727,8 @@ TopBar::TopBar(
 			case Kind::Owner:
 				oxdToast(tr::lng_extera_badge_developer(tr::now, lt_name, name));
 				break;
-			case Kind::Porter:
+			case Kind::Official:
 				oxdToast(tr::lng_extera_badge_developer(
-					tr::now, lt_name, name));
-				break;
-			case Kind::PorterChannel:
-				oxdToast(tr::lng_extera_badge_resource(
 					tr::now, lt_name, name));
 				break;
 			case Kind::Developer:
@@ -740,12 +736,7 @@ TopBar::TopBar(
 					? tr::lng_extera_badge_developer(tr::now, lt_name, name)
 					: tr::lng_extera_badge_extera_developer(tr::now, lt_name, name));
 				break;
-			case Kind::OfficialChannel:
-				oxdToast(Extera::IsOxDesktopBadge(peer)
-					? tr::lng_extera_badge_resource(tr::now, lt_name, name)
-					: tr::lng_extera_badge_extera_resource(tr::now, lt_name, name));
-				break;
-			case Kind::Supporter: {
+			case Kind::Extera: {
 				const auto num = Extera::BadgeNumber(peer);
 				const auto role = Extera::IsOxDesktopBadge(peer)
 					? tr::lng_extera_badge_supporter(tr::now, lt_name, name)
@@ -758,12 +749,8 @@ TopBar::TopBar(
 				oxdToast(name + (num > 0 ? u"\n#"_q + QString::number(num) : QString()));
 				break;
 			}
-			case Kind::Bughunter:
+			case Kind::Bughelper:
 				oxdToast(tr::lng_oxd_badge_bughunter(
-					tr::now, lt_name, name));
-				break;
-			case Kind::Helper:
-				oxdToast(tr::lng_oxd_badge_helper(
 					tr::now, lt_name, name));
 				break;
 			case Kind::Donor:
