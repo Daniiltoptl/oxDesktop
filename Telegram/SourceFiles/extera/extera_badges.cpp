@@ -30,14 +30,13 @@
 namespace Extera {
 namespace {
 
-constexpr auto kDeveloperEmoji = DocumentId(5395339798430919126ULL);
-constexpr auto kExteraArrowsEmoji = DocumentId(5391059537102927631ULL);
-constexpr auto kBughunterEmoji = DocumentId(5416037430513936515ULL);
-constexpr auto kHelperEmoji = DocumentId(5415603784845926997ULL);
-constexpr auto kDonorEmoji = DocumentId(5413871448441793380ULL);
-constexpr auto kSupporterEmoji = DocumentId(5413871448441793380ULL);
-constexpr auto kTrustedEmoji = DocumentId(5420443203671208138ULL);
-constexpr auto kCustomLeadDevEmoji = DocumentId(5425060246269736415ULL);
+constexpr auto kDeveloperEmoji = DocumentId(5303396278179210513ULL);
+constexpr auto kOfficialEmoji = DocumentId(5181822667610655083ULL);
+constexpr auto kExteraEmoji = DocumentId(5391059537102927631ULL);
+constexpr auto kBughelperEmoji = DocumentId(5258023599419171861ULL);
+constexpr auto kDonorEmoji = DocumentId(5258079378159453410ULL);
+constexpr auto kTrustedEmoji = DocumentId(5364174510708764528ULL);
+constexpr auto kCustomEmoji = official;
 constexpr auto kRefreshInterval = 60 * 60 * 1000;
 
 struct Profile {
@@ -151,13 +150,11 @@ bool ApplySingleProfile(const QJsonObject &obj) {
 		&& (incomingType == u"USER"_q || incomingType == u"CHAT"_q)) {
 		// A custom caption does not require a custom emoji in ExteraGram.
 		// Render its default arrow without inventing a supporter role.
-		profile.badgeDocumentId = kExteraArrowsEmoji;
+		profile.badgeDocumentId = kExteraEmoji;
 	}
 	if (profile.badgeDocumentId == 0) {
-		if (profile.status == u"SUPPORTER"_q
-			|| profile.type.compare(u"extera"_q, Qt::CaseInsensitive) == 0
-			|| profile.type.compare(u"arrows"_q, Qt::CaseInsensitive) == 0) {
-			profile.badgeDocumentId = kExteraArrowsEmoji;
+		if (profile.type.compare(u"extera"_q, Qt::CaseInsensitive) == 0 {
+			profile.badgeDocumentId = kExteraEmoji;
 		}
 	}
 	state.items[id] = std::move(profile);
@@ -512,15 +509,13 @@ BadgeKind BadgeKindFor(not_null<PeerData*> peer) {
 		return BadgeKind::Owner;
 	}
 	if (profile.status == u"DEVELOPER"_q) {
-		return peer->isUser() ? BadgeKind::Developer : BadgeKind::OfficialChannel;
-	} else if (profile.status == u"PORTER"_q) {
-		return peer->isUser() ? BadgeKind::Porter : BadgeKind::PorterChannel;
-	} else if (profile.status == u"SUPPORTER"_q || profile.status == u"DONOR"_q) {
-		return BadgeKind::Supporter;
-	} else if (profile.status == u"BUGHUNTER"_q) {
-		return BadgeKind::Bughunter;
-	} else if (profile.status == u"HELPER"_q) {
-		return BadgeKind::Helper;
+		return BadgeKind::Developer;
+	} else if (profile.status == u"OFFICIAL"_q) {
+		return BadgeKind::Official;
+	} else if (profile.status == u"DONOR"_q) {
+		return BadgeKind::Donor;
+	} else if (profile.status == u"BUGHELPER"_q) {
+		return BadgeKind::Bughelper;
 	} else if (profile.status == u"TRUSTED"_q) {
 		return BadgeKind::Trusted;
 	}
@@ -548,8 +543,8 @@ bool IsOxDesktopBadge(not_null<PeerData*> peer) {
 	// ExteraGram's API uses USER / CHAT; oxDesktop's registry uses role names.
 	const auto type = i->second.type.toLower();
 	return type == u"owner"_q || type == u"developer"_q
-		|| type == u"bughunter"_q || type == u"helper"_q
-		|| type == u"donor"_q || type == u"supporter"_q
+		|| type == u"official"_q || type == u"extera"_q 
+		|| type == u"bughelper"_q || type == u"donor"_q
 		|| type == u"trusted"_q || type == u"custom"_q;
 }
 
@@ -563,23 +558,21 @@ DocumentId BadgeEmoji(not_null<PeerData*> peer) {
 	const auto it = items.find(bare);
 	if (it != end(items)) {
 		const auto &profile = it->second;
-		if (profile.status == u"OWNER"_q) {
-			return profile.badgeDocumentId ? profile.badgeDocumentId : kCustomLeadDevEmoji;
-		}
 		if (profile.badgeDocumentId != 0) {
 			return profile.badgeDocumentId;
 		}
-		if (profile.type == u"extera"_q || profile.type == u"arrows"_q || profile.type == u"exteragram"_q) {
-			return kExteraArrowsEmoji;
-		}
-		if (profile.status == u"DEVELOPER"_q) {
-			return kDeveloperEmoji;
-		} else if (profile.status == u"SUPPORTER"_q || profile.status == u"DONOR"_q) {
-			return kExteraArrowsEmoji;
-		} else if (profile.status == u"BUGHUNTER"_q) {
-			return kBughunterEmoji;
-		} else if (profile.status == u"HELPER"_q) {
-			return kHelperEmoji;
+		if (profile.status == u"OWNER"_q) {
+			return profile.badgeDocumentId ? profile.badgeDocumentId : kCustomEmoji;
+		} else if (profile.status == u"DEVELOPER"_q) {
+			return kDeveloperEmoji;	
+		} else if (profile.status == u"OFFICIAL"_q) {
+			return kOfficialEmoji;
+		} else if (profile.type == u"extera"_q) {
+			return kExteraEmoji;
+		} else if (profile.status == u"BUGHELPER"_q) {
+			return kBughelperEmoji;
+		} else if (profile.status == u"DONOR"_q) {
+			return kDonorEmoji;
 		} else if (profile.status == u"TRUSTED"_q) {
 			return kTrustedEmoji;
 		}
@@ -613,9 +606,6 @@ QString BadgeCustomText(not_null<PeerData*> peer) {
 			return text.replace(u"**"_q, QString());
 		}
 	}
-	if (bare == 1571726392ULL) {
-		return u"exteraGram — с 5-летием проекта!"_q;
-	}
 	return QString();
 }
 
@@ -635,21 +625,21 @@ int BadgeNumber(not_null<PeerData*> peer) {
 
 DocumentId BadgeTypeEmoji(const QString &type) {
 	if (type == u"owner"_q) {
-		return kCustomLeadDevEmoji;
+		return kCustomEmoji;
 	} else if (type == u"developer"_q) {
 		return kDeveloperEmoji;
-	} else if (type == u"extera"_q || type == u"arrows"_q || type == u"exteragram"_q) {
-		return kExteraArrowsEmoji;
-	} else if (type == u"bughunter"_q) {
-		return kBughunterEmoji;
-	} else if (type == u"helper"_q) {
-		return kHelperEmoji;
-	} else if (type == u"donor"_q || type == u"supporter"_q) {
-		return kExteraArrowsEmoji;
+	} else if (type == u"official"_q)
+		return kOfficialEmoji;
+	} else if (type == u"extera"_q) {
+		return kExteraEmoji;
+	} else if (type == u"bughelper"_q) {
+		return kBughelperEmoji;
+	} else if (type == u"donor"_q) {
+		return kDonorEmoji;
 	} else if (type == u"trusted"_q) {
 		return kTrustedEmoji;
 	} else if (type == u"custom"_q) {
-		return kCustomLeadDevEmoji;
+		return kCustomEmoji;
 	}
 	return DocumentId();
 }
@@ -657,7 +647,7 @@ DocumentId BadgeTypeEmoji(const QString &type) {
 std::optional<std::vector<TrustedSource>> TrustedSources() {
 	const auto &state = State();
 	if (state.trustedSources.empty()) {
-		return state.defaultSources; // или defaultSources
+		return state.trustedSources;
 	}
 	return state.trustedSources;
 }
