@@ -7,16 +7,13 @@ namespace Extera {
 enum class BadgeKind {
 	None,
 	Owner,
-	Porter,
-	PorterChannel,
 	Developer,
-	OfficialChannel,
-	Supporter,
-	Trusted,
-	Custom,
-	Bughunter,
-	Helper,
+	Official,
+	Extera,
+	Bughelper,
 	Donor,
+	Custom,
+	Trusted,
 };
 
 struct TrustedSource {
