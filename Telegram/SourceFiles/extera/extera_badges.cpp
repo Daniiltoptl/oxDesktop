@@ -153,7 +153,7 @@ bool ApplySingleProfile(const QJsonObject &obj) {
 		profile.badgeDocumentId = kExteraEmoji;
 	}
 	if (profile.badgeDocumentId == 0) {
-		if (profile.type.compare(u"extera"_q, Qt::CaseInsensitive) == 0 {
+		if (profile.type.compare(u"extera"_q, Qt::CaseInsensitive)) == 0 {
 			profile.badgeDocumentId = kExteraEmoji;
 		}
 	}
