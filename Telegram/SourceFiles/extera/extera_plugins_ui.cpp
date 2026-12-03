@@ -64,6 +64,7 @@
 #include <QtSvg/QSvgRenderer>
 #include <QtCore/QFileInfo>
 #include <QtCore/QJsonObject>
+#include <QtCore/QTimer>
 
 namespace Extera::Plugins {
 namespace {
@@ -931,7 +932,11 @@ void FillPluginsList(
 	};
 	fill();
 	listChanges(
-	) | rpl::on_next(fill, container->lifetime());
+	) | rpl::on_next([=] {
+		// Pin and unpin are triggered by a button inside a card. Rebuilding the
+		// list synchronously destroys that button before its click returns.
+		QTimer::singleShot(0, container.get(), fill);
+	}, container->lifetime());
 }
 
 namespace {
