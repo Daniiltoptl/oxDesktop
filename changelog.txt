@@ -1,6 +1,10 @@
 7.4.7 (03.12.2026)
 
 Ru:
+- Плагины: закрепление больше не скрывает список, меню карточки позволяет открыть расположение файла, а анимированные премиум-эмодзи из набора отображаются как иконки.
+- В профиле бота появилась команда «Заблокировать и удалить чат» с предварительно выбранной блокировкой в окне подтверждения.
+- Для плагинов, использующих Beautiful Soup и requests, клиент определяет зависимости по импортам и сообщает, когда установку удерживает безопасный режим.
+- Дополнен испанский перевод настроек, предупреждений плагинов и новых функций клиента.
 - Новое оформление чатов и навигации Material Design 3 с настройками внешнего вида ([Оформление](tg://settings/extera/appearance?=material_design))
 - Настройки размера стикеров, цвета и прозрачности пометки удалённых сообщений ([Сообщения](tg://settings/extera/chats))
 - Распознавание текста на фотографиях: команда в меню изображения и кнопка в просмотрщике ([Перевод](tg://settings/extera))
@@ -24,6 +28,10 @@ Ru:
 - Обновлён испанский перевод благодаря участникам Crowdin ([Перевод проекта](tg://settings/extera))
 
 En:
+- Pinning a plugin no longer hides the list. Its menu can reveal the plugin file, and animated premium emoji packs now provide icon thumbnails.
+- Bot profiles offer a Block and delete chat action with blocking selected in the confirmation dialog.
+- The plugin manager detects Beautiful Soup and requests imports and explains when safe mode prevents dependency installation.
+- Expanded Spanish translations for settings, plugin warnings, and newer client features.
 - Material Design 3 chat and navigation styling with appearance controls ([Appearance](tg://settings/extera/appearance?=material_design))
 - Sticker size, deleted-message marker color and opacity controls ([Messages](tg://settings/extera/chats))
 - Text recognition in photos from the image menu and media viewer ([Translation](tg://settings/extera))
