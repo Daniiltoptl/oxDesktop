@@ -185,7 +185,7 @@
 "lng_oxd_threat_chip_settings" = "Ajustes";
 "lng_oxd_threat_native" = "Código nativo";
 "lng_oxd_threat_native_about" = "Ejecuta código nativo que no se puede comprobar";
-"lng_oxd_threat_hooks" = "App function hooks";
+"lng_oxd_threat_hooks" = "Ganchos de funciones de app";
 "lng_oxd_threat_hooks_about" = "Cambia cómo funciona la app desde el interior";
 "lng_oxd_threat_files" = "Acceso a archivos";
 "lng_oxd_threat_files_about" = "Leer y escribir archivos";
@@ -652,10 +652,10 @@
 "lng_oxd_default_forward_standard" = "Estándar (con autor)";
 "lng_oxd_default_forward_no_author" = "Sin autor";
 "lng_oxd_default_forward_no_author_caption" = "Sin autor y sin descripción";
-"lng_oxd_media_dedup" = "Media Deduplication Cache";
+"lng_oxd_media_dedup" = "Eliminar caché de multimedia duplicada";
 "lng_oxd_media_dedup_about" = "Envía al instante archivos idénticos previamente cargados sin volver a cargar bytes (caché virtual).";
-"lng_oxd_lyrics_quote" = "Create Lyric Quote";
-"lng_oxd_lyrics_quote_copied" = "Lyric quote copied.";
+"lng_oxd_lyrics_quote" = "Crear cita de letra";
+"lng_oxd_lyrics_quote_copied" = "Cita de letra copiada.";
 "lng_oxd_gapless_playback" = "Reproducción de audio sin cortes";
 "lng_oxd_gapless_playback_about" = "Precarga la siguiente pista 3 segundos antes del final para una reproducción continua suave sin cortes (BETA).";
 "lng_oxd_pinned_all" = "Todos los mensajes fijados";
@@ -671,7 +671,7 @@
 "lng_oxd_smart_ghost_pms_about" = "No enviar confirmaciones de lectura en chats privados 1 a 1.";
 "lng_oxd_hud_switcher" = "Interruptor rápido HUD (Ctrl+K)";
 "lng_oxd_hud_switcher_about" = "Búsqueda instantánea con el teclado para navegar por los chats y los contactos al presionar Ctrl+K.";
-"lng_oxd_pitch_preserved" = "High-Quality Time-Stretch";
+"lng_oxd_pitch_preserved" = "Cambio de velocidad de alta calidad";
 "lng_oxd_pitch_preserved_about" = "Conserva el tono de voz natural al acelerar los mensajes de voz y video sin distorsiones de ardilla.";
 "lng_oxd_open_local_audio" = "Abrir pista local";
 "lng_oxd_open_local_audio_about" = "Reproduce archivos de audio directamente desde su computadora sin subirlos a Telegram.";
