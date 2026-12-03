@@ -501,6 +501,7 @@ void SetupPluginIcon(
 	struct State {
 		std::shared_ptr<Data::DocumentMedia> media;
 		StickerSetIdentifier set;
+		Data::StickersType type = Data::StickersType::Stickers;
 		QImage image;
 		QImage puzzle;
 		Ui::Animations::Simple appear;
@@ -514,12 +515,20 @@ void SetupPluginIcon(
 		if (!state->image.isNull() || !state->media) {
 			return;
 		}
-		const auto large = state->media->getStickerLarge();
-		if (!large) {
+		// Animated custom emoji never produce getStickerLarge(). Use their
+		// downloaded sticker thumbnail (or inline preview) for the plugin icon.
+		auto image = state->media->getStickerLarge();
+		if (!image) {
+			image = state->media->getStickerSmall();
+		}
+		if (!image) {
+			image = state->media->thumbnailInline();
+		}
+		if (!image) {
 			return;
 		}
 		const auto ratio = style::DevicePixelRatio();
-		state->image = large->original().scaled(
+		state->image = image->original().scaled(
 			QSize(size, size) * ratio,
 			Qt::KeepAspectRatio,
 			Qt::SmoothTransformation);
@@ -604,7 +613,7 @@ void SetupPluginIcon(
 		controller->show(Box<StickerSetBox>(
 			controller->uiShow(),
 			state->set,
-			Data::StickersType::Stickers));
+			state->type));
 	});
 
 	if (state->failed) {
@@ -624,6 +633,7 @@ void SetupPluginIcon(
 		result.match([&](const MTPDmessages_stickerSet &data) {
 			const auto set = session->data().stickers().feedSetFull(data);
 			state->set = set->identifier();
+			state->type = set->type();
 			if (index < 0 || index >= set->stickers.size()) {
 				state->failed = true;
 				widget->update();
@@ -632,6 +642,7 @@ void SetupPluginIcon(
 			const auto document = set->stickers[index];
 			state->media = document->createMediaView();
 			state->media->checkStickerLarge();
+			state->media->checkStickerSmall();
 			if (!state->media->loaded()) {
 				document->save(document->stickerOrGifOrigin(), QString());
 			}
@@ -641,6 +652,7 @@ void SetupPluginIcon(
 				return state->image.isNull();
 			}) | rpl::on_next([=] {
 				state->media->checkStickerLarge();
+				state->media->checkStickerSmall();
 				ready();
 			}, widget->lifetime());
 		}, [&](const MTPDmessages_stickerSetNotModified &) {
