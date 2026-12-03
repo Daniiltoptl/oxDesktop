@@ -53,6 +53,9 @@ void DeleteChatBox(
 	not_null<Ui::GenericBox*> box,
 	not_null<PeerData*> peer,
 	Fn<void(Fn<void()> leave)> leaveAsCreator);
+void BlockAndDeleteBotChatBox(
+	not_null<Ui::GenericBox*> box,
+	not_null<PeerData*> peer);
 void DeleteSublistBox(
 	not_null<Ui::GenericBox*> box,
 	not_null<Data::SavedSublist*> sublist);

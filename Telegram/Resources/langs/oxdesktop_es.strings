@@ -212,6 +212,7 @@
 "lng_oxd_changelog_translate" = "Traducir";
 "lng_oxd_about_links" = "Sitio web: {site_link}\nNoticias: {channel_link}, chat: {chat_link}";
 "lng_oxd_plugin_view_code" = "Ver código";
+"lng_oxd_bot_block_delete" = "Bloquear y eliminar el chat";
 "lng_oxd_plugin_show_file" = "Mostrar ubicación del archivo";
 "lng_oxd_plugin_code_empty" = "No se ha podido leer el archivo del plugin.";
 "lng_oxd_plugin_code_copy" = "Copiar";

@@ -1612,10 +1612,11 @@ void SafeSubmitOnEnter(not_null<Ui::GenericBox*> box) {
 	});
 }
 
-void DeleteChatBox(
+void DeleteChatBoxImpl(
 		not_null<Ui::GenericBox*> box,
 		not_null<PeerData*> peer,
-		Fn<void(Fn<void()> leave)> leaveAsCreator) {
+		Fn<void(Fn<void()> leave)> leaveAsCreator,
+		bool blockBotByDefault) {
 	const auto container = box->verticalLayout();
 
 	const auto userpicPeer = peer->userpicPaintingPeer();
@@ -1696,7 +1697,7 @@ void DeleteChatBox(
 			object_ptr<Ui::Checkbox>(
 				container,
 				tr::lng_profile_block_bot(tr::now, tr::marked),
-				false,
+				blockBotByDefault && !maybeUser->isBlocked(),
 				st::defaultBoxCheckbox));
 	}();
 
@@ -1766,6 +1767,19 @@ void DeleteChatBox(
 		close();
 	}, st::attentionBoxButton);
 	box->addButton(tr::lng_cancel(), close);
+}
+
+void DeleteChatBox(
+		not_null<Ui::GenericBox*> box,
+		not_null<PeerData*> peer,
+		Fn<void(Fn<void()> leave)> leaveAsCreator) {
+	DeleteChatBoxImpl(box, peer, std::move(leaveAsCreator), false);
+}
+
+void BlockAndDeleteBotChatBox(
+		not_null<Ui::GenericBox*> box,
+		not_null<PeerData*> peer) {
+	DeleteChatBoxImpl(box, peer, nullptr, true);
 }
 
 void DeleteSublistBox(

@@ -24,6 +24,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/timer_rpl.h"
 #include "base/unixtime.h"
 #include "boxes/choose_filter_box.h"
+#include "boxes/moderate_messages_box.h"
 #include "boxes/peer_list_box.h"
 #include "boxes/peers/add_bot_to_chat_box.h"
 #include "boxes/peers/edit_contact_box.h"
@@ -1380,6 +1381,7 @@ private:
 	void addFastButtonsMode(not_null<UserData*> user);
 	void addReportAction();
 	void addBlockAction(not_null<UserData*> user);
+	void addBotBlockAndDeleteAction(not_null<UserData*> user);
 	void addLeaveChannelAction(not_null<ChannelData*> channel);
 	void addJoinChannelAction(not_null<ChannelData*> channel);
 	void fillUserActions(not_null<UserData*> user);
@@ -3279,6 +3281,21 @@ void ActionsFiller::addBlockAction(not_null<UserData*> user) {
 		st::infoBlockButton);
 }
 
+void ActionsFiller::addBotBlockAndDeleteAction(not_null<UserData*> user) {
+	const auto controller = _controller->parentController();
+	AddActionButton(
+		_wrap,
+		tr::lng_oxd_bot_block_delete(),
+		rpl::single(true),
+		[=] {
+			if (!controller->showFrozenError()) {
+				controller->show(Box(BlockAndDeleteBotChatBox, user));
+			}
+		},
+		&st::infoIconDeleteRed,
+		st::infoBlockButton);
+}
+
 void ActionsFiller::addLeaveChannelAction(not_null<ChannelData*> channel) {
 	Expects(_controller->parentController());
 
@@ -3334,6 +3351,9 @@ void ActionsFiller::fillUserActions(not_null<UserData*> user) {
 	}
 	if (!user->isSelf() && !user->isSupport() && !user->isVerifyCodes()) {
 		addBlockAction(user);
+		if (user->isBot()) {
+			addBotBlockAndDeleteAction(user);
+		}
 	}
 }
 
