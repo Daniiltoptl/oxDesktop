@@ -777,7 +777,7 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 		const auto selfNumber = Extera::BadgeNumber(self);
 		const auto kind = Extera::BadgeKindFor(self);
 		const auto apiError = Extera::BadgeApiError(self);
-		const auto isTeam = (kind == Extera::BadgeKind::Owner || kind == Extera::BadgeKind::Developer || kind == Extera::BadgeKind::Bughunter);
+		const auto isTeam = (kind == Extera::BadgeKind::Owner || kind == Extera::BadgeKind::Developer || kind == Extera::BadgeKind::Bughelper);
 		const auto isPurchased = (selfNumber > 0) || (kind != Extera::BadgeKind::None);
 		const auto badgeStatusStr = apiError
 			? u"Ошибка запроса API"_q

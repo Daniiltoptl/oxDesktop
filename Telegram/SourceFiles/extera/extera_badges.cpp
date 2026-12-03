@@ -628,7 +628,7 @@ DocumentId BadgeTypeEmoji(const QString &type) {
 		return kCustomEmoji;
 	} else if (type == u"developer"_q) {
 		return kDeveloperEmoji;
-	} else if (type == u"official"_q)
+	} else if (type == u"official"_q) {
 		return kOfficialEmoji;
 	} else if (type == u"extera"_q) {
 		return kExteraEmoji;
