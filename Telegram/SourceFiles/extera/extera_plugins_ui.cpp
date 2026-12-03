@@ -874,6 +874,13 @@ void FillPluginsList(
 				raw->addAction(tr::lng_oxd_plugin_view_code(tr::now), [=] {
 					ShowPluginCode(controller, name, path);
 				}, &st::exteraIconOpenCode);
+				raw->addAction(tr::lng_oxd_plugin_show_file(tr::now), [=] {
+					if (QFileInfo::exists(path)) {
+						File::ShowInFolder(path);
+					} else {
+						controller->showToast(tr::lng_oxd_plugin_code_empty(tr::now));
+					}
+				}, &st::menuIconShowInFolder);
 				raw->addAction(tr::lng_oxd_guard_run(tr::now), [=] {
 					ShowThreatsBox(
 						controller,
