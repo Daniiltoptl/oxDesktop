@@ -570,6 +570,77 @@ void PaintTextBars(
 	}
 }
 
+void PaintMaterialPreview(QPainter &p, QRect frame) {
+	const auto skip = st::exteraPreviewSkip;
+	const auto chats = Extera::Bool(u"material_design"_q)
+		&& Extera::Bool(u"ox_md3_chats"_q);
+	const auto glow = Extera::Bool(u"ox_md3_glow"_q);
+	const auto pill = chats ? st::exteraPreviewBubble / 2 : st::exteraCardRadius / 2;
+	const auto bubbleHeight = std::max(12, st::exteraPreviewBubble / 2);
+	const auto bubbleWidth = std::max(36, (frame.width() - skip * 3) / 3);
+	const auto top = frame.y() + skip;
+	const auto leftBubble = QRect(
+		frame.x() + skip,
+		top,
+		bubbleWidth,
+		bubbleHeight);
+	const auto rightBubble = QRect(
+		frame.right() - skip - bubbleWidth,
+		top,
+		bubbleWidth,
+		bubbleHeight);
+
+	p.setPen(Qt::NoPen);
+	p.setBrush(st::windowBg);
+	p.drawRoundedRect(leftBubble, pill, pill);
+	if (glow) {
+		p.save();
+		p.setOpacity(0.2);
+		p.setBrush(st::activeButtonBg);
+		p.drawRoundedRect(rightBubble.adjusted(-3, -3, 3, 3), pill + 3, pill + 3);
+		p.restore();
+	}
+	p.setBrush(st::activeButtonBg);
+	p.drawRoundedRect(rightBubble, pill, pill);
+
+	const auto controlY = top + bubbleHeight + skip;
+	const auto trackWidth = std::max(32, frame.width() / 2);
+	const auto track = QRect(
+		frame.x() + skip,
+		controlY + bubbleHeight / 2,
+		trackWidth,
+		std::max(3, st::exteraPreviewLine / 2));
+	p.setBrush(st::windowSubTextFg);
+	p.setOpacity(0.24);
+	p.drawRoundedRect(track, track.height() / 2., track.height() / 2.);
+	p.setOpacity(1.);
+	const auto sliderOn = Extera::Bool(u"md3_sliders"_q);
+	p.setBrush(st::activeButtonBg);
+	p.drawRoundedRect(
+		QRect(track.x(), track.y(), sliderOn ? track.width() * 2 / 3 : track.width() / 2, track.height()),
+		track.height() / 2.,
+		track.height() / 2.);
+
+	const auto switchWidth = std::max(28, bubbleHeight);
+	const auto switchHeight = std::max(14, bubbleHeight * 2 / 3);
+	const auto switchRect = QRect(
+		frame.right() - skip - switchWidth,
+		controlY + (bubbleHeight - switchHeight) / 2,
+		switchWidth,
+		switchHeight);
+	const auto switchesOn = Extera::Bool(u"md3_switches"_q);
+	p.setBrush(switchesOn ? st::activeButtonBg : st::windowSubTextFg);
+	p.setOpacity(switchesOn ? 1. : 0.35);
+	p.drawRoundedRect(switchRect, switchHeight / 2., switchHeight / 2.);
+	p.setOpacity(1.);
+	const auto thumb = std::max(8, switchHeight - 6);
+	const auto thumbX = switchesOn
+		? switchRect.right() - thumb - 3
+		: switchRect.x() + 3;
+	p.setBrush(st::windowBg);
+	p.drawEllipse(QRect(thumbX, switchRect.center().y() - thumb / 2, thumb, thumb));
+}
+
 void PaintLastSeenPreview(QPainter &p, QRect frame) {
 	const auto skip = st::exteraPreviewSkip;
 	const auto size = st::exteraPreviewAvatar;
@@ -1741,6 +1812,20 @@ void PartAppearance4(SectionBuilder &builder) {
 				{ u"md3_switches"_q, &tr::lng_extera_md3_switches },
 				{ u"ox_md3_chats"_q, &tr::lng_oxd_md3_chats },
 				{ u"ox_md3_glow"_q, &tr::lng_oxd_md3_glow },
+			});
+		AddLivePreview(
+			builder,
+			[] {
+				return st::exteraPreviewBubble
+					+ st::exteraPreviewSkip * 3;
+			},
+			PaintMaterialPreview,
+			{
+				u"material_design"_q,
+				u"md3_sliders"_q,
+				u"md3_switches"_q,
+				u"ox_md3_chats"_q,
+				u"ox_md3_glow"_q,
 			});
 		AddToggle(
 			builder,
