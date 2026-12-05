@@ -11738,35 +11738,36 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 					radius + 2.);
 
 				const auto theme = controller()->currentChatTheme();
-			const auto fillSize = QSize(
-				width(),
-				controller()->content()->height());
-			const auto &backgroundState = theme->backgroundState(fillSize);
-			const auto &background =
-				(backgroundState.now.area == fillSize
-					&& !backgroundState.now.pixmap.isNull())
-				? backgroundState.now
-				: backgroundState.was;
-			if (background.area == fillSize
-				&& !background.pixmap.isNull()) {
-				const auto target = surface.toAlignedRect();
-				const auto sourceOrigin = mapTo(
-					controller()->content(),
-					target.topLeft());
-				const auto source = QRect(sourceOrigin, target.size())
-					.translated(0, -controller()->content()->backgroundFromY())
-					.translated(-background.x, -background.y);
-				p.save();
-				auto shape = QPainterPath();
-				shape.addRoundedRect(surface, radius, radius);
-				p.setClipPath(shape);
-				Ui::PaintBlurredChatBackground(
-					p,
-					background,
-					target,
-					source);
-				p.restore();
-			}
+				const auto fillSize = QSize(
+					width(),
+					controller()->content()->height());
+				const auto &backgroundState = theme->backgroundState(fillSize);
+				const auto &background =
+					(backgroundState.now.area == fillSize
+						&& !backgroundState.now.pixmap.isNull())
+					? backgroundState.now
+					: backgroundState.was;
+				if (background.area == fillSize
+					&& !background.pixmap.isNull()) {
+					const auto target = surface.toAlignedRect();
+					const auto sourceOrigin = mapTo(
+						controller()->content(),
+						target.topLeft());
+					const auto source = QRect(sourceOrigin, target.size())
+						.translated(0,
+							-controller()->content()->backgroundFromY())
+						.translated(-background.x, -background.y);
+					p.save();
+					auto shape = QPainterPath();
+					shape.addRoundedRect(surface, radius, radius);
+					p.setClipPath(shape);
+					Ui::PaintBlurredChatBackground(
+						p,
+						background,
+						target,
+						source);
+					p.restore();
+				}
 
 				auto fill = st::historyComposeAreaBg->c;
 				fill.setAlpha(
@@ -11799,6 +11800,7 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 				p.drawRoundedRect(surface, radius, radius);
 				p.restore();
 			}
+		}
 	}
 	if (inputOverride) {
 		auto hq = PainterHighQualityEnabler(p);
