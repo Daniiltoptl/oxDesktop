@@ -188,7 +188,9 @@ bool UserData::updateLastseen(
 	const auto peerId = id.value;
 	if (!isSelf() && !isBot() && !isServiceUser()
 		&& Extera::Lastseen::Enabled()) {
-		if (serverStatusUpdate && value.isOnline(now)) {
+		if (serverStatusUpdate
+			&& !value.isLocalOnlineValue()
+			&& value.isOnline(now)) {
 			Extera::Lastseen::Observe(accountPath, peerId, now);
 		}
 		if (const auto observed = Extera::Lastseen::Observed(

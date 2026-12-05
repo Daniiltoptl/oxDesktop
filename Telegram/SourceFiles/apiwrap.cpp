@@ -2197,7 +2197,7 @@ void ApiWrap::updatePrivacyLastSeens() {
 				const auto status = LastseenFromMTP(
 					data.vstatus(),
 					user->lastseen());
-				if (user->updateLastseen(status)) {
+				if (user->updateLastseen(status, true)) {
 					session().changes().peerUpdated(
 						user,
 						Data::PeerUpdate::Flag::OnlineStatus);
