@@ -769,6 +769,37 @@ std::vector<StringPair> ParseStringsContent(const QByteArray &content) {
 	std::vector<StringPair> result;
 	const char *p = content.constData();
 	const char *end = p + content.size();
+	auto readHexUnit = [&](const char *start) {
+		if (end - start < 4) return -1;
+		auto unit = 0;
+		for (auto i = 0; i != 4; ++i) {
+			const auto c = start[i];
+			const auto digit = (c >= '0' && c <= '9') ? c - '0'
+				: (c >= 'a' && c <= 'f') ? c - 'a' + 10
+				: (c >= 'A' && c <= 'F') ? c - 'A' + 10
+				: -1;
+			if (digit < 0) return -1;
+			unit = (unit << 4) | digit;
+		}
+		return unit;
+	};
+	auto appendCodePoint = [](QByteArray &target, unsigned int codePoint) {
+		if (codePoint <= 0x7F) {
+			target.append(char(codePoint));
+		} else if (codePoint <= 0x7FF) {
+			target.append(char(0xC0 | (codePoint >> 6)));
+			target.append(char(0x80 | (codePoint & 0x3F)));
+		} else if (codePoint <= 0xFFFF) {
+			target.append(char(0xE0 | (codePoint >> 12)));
+			target.append(char(0x80 | ((codePoint >> 6) & 0x3F)));
+			target.append(char(0x80 | (codePoint & 0x3F)));
+		} else {
+			target.append(char(0xF0 | (codePoint >> 18)));
+			target.append(char(0x80 | ((codePoint >> 12) & 0x3F)));
+			target.append(char(0x80 | ((codePoint >> 6) & 0x3F)));
+			target.append(char(0x80 | (codePoint & 0x3F)));
+		}
+	};
 
 	auto skipWhitespacesAndComments = [&]() {
 		while (p < end) {
@@ -824,6 +855,37 @@ std::vector<StringPair> ParseStringsContent(const QByteArray &content) {
 				++p;
 				if (*p == 'n') {
 					value.append('\n');
+				} else if (*p == 'u') {
+					const auto first = readHexUnit(p + 1);
+					if (first >= 0) {
+						auto codePoint = unsigned(first);
+						if (first >= 0xD800 && first <= 0xDBFF
+							&& end - p >= 11
+							&& p[5] == '\\'
+							&& p[6] == 'u') {
+							const auto secondEscape = p + 5;
+							const auto second = readHexUnit(secondEscape + 2);
+							if (second >= 0xDC00 && second <= 0xDFFF) {
+								codePoint = 0x10000
+									+ ((unsigned(first) - 0xD800) << 10)
+									+ (unsigned(second) - 0xDC00);
+								appendCodePoint(value, codePoint);
+								p = secondEscape + 5;
+							} else {
+								value.append('\\');
+								value.append(*p);
+							}
+						} else if (first < 0xD800 || first > 0xDFFF) {
+							appendCodePoint(value, codePoint);
+							p += 4;
+						} else {
+							value.append('\\');
+							value.append(*p);
+						}
+					} else {
+						value.append('\\');
+						value.append(*p);
+					}
 				} else if (*p == '"') {
 					value.append('"');
 				} else if (*p == '\\') {

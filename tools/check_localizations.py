@@ -34,6 +34,7 @@ CYRILLIC = set('АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮ
 
 ENTRY = re.compile(r'"((?:lng|ox)_[A-Za-z0-9_#]+)"\s*=\s*"((?:[^"\\]|\\.)*)";')
 PLACEHOLDER = re.compile(r'\{([A-Za-z0-9_]+)\}')
+INVALID_ESCAPE = re.compile(r'\\(?![n"\\]|u[0-9A-Fa-f]{4})')
 
 
 def read_entries(path: pathlib.Path) -> dict[str, str]:
@@ -80,6 +81,17 @@ def check() -> int:
                 'instead of leaving untranslated keys out')
 
         for key, value in entries.items():
+            if ('\0' in value
+                    or '\\0' in value
+                    or re.search(r'\\u0000', value, re.IGNORECASE)):
+                problems.append(
+                    f'{path.name}:{key}: null character or literal \\0 '
+                    'escape in a menu string')
+            invalid_escape = INVALID_ESCAPE.search(value)
+            if invalid_escape:
+                problems.append(
+                    f'{path.name}:{key}: unsupported escape '
+                    f'{invalid_escape.group(0)!r}; it may be shown literally')
             if key not in english:
                 continue
             expected = placeholders(english[key])
