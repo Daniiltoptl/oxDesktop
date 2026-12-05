@@ -16,12 +16,13 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 LANGS = ROOT / 'Telegram' / 'Resources' / 'langs'
 EN = LANGS / 'oxdesktop_en.strings'
 
-# Minimum number of lines that must still carry a translated value.
+# Minimum number of entries whose value differs from English. Untranslated
+# keys should be omitted and fall back to the English source.
 THRESHOLDS = {
-    'ru': 150,
-    'es': 40,
-    'be': 10,
-    'uk': 10,
+    'ru': 700,
+    'es': 700,
+    'be': 30,
+    'uk': 30,
 }
 KIND = {
     'ru': 'cyrillic',
@@ -38,17 +39,6 @@ PLACEHOLDER = re.compile(r'\{([A-Za-z0-9_]+)\}')
 def read_entries(path: pathlib.Path) -> dict[str, str]:
     text = path.read_text(encoding='utf-8')
     return {m.group(1): m.group(2) for m in ENTRY.finditer(text)}
-
-
-def translated_lines(path: pathlib.Path, kind: str) -> int:
-    result = 0
-    for line in path.read_text(encoding='utf-8').splitlines():
-        if kind == 'cyrillic':
-            if any(c in CYRILLIC for c in line):
-                result += 1
-        elif any(ord(c) > 127 for c in line):
-            result += 1
-    return result
 
 
 def placeholders(value: str) -> set[str]:
@@ -68,14 +58,27 @@ def check() -> int:
         if not path.is_file():
             problems.append(f'missing localization: {path.name}')
             continue
-        translated = translated_lines(path, KIND[code])
+        entries = read_entries(path)
+        translated = sum(
+            key in english and value != english[key]
+            for key, value in entries.items()
+        )
         if translated < minimum:
             problems.append(
-                f'{path.name}: only {translated} translated lines '
-                f'(expected at least {minimum}); Crowdin likely exported the '
-                'English source strings')
+                f'{path.name}: only {translated} entries differ from English '
+                f'(expected at least {minimum})')
 
-        entries = read_entries(path)
+        exact_english = sum(
+            key in english and value == english[key]
+            for key, value in entries.items()
+        )
+        exact_limit = max(20, len(entries) // 4)
+        if exact_english > exact_limit:
+            problems.append(
+                f'{path.name}: {exact_english}/{len(entries)} entries are '
+                'identical to English; Crowdin may have exported source text '
+                'instead of leaving untranslated keys out')
+
         for key, value in entries.items():
             if key not in english:
                 continue
@@ -104,7 +107,12 @@ def check() -> int:
     print('Localization check passed.')
     for code in THRESHOLDS:
         path = LANGS / f'oxdesktop_{code}.strings'
-        print(f'  {code}: {translated_lines(path, KIND[code])} translated lines')
+        entries = read_entries(path)
+        translated = sum(
+            key in english and value != english[key]
+            for key, value in entries.items()
+        )
+        print(f'  {code}: {translated}/{len(entries)} entries translated')
     return 0
 
 
