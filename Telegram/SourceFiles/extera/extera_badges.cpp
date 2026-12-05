@@ -31,7 +31,7 @@ namespace Extera {
 namespace {
 
 constexpr auto kDeveloperEmoji = DocumentId(5303396278179210513ULL);
-constexpr auto kOfficialEmoji = DocumentId(5181822667610655083ULL);
+constexpr auto kOfficialEmoji = DocumentId(5197557379083804570ULL);
 constexpr auto kExteraEmoji = DocumentId(5391059537102927631ULL);
 constexpr auto kBughelperEmoji = DocumentId(5258023599419171861ULL);
 constexpr auto kDonorEmoji = DocumentId(5258079378159453410ULL);

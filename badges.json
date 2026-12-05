@@ -9,8 +9,8 @@
       "text": "Разработчик oxDesktop"
     },
     "official": {
-      "emoji": "5181822667610655083",
-      "text": "Официальный ресурс oxDesktop"
+      "emoji": "5197557379083804570",
+      "text": "??????????? ?????? oxDesktop"
     },
     "extera": {
       "emoji": "5391059537102927631",
@@ -49,16 +49,24 @@
       "number": 3,
       "emoji": "5429588718052740528",
       "text": "Помощник по багам и идеям для oxDesktop • #3"
+    },
+    {
+      "id": 9251118500,
+      "type": "official"
     }
   ],
   "channels": [
     {
       "id": 4364437246,
-      "type": "developer"
+      "type": "official"
     },
     {
       "id": 4469639949,
-      "type": "developer"
+      "type": "official"
+    },
+    {
+      "id": 5788828979,
+      "type": "official"
     }
   ],
   "trusted": [
