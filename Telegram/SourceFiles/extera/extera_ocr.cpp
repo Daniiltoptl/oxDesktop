@@ -750,7 +750,8 @@ void ExtractAndShowBox(
 	}
 	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
 		const auto strings = Strings();
-		box->setWidth(st::boxWideWidth * 5 / 4);
+		// OCR needs room for both the image preview and multiline text.
+		box->setWidth(st::boxWideWidth * 3 / 2);
 		box->setTitle(rpl::single(strings.title));
 		box->addTopButton(st::boxTitleClose, [=] { box->closeBox(); });
 
@@ -848,8 +849,8 @@ void ExtractAndShowBox(
 				Ui::InputField::Mode::MultiLine,
 				rpl::single(strings.placeholder)),
 			style::margins(14, 8, 14, 12));
-		field->setMinHeight(92);
-		field->setMaxHeight(220);
+		field->setMinHeight(108);
+		field->setMaxHeight(260);
 
 		const auto translationWrap = content->add(
 			object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
