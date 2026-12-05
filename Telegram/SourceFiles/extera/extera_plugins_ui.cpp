@@ -6,6 +6,7 @@
 #include "data/data_document_media.h"
 #include "data/data_file_origin.h"
 #include "data/data_session.h"
+#include "data/stickers/data_custom_emoji.h"
 #include "data/stickers/data_stickers.h"
 #include "data/stickers/data_stickers_set.h"
 #include "main/main_session.h"
@@ -497,7 +498,9 @@ void SetupPluginIcon(
 	widget->resize(size, size + badge / 3);
 	const auto state = widget->lifetime().make_state<State>();
 	const auto slash = icon.lastIndexOf('/');
-	state->failed = (slash <= 0);
+	const auto emojiId = icon.toLongLong();
+	const auto directEmoji = slash < 0 && emojiId > 0;
+	state->failed = (slash <= 0 && !directEmoji);
 	const auto ready = [=] {
 		if (!state->image.isNull() || !state->media) {
 			return;
@@ -604,6 +607,41 @@ void SetupPluginIcon(
 	});
 
 	if (state->failed) {
+		return;
+	}
+	if (directEmoji) {
+		const auto session = &controller->session();
+		const auto weak = base::make_weak(widget);
+		session->data().customEmojiManager().resolve(DocumentId(emojiId))
+		| rpl::on_next_error([=](not_null<DocumentData*> document) {
+			if (!weak) {
+				return;
+			}
+			if (const auto sticker = document->sticker()) {
+				state->set = sticker->set;
+				state->type = sticker->setType;
+			}
+			state->media = document->createMediaView();
+			state->media->checkStickerLarge();
+			state->media->goodThumbnailWanted();
+			if (!state->media->loaded()) {
+				document->save(document->stickerOrGifOrigin(), QString());
+			}
+			ready();
+			session->downloaderTaskFinished(
+			) | rpl::filter([=] {
+				return state->image.isNull();
+			}) | rpl::on_next([=] {
+				state->media->checkStickerLarge();
+				state->media->goodThumbnailWanted();
+				ready();
+			}, widget->lifetime());
+		}, [=](rpl::empty_error) {
+			if (weak) {
+				state->failed = true;
+				widget->update();
+			}
+		}, widget->lifetime());
 		return;
 	}
 	const auto name = icon.left(slash);
