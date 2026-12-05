@@ -169,7 +169,7 @@ void AskForPortAnswer(
 					return;
 				}
 				const auto weak = base::make_weak(controller);
-				QTimer::singleShot(0, controller.get(), [=] {
+				QTimer::singleShot(0, [=] {
 					if (const auto strong = weak.get()) {
 						AskForPortAnswer(
 							strong,
