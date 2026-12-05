@@ -1374,6 +1374,11 @@ const QString &PeerData::name() const {
 }
 
 const QString &PeerData::shortName() const {
+	if (isSelf() && Extera::Streamer::HideName()) {
+		static thread_local QString streamer;
+		streamer = Extera::Streamer::Name();
+		return streamer;
+	}
 	if (const auto user = asUser()) {
 		return user->firstName.isEmpty() ? user->lastName : user->firstName;
 	} else if (const auto to = migrateTo()) {

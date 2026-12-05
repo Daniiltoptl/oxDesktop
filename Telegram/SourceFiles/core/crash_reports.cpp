@@ -15,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <signal.h>
 #include <new>
 #include <mutex>
+#include <QFile>
 
 #ifndef TDESKTOP_DISABLE_CRASH_REPORTS
 #ifdef Q_OS_WIN
@@ -59,10 +60,10 @@ using AnnotationRefs = std::map<std::string, const QString*>;
 
 Annotations ProcessAnnotations;
 AnnotationRefs ProcessAnnotationRefs;
+QString ReportPath;
 
 #ifndef TDESKTOP_DISABLE_CRASH_REPORTS
 
-QString ReportPath;
 FILE *ReportFile = nullptr;
 int ReportFileNo = 0;
 
@@ -401,9 +402,8 @@ void FinishCatching() {
 }
 
 StartResult Start() {
-#ifndef TDESKTOP_DISABLE_CRASH_REPORTS
 	ReportPath = cWorkingDir() + u"tdata/working"_q;
-
+#ifndef TDESKTOP_DISABLE_CRASH_REPORTS
 #ifdef Q_OS_WIN
 	FILE *f = nullptr;
 	if (_wfopen_s(&f, ReportPath.toStdWString().c_str(), L"rb") != 0) {
@@ -426,7 +426,15 @@ StartResult Start() {
 
 		return lastdump;
 	}
-
+#else // TDESKTOP_DISABLE_CRASH_REPORTS
+	// Linux release builds currently disable Breakpad, but still need the
+	// lightweight working marker to distinguish a clean exit from a crash.
+	// The recovery window can then explain the abnormal exit without claiming
+	// that a stack trace or minidump is available.
+	if (QFile::exists(ReportPath)) {
+		LOG(("Previous launch did not finish cleanly (crash reporting disabled)."));
+		return QByteArray();
+	}
 #endif // !TDESKTOP_DISABLE_CRASH_REPORTS
 	return Restart();
 }
@@ -478,6 +486,12 @@ Status Restart() {
 
 	return CantOpen;
 #else // !TDESKTOP_DISABLE_CRASH_REPORTS
+	QFile marker(ReportPath);
+	if (!marker.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+		LOG(("FATAL: Could not open '%1' for writing!").arg(ReportPath));
+		return CantOpen;
+	}
+	marker.close();
 	return Started;
 #endif // else for !TDESKTOP_DISABLE_CRASH_REPORTS
 }
@@ -496,6 +510,8 @@ void Finish() {
 		unlink(ReportPath.toUtf8().constData());
 #endif // else for Q_OS_WIN
 	}
+#else // !TDESKTOP_DISABLE_CRASH_REPORTS
+	QFile::remove(ReportPath);
 #endif // !TDESKTOP_DISABLE_CRASH_REPORTS
 }
 

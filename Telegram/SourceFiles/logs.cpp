@@ -234,6 +234,34 @@ private:
 				if (!found) {
 					files[type]->setFileName(_logsFilePath(type, u"_start%1"_q.arg(oldest)));
 					LogsStartIndexChosen = oldest;
+					// The ten startup slots are all occupied. Preserve the oldest
+					// incomplete-start log before opening this slot with WriteOnly,
+					// which would otherwise truncate it before the main log is ready.
+					const auto startName = files[type]->fileName();
+					if (files[type]->exists()) {
+						const auto stamp = QDateTime::currentDateTime().toString(
+							"yyyyMMdd_HHmmss_zzz");
+						auto backupName = QString();
+						for (auto suffix = 0; suffix != 100; ++suffix) {
+							backupName = startName;
+							backupName.chop(u".txt"_q.size());
+							backupName += u"_"_q + stamp + (suffix
+								? u"_"_q + QString::number(suffix)
+								: QString()) + u".txt"_q;
+							if (!QFile::exists(backupName)) {
+								break;
+							}
+							backupName.clear();
+						}
+						auto previous = QFile(startName);
+						if (backupName.isEmpty()
+							|| !previous.rename(backupName)) {
+							LOG(("Could not preserve oldest startup log '%1': %2")
+								.arg(startName, previous.errorString()));
+							return false;
+						}
+						LOG(("Preserved oldest startup log as '%1'").arg(backupName));
+					}
 				}
 			}
 		} else {

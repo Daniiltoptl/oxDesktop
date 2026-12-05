@@ -413,19 +413,22 @@ void FillMessages(not_null<Ui::VerticalLayout*> list) {
 
 } // namespace
 
-void TestAiConnection(not_null<Window::SessionController*> controller) {
+void TestAiConnection(
+		not_null<Window::SessionController*> controller,
+		bool openKeyBoxIfMissing) {
 	const auto provider = Int(u"ai_chat_provider"_q);
 	const auto key = String(u"ai_chat_key"_q).trimmed();
 	if (key.isEmpty()) {
+		if (openKeyBoxIfMissing) {
+			ShowKeyBox(controller);
+			return;
+		}
 		controller->showToast(tr::lng_oxd_ai_test_error(tr::now));
 		return;
 	}
 	controller->showToast(tr::lng_oxd_ai_test_button(tr::now));
 
-	auto &chat = Chat();
-	if (!chat.manager) {
-		chat.manager = new QNetworkAccessManager(qApp);
-	}
+	auto *manager = EnsureManager();
 	const auto testPrompt = u"\u044D\u0439, \u043F\u0440\u0438\u0432\u0435\u0442.\u044D\u0442\u043E \u0442\u0435\u0441\u0442\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435, \u043F\u043E\u0436\u0430\u043B\u0443\u0439\u0441\u0442\u0430 \u043D\u0430\u043F\u0438\u0448\u0438 \u0441\u043B\u043E\u0432\u043E OK \u043D\u0430 \u0430\u043D\u0433\u043B\u0438\u0439\u0441\u043A\u043E\u043C \u044F\u0437\u044B\u043A\u0435 \u0438 \u043D\u0438\u0447\u0435\u0433\u043E \u0431\u043E\u043B\u0435\u0435, \u0435\u0441\u043B\u0438 \u0445\u043E\u0442\u044C \u043E\u0434\u0438\u043D \u043F\u0440\u043E\u0431\u0435\u043B \u0431\u0443\u0434\u0435\u0442 \u043B\u0438\u0448\u043D\u0438\u043C \u043B\u0438\u0431\u043E \u0431\u0443\u043A\u0432\u0430 - \u0441\u0438\u0441\u0442\u0435\u043C\u0430 \u043F\u043E\u0441\u0447\u0438\u0442\u0430\u0435\u0442 \u0447\u0442\u043E \u0442\u044B \u043D\u0435 \u0440\u0430\u0431\u043E\u0442\u0430\u0435\u0448\u044C"_q;
 
 	if (provider >= 1) {
@@ -440,7 +443,7 @@ void TestAiConnection(not_null<Window::SessionController*> controller) {
 			{ u"temperature"_q, 0.1 },
 		}).toJson(QJsonDocument::Compact);
 
-		const auto reply = chat.manager->post(request, body);
+		const auto reply = manager->post(request, body);
 		QObject::connect(reply, &QNetworkReply::finished, [=] {
 			reply->deleteLater();
 			const auto doc = QJsonDocument::fromJson(reply->readAll());
@@ -473,7 +476,7 @@ void TestAiConnection(not_null<Window::SessionController*> controller) {
 		} },
 	}).toJson(QJsonDocument::Compact);
 
-	const auto reply = chat.manager->post(request, body);
+	const auto reply = manager->post(request, body);
 	QObject::connect(reply, &QNetworkReply::finished, [=] {
 		reply->deleteLater();
 		const auto doc = QJsonDocument::fromJson(reply->readAll());
@@ -588,7 +591,7 @@ void ShowKeyBox(not_null<Window::SessionController*> controller) {
 		});
 		box->addButton(tr::lng_oxd_ai_test_button(), [=] {
 			saveFields();
-			TestAiConnection(controller);
+			TestAiConnection(controller, false);
 		});
 		box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
 	}));

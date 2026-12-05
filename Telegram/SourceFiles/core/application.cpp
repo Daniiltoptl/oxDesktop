@@ -2208,6 +2208,12 @@ void Application::refreshApplicationIcon(Main::Session *session) {
 	Platform::SetApplicationIcon(Window::CreateIcon(
 		session,
 		Platform::IsMac()));
+	// Existing main windows hold explicit native icons. Updating QApplication's
+	// default icon alone only affects windows created later, leaving the taskbar
+	// icon stale until the account or window is recreated.
+	for (const auto &entry : _windows) {
+		entry.second->widget()->updateWindowIcon();
+	}
 }
 
 void Application::startShortcuts() {

@@ -469,12 +469,12 @@ void ApplyRoles(std::map<QString, QColor> &out, const Roles &r, bool dark) {
 
 	// folders side bar
 	same(u"sideBarBg"_q, u"surface_container_low"_q);
-	same(u"sideBarBgActive"_q, u"secondary_container"_q);
+	same(u"sideBarBgActive"_q, u"primary_container"_q);
 	set(u"sideBarBgRipple"_q, ripple(u"surface_container_low"_q));
 	same(u"sideBarTextFg"_q, u"on_surface_variant"_q);
-	same(u"sideBarTextFgActive"_q, u"on_secondary_container"_q);
+	same(u"sideBarTextFgActive"_q, u"on_primary_container"_q);
 	same(u"sideBarIconFg"_q, u"on_surface_variant"_q);
-	same(u"sideBarIconFgActive"_q, u"on_secondary_container"_q);
+	same(u"sideBarIconFgActive"_q, u"on_primary_container"_q);
 	same(u"sideBarBadgeBg"_q, u"primary"_q);
 	same(u"sideBarBadgeBgMuted"_q, u"outline"_q);
 	same(u"sideBarBadgeFg"_q, u"on_primary"_q);

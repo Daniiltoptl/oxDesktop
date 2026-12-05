@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/history_view_contact_status.h"
 
+#include "extera/extera_config.h"
+#include "extera/extera_icon_pack.h"
 #include "extera/extera_streamer.h"
 #include "lang/lang_keys.h"
 #include "ui/controls/userpic_button.h"
@@ -58,6 +60,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_info.h"
 #include "styles/style_menu_icons.h"
 #include "styles/style_widgets.h"
+
+#include <QtGui/QLinearGradient>
 
 namespace HistoryView {
 namespace {
@@ -147,7 +151,8 @@ void FinalizeSetBotPhotoFirstOpenState(not_null<PeerData*> peer) {
 
 [[nodiscard]] object_ptr<Ui::AbstractButton> MakeIconButton(
 		QWidget *parent,
-		const style::icon &icon) {
+		const style::icon &icon,
+		QString resourceName = {}) {
 	auto result = object_ptr<Ui::RippleButton>(
 		parent,
 		st::historyContactStatusButton.ripple);
@@ -157,8 +162,16 @@ void FinalizeSetBotPhotoFirstOpenState(not_null<PeerData*> peer) {
 		auto p = QPainter(raw);
 		p.fillRect(raw->rect(), st::historyContactStatusButton.bgColor);
 		raw->paintRipple(p, 0, 0);
-		icon.paintInCenter(p, raw->rect());
+		if (resourceName.isEmpty()
+				|| !Extera::IconPacks::Paint(p, resourceName, raw->rect())) {
+			icon.paintInCenter(p, raw->rect());
+		}
 	}, raw->lifetime());
+	if (!resourceName.isEmpty()) {
+		Extera::IconPacks::Changes() | rpl::on_next([=] {
+			raw->update();
+		}, raw->lifetime());
+	}
 	return result;
 }
 
@@ -316,7 +329,10 @@ ContactStatus::Bar::Bar(
 	this,
 	tr::lng_new_contact_unarchive(tr::now).toUpper(),
 	st::historyContactStatusButton)
-, _unarchiveIcon(MakeIconButton(this, st::menuIconUnarchive))
+, _unarchiveIcon(MakeIconButton(
+	this,
+	st::menuIconUnarchive,
+	u"msg_unarchive"_q))
 , _block(
 	this,
 	tr::lng_new_contact_block(tr::now).toUpper(),
@@ -329,7 +345,10 @@ ContactStatus::Bar::Bar(
 	this,
 	QString(),
 	st::historyContactStatusBlock)
-, _reportIcon(MakeIconButton(this, st::menuIconReportAttention))
+, _reportIcon(MakeIconButton(
+	this,
+	st::menuIconReportAttention,
+	u"msg_report"_q))
 , _close(this, st::historyReplyCancel)
 , _requestChatBg(this, st::historyContactStatusButton)
 , _requestChatInfo(
@@ -1126,6 +1145,16 @@ BusinessBotStatus::Bar::Bar(QWidget *parent)
 	rpl::single(QString()),
 	st::historyBusinessBotToggle)
 , _settings(this, st::historyBusinessBotSettings) {
+	// The legacy branch paints an explicit background. Start transparent so
+	// the MD3 surface can composite over the chat on the first frame.
+	setAttribute(Qt::WA_OpaquePaintEvent, false);
+	setAttribute(Qt::WA_NoSystemBackground, true);
+	_settings->setIconPainter([](QPainter &p, QRect rect, QColor) {
+		return Extera::IconPacks::Paint(p, u"ic_ab_other"_q, rect);
+	});
+	Extera::IconPacks::Changes() | rpl::on_next([=] {
+		_settings->update();
+	}, lifetime());
 	_name->setAttribute(Qt::WA_TransparentForMouseEvents);
 	_status->setAttribute(Qt::WA_TransparentForMouseEvents);
 	_togglePaused->setFullRadius(true);
@@ -1218,7 +1247,45 @@ void BusinessBotStatus::Bar::showMenu() {
 
 void BusinessBotStatus::Bar::paintEvent(QPaintEvent *e) {
 	QPainter p(this);
-	p.fillRect(e->rect(), st::historyContactStatusButton.bgColor);
+	const auto material = Extera::Bool(u"material_design"_q)
+		&& Extera::Bool(u"ox_md3_chats"_q, true);
+	if (!material) {
+		p.fillRect(e->rect(), st::historyContactStatusButton.bgColor);
+		return;
+	}
+
+	const auto surface = QRectF(rect()).adjusted(
+		style::ConvertScale(8),
+		style::ConvertScale(2),
+		-style::ConvertScale(8),
+		-style::ConvertScale(2));
+	const auto radius = std::min(
+		surface.height() / 2.,
+		double(style::ConvertScale(18)));
+	p.setRenderHint(QPainter::Antialiasing);
+	p.setPen(Qt::NoPen);
+	auto fill = st::historyContactStatusButton.bgColor;
+	fill.setAlpha(176);
+	p.setBrush(fill);
+	p.drawRoundedRect(surface, radius, radius);
+
+	auto tint = st::windowBgActive->c;
+	tint.setAlpha(14);
+	auto wash = QLinearGradient(surface.topLeft(), surface.bottomLeft());
+	wash.setColorAt(0., tint);
+	tint.setAlpha(0);
+	wash.setColorAt(1., tint);
+	p.setBrush(wash);
+	p.drawRoundedRect(
+		surface.adjusted(1., 1., -1., -1.),
+		std::max(0., radius - 1.),
+		std::max(0., radius - 1.));
+
+	auto outline = st::windowBgActive->c;
+	outline.setAlpha(48);
+	p.setBrush(Qt::NoBrush);
+	p.setPen(QPen(outline, 1.));
+	p.drawRoundedRect(surface, radius, radius);
 }
 
 int BusinessBotStatus::Bar::resizeGetHeight(int newWidth) {

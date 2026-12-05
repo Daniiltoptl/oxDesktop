@@ -19,7 +19,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include <QtGui/QtEvents>
 #include <QtGui/QLinearGradient>
-#include <QtGui/QPainterPath>
 
 namespace Ui {
 
@@ -30,8 +29,15 @@ rpl::producer<> customEmojiPausedChanges,
 BackdropPainter backdrop)
 : _wrap(parent, object_ptr<RpWidget>(parent))
 , _shadow(std::make_unique<PlainShadow>(_wrap.parentWidget()))
-, _customEmojiPaused(std::move(customEmojiPaused))
-, _backdrop(std::move(backdrop)) {
+, _customEmojiPaused(std::move(customEmojiPaused)) {
+	Q_UNUSED(backdrop);
+	// The legacy branch fills the complete row explicitly; keeping parent
+	// background erasure off is safe there and allows MD3 glass to show through
+	// before the first paint callback runs.
+	_wrap.setAttribute(Qt::WA_OpaquePaintEvent, false);
+	_wrap.setAttribute(Qt::WA_NoSystemBackground, true);
+	_wrap.entity()->setAttribute(Qt::WA_OpaquePaintEvent, false);
+	_wrap.entity()->setAttribute(Qt::WA_NoSystemBackground, true);
 	_wrap.hide(anim::type::instant);
 	_shadow->hide();
 
@@ -48,7 +54,6 @@ BackdropPainter backdrop)
 		auto p = QPainter(_wrap.entity());
 		const auto material = Extera::Bool(u"material_design"_q)
 			&& Extera::Bool(u"ox_md3_chats"_q, true);
-		_wrap.setAttribute(Qt::WA_OpaquePaintEvent, !material);
 		if (!material) {
 			p.fillRect(clip, st::historyPinnedBg);
 			return;
@@ -72,22 +77,15 @@ BackdropPainter backdrop)
 			surface.translated(0., style::ConvertScale(2)),
 			radius + 1.,
 			radius + 1.);
-		if (_backdrop) {
-			p.save();
-			auto shape = QPainterPath();
-			shape.addRoundedRect(surface, radius, radius);
-			p.setClipPath(shape);
-			_backdrop(p, _wrap.entity(), surface.toAlignedRect());
-			p.restore();
-		}
-
+		// Keep the row below composited through the glass surface. Painting a
+		// wallpaper snapshot here hides the actual messages behind this bar.
 		auto fill = st::historyPinnedBg->c;
-		fill.setAlpha(194);
+		fill.setAlpha(174);
 		p.setBrush(fill);
 		p.drawRoundedRect(surface, radius, radius);
 
 		auto highlight = st::windowBgActive->c;
-		highlight.setAlpha(14);
+		highlight.setAlpha(18);
 		auto wash = QLinearGradient(surface.topLeft(), surface.bottomLeft());
 		wash.setColorAt(0., highlight);
 		highlight.setAlpha(0);
@@ -99,7 +97,7 @@ BackdropPainter backdrop)
 			std::max(0., radius - 1.));
 
 		auto outline = st::windowBgActive->c;
-		outline.setAlpha(40);
+		outline.setAlpha(52);
 		p.setBrush(Qt::NoBrush);
 		p.setPen(QPen(outline, 1.));
 		p.drawRoundedRect(surface, radius, radius);

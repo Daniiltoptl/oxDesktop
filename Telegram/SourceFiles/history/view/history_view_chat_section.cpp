@@ -2598,10 +2598,16 @@ void ChatWidget::sendTextWithTags(
 		? session().data().message(originalReplyTo.messageId)
 		: nullptr;
 	auto quotedDeletedText = false;
+	const auto &selectedReplyQuote = originalReplyTo.richQuote
+		? originalReplyTo.richQuote->text
+		: originalReplyTo.quote;
 	if (deletedReply
 		&& deletedReply->isDeleted()
-		&& Extera::Bool(u"quote_reply"_q)) {
-		const auto original = deletedReply->originalText();
+		&& (!selectedReplyQuote.empty()
+			|| Extera::Bool(u"quote_reply"_q))) {
+		const auto original = selectedReplyQuote.empty()
+			? deletedReply->originalText()
+			: selectedReplyQuote;
 		auto quote = original.text.left(128);
 		if (!quote.isEmpty() && quote.back().isHighSurrogate()) {
 			quote.chop(1);

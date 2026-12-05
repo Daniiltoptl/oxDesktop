@@ -270,7 +270,7 @@ void AboutBox(
 				0);
 		}, top->lifetime());
 		using MenuPtr = base::unique_qptr<Ui::PopupMenu>;
-		const auto menu = top->lifetime().make_state<MenuPtr>();
+		const auto menu = box->lifetime().make_state<MenuPtr>();
 		top->setClickedCallback([=] {
 			*menu = base::make_unique_q<Ui::PopupMenu>(
 				box->window(),
@@ -315,8 +315,12 @@ void ShowReportSponsoredBox(
 			const auto &repeatRequest,
 			Data::SponsoredReportResult::Id id) -> void {
 		report.callback(id, [=](const Data::SponsoredReportResult &result) {
+			if (!show->valid()) {
+				return;
+			}
 			if (!result.error.isEmpty()) {
 				show->showToast(result.error);
+				return;
 			}
 			if (!result.options.empty()) {
 				show->show(Box([=](not_null<Ui::GenericBox*> box) {

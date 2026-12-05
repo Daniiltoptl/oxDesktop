@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "settings/sections/settings_passkeys.h"
 
+#include "extera/extera_icon_pack.h"
+
 #include "base/unixtime.h"
 #include "core/application.h"
 #include "core/ui_integration.h"
@@ -196,6 +198,15 @@ void Passkeys::setupContent() {
 				const auto menu = Ui::CreateChild<Ui::IconButton>(
 					button,
 					st::themesMenuToggle);
+				menu->setIconPainter([](QPainter &p, QRect rect, QColor) {
+					return Extera::IconPacks::Paint(
+						p,
+						u"ic_ab_other"_q,
+						rect);
+				});
+				Extera::IconPacks::Changes() | rpl::on_next([=] {
+					menu->update();
+				}, menu->lifetime());
 				menu->setClickedCallback([=] {
 					const auto popup = Ui::CreateChild<Ui::PopupMenu>(
 						menu,

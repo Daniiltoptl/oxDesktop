@@ -368,21 +368,24 @@ void FilterRowButton::paintEvent(QPaintEvent *e) {
 			return;
 		}
 
-		auto hq = PainterHighQualityEnabler(p);
-		const auto iconWidth = icon->width() - style::ConvertScale(9);
-		const auto scale = st::settingsIconAdd.width() / float64(iconWidth);
-		p.translate(
-			st::settingsButtonActive.iconLeft,
-			(height() - icon->height() * scale) / 2);
-		p.translate(-iconWidth / 2, -iconWidth / 2);
-		p.scale(scale, scale);
-		p.translate(iconWidth / 2, iconWidth / 2);
-		icon->paint(
-			p,
-			0,
-			0,
-			width(),
-			color);
+		const auto paintPack = Ui::MakeFilterIconPackPainter(_icon);
+		if (!paintPack || !paintPack(p, rect, color)) {
+			auto hq = PainterHighQualityEnabler(p);
+			const auto iconWidth = icon->width() - style::ConvertScale(9);
+			const auto scale = st::settingsIconAdd.width() / float64(iconWidth);
+			p.translate(
+				st::settingsButtonActive.iconLeft,
+				(height() - icon->height() * scale) / 2);
+			p.translate(-iconWidth / 2, -iconWidth / 2);
+			p.scale(scale, scale);
+			p.translate(iconWidth / 2, iconWidth / 2);
+			icon->paint(
+				p,
+				0,
+				0,
+				width(),
+				color);
+		}
 	}
 }
 

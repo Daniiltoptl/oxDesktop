@@ -7,8 +7,13 @@
 #include "tray.h"
 #include "ui/painter.h"
 #include "window/main_window.h"
+#ifdef Q_OS_LINUX
+#include "platform/platform_specific.h"
+#endif
 
 #include <QtCore/QBuffer>
+#include <QtCore/QDir>
+#include <QtCore/QFileInfo>
 #include <QtCore/QSettings>
 #include <QtCore/QStandardPaths>
 
@@ -235,6 +240,11 @@ std::vector<Variant> Variants() {
 	};
 }
 
+bool UsesCustomIcon() {
+	return !Extera::String(u"app_icon"_q).isEmpty()
+		|| Extera::Bool(u"app_icon_square"_q);
+}
+
 QImage Render(int size, const QString &id, bool square) {
 	const auto variants = Variants();
 	const auto i = ranges::find(variants, id, &Variant::id);
@@ -308,6 +318,14 @@ void ApplyToShortcuts() {
 	}
 	UpdatePinned(icon);
 	SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
+#elif defined(Q_OS_LINUX)
+	const auto iconPath = QStandardPaths::writableLocation(
+		QStandardPaths::GenericDataLocation)
+		+ u"/icons/hicolor/256x256/apps/"_q
+		+ Platform::ApplicationIconName()
+		+ u".png"_q;
+	QDir().mkpath(QFileInfo(iconPath).absolutePath());
+	Current(256).save(iconPath, "PNG");
 #endif
 }
 

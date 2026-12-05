@@ -11709,9 +11709,91 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 	} else {
 		const auto headerBottom = _field->y() - st::historySendPadding;
 		if (backy < headerBottom) {
-			p.fillRect(
-				myrtlrect(0, backy, width(), headerBottom - backy),
-				st::historyReplyBg);
+			// Keep the reply/forward preview on its own rounded glass surface.
+			// The surrounding area stays transparent so the chat wallpaper remains
+			// visible at the corners, matching the MD3 composer capsule below.
+			const auto margin = style::ConvertScale(8);
+			const auto surface = QRectF(
+				margin,
+				backy + style::ConvertScale(3),
+				width() - 2 * margin,
+				headerBottom - backy - style::ConvertScale(6));
+			const auto radius = std::min(
+				surface.height() / 2.,
+				double(style::ConvertScale(16)));
+			if (surface.width() > 0. && surface.height() > 0.) {
+				p.save();
+				p.setRenderHint(QPainter::Antialiasing);
+				p.setPen(Qt::NoPen);
+				p.setBrush(QColor(0, 0, 0, 14));
+				p.drawRoundedRect(
+					surface.translated(0., style::ConvertScale(2)),
+					radius + 1.,
+					radius + 1.);
+
+				const auto theme = controller()->currentChatTheme();
+				const auto fillSize = QSize(
+					width(),
+					controller()->content()->height());
+				const auto &backgroundState = theme->backgroundState(fillSize);
+				const auto &background =
+					(backgroundState.now.area == fillSize
+						&& !backgroundState.now.pixmap.isNull())
+					? backgroundState.now
+					: backgroundState.was;
+				if (background.area == fillSize
+					&& !background.pixmap.isNull()) {
+					const auto target = surface.toAlignedRect();
+					const auto sourceOrigin = mapTo(
+						controller()->content(),
+						target.topLeft());
+					const auto source = QRect(sourceOrigin, target.size())
+						.translated(0,
+							-controller()->content()->backgroundFromY())
+						.translated(-background.x, -background.y);
+					auto shape = QPainterPath();
+					shape.addRoundedRect(surface, radius, radius);
+					p.save();
+					p.setClipPath(shape);
+					Ui::PaintBlurredChatBackground(
+						p,
+						background,
+						target,
+						source);
+					p.restore();
+				}
+
+				auto fill = st::historyReplyBg->c;
+				fill.setAlpha(
+					Extera::Bool(u"ox_md3_glow"_q, true) ? 132 : 148);
+				p.setBrush(fill);
+				p.drawRoundedRect(surface, radius, radius);
+
+				auto accent = st::windowBgActive->c;
+				accent.setAlpha(
+					Extera::Bool(u"ox_md3_glow"_q, true) ? 14 : 8);
+				auto wash = QLinearGradient(
+					surface.topLeft(),
+					surface.bottomLeft());
+				wash.setColorAt(0., accent);
+				accent.setAlpha(0);
+				wash.setColorAt(1., accent);
+				p.setBrush(wash);
+				p.drawRoundedRect(
+					surface.adjusted(1., 1., -1., -1.),
+					std::max(0., radius - 1.),
+					std::max(0., radius - 1.));
+
+				auto outline = Extera::Bool(u"ox_md3_glow"_q, true)
+					? st::windowBgActive->c
+					: st::historyComposeIconFg->c;
+				outline.setAlpha(
+					Extera::Bool(u"ox_md3_glow"_q, true) ? 42 : 28);
+				p.setBrush(Qt::NoBrush);
+				p.setPen(QPen(outline, 1.));
+				p.drawRoundedRect(surface, radius, radius);
+				p.restore();
+			}
 		}
 		if (!inputOverride) {
 			// The input field itself is transparent in MD3 mode. Give it a
@@ -11771,7 +11853,7 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 
 				auto fill = st::historyComposeAreaBg->c;
 				fill.setAlpha(
-					Extera::Bool(u"ox_md3_glow"_q, true) ? 178 : 192);
+					Extera::Bool(u"ox_md3_glow"_q, true) ? 164 : 176);
 				p.setBrush(fill);
 				p.drawRoundedRect(surface, radius, radius);
 

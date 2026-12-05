@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "base/platform/base_platform_info.h"
 #include "core/application.h"
+#include "extera/extera_lastseen.h"
 #include "storage/storage_account.h"
 #include "storage/storage_domain.h" // Storage::StartResult.
 #include "storage/serialize_common.h"
@@ -53,6 +54,10 @@ Account::Account(not_null<Domain*> domain, const QString &dataName, int index)
 
 Account::~Account() {
 	if (const auto session = maybeSession()) {
+		// Flush the locally observed online timestamps while the account storage
+		// path and session are still alive. The normal save is debounced, so a
+		// quick application exit could otherwise lose the last few seconds.
+		Extera::Lastseen::Save(local().accountPath());
 		session->saveSettingsNowIfNeeded();
 		_local->writeSearchSuggestionsIfNeeded();
 	}

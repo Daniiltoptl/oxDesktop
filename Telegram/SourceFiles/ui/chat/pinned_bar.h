@@ -76,7 +76,6 @@ private:
 
 	std::unique_ptr<Ui::PlainShadow> _shadow;
 	Fn<bool()> _customEmojiPaused;
-	BackdropPainter _backdrop;
 	rpl::event_stream<> _barClicks;
 	rpl::event_stream<> _barRightClicks;
 	rpl::event_stream<> _contextMenuRequested;

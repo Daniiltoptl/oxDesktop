@@ -32,6 +32,8 @@ constexpr auto kRestartDelay = crl::time(3000);
 // Give new routes time to connect before replacing the process and its streams.
 constexpr auto kRestartCooldown = crl::time(60000);
 constexpr auto kMaxRestarts = 5;
+constexpr auto kMinimumAutoRetryDelay = 5000;
+constexpr auto kMaximumAutoRetryDelay = 60000;
 
 std::atomic<bool> gProxyActive{ false };
 std::atomic<int> gProxyPort{ kDefaultPort };
@@ -76,6 +78,23 @@ State &Instance() {
                 return true;
         }();
         return result;
+}
+
+[[nodiscard]] int ConfiguredAutoTimeout() {
+	return std::clamp(
+		Extera::Int(u"ws_proxy_auto_timeout_ms"_q),
+		1000,
+		kMaximumAutoRetryDelay);
+}
+
+[[nodiscard]] crl::time ConfiguredAutoRetryDelay() {
+	// Avoid a tight retry loop when the direct connection and the bypass are
+	// both unavailable. The setting still controls the next retry, bounded to
+	// the same 5..60 second window as the retry policy.
+	return crl::time(std::clamp(
+		ConfiguredAutoTimeout(),
+		kMinimumAutoRetryDelay,
+		kMaximumAutoRetryDelay));
 }
 
 [[nodiscard]] QString NativeBinary() {
@@ -143,7 +162,7 @@ void ScheduleRestart() {
 		// of leaving the client with a dead 127.0.0.1 proxy selected.
 		LOG(("oxWsProxy: giving up after %1 restarts, retrying later").arg(
 			kMaxRestarts));
-		state.nextAutoAttemptAt = crl::now() + 60000;
+		state.nextAutoAttemptAt = crl::now() + ConfiguredAutoRetryDelay();
 		if (Enabled()) {
 			SetEnabled(false);
 		}
@@ -182,8 +201,14 @@ void ScheduleRestart() {
 			LOG(("oxWsProxy: preserved previous log as %1").arg(backup));
 			return true;
 		}
-		LOG(("oxWsProxy: could not preserve log '%1': %2"
-			).arg(path, current.errorString()));
+		const auto renameError = current.errorString();
+		if (current.copy(backup)) {
+			LOG(("oxWsProxy: copied previous log as %1 after rename failed: %2")
+				.arg(backup, renameError));
+			return true;
+		}
+		LOG(("oxWsProxy: could not preserve log '%1' (rename: %2, copy: %3)"
+			).arg(path, renameError, current.errorString()));
 		return false;
 	}
 	LOG(("oxWsProxy: could not create a unique backup name for '%1'").arg(path));
@@ -354,8 +379,16 @@ void Start() {
 		Config::Instance().changes(
 		) | rpl::filter([](const QString &key) {
 			return key == u"ws_proxy_auto"_q || key == u"ws_proxy_auto_timeout_ms"_q;
-		}) | rpl::on_next([] {
+		}) | rpl::on_next([](const QString &key) {
 			auto &state = Instance();
+			if (key == u"ws_proxy_auto_timeout_ms"_q
+				&& state.nextAutoAttemptAt > crl::now()) {
+				state.nextAutoAttemptAt = crl::now()
+					+ ConfiguredAutoRetryDelay();
+			} else if (key == u"ws_proxy_auto"_q
+				&& !Extera::Bool(u"ws_proxy_auto"_q)) {
+				state.nextAutoAttemptAt = 0;
+			}
 			if (state.autoTimer) {
 				state.autoTimer->cancel();
 			}
@@ -479,7 +512,8 @@ void StartAutoTimer() {
 							return;
 						}
 						LOG(("oxWsProxy: automatic bypass did not connect in 30s; retry direct connection"));
-						state.nextAutoAttemptAt = crl::now() + 60000;
+						state.nextAutoAttemptAt = crl::now()
+							+ ConfiguredAutoRetryDelay();
 						SetEnabled(false);
 					});
 				}
@@ -489,7 +523,7 @@ void StartAutoTimer() {
 		});
 	}
 	if (!state.autoTimer->isActive()) {
-		const auto configured = std::clamp(Extera::Int(u"ws_proxy_auto_timeout_ms"_q), 1000, 60000);
+		const auto configured = ConfiguredAutoTimeout();
 		state.autoTimer->callOnce(std::max(crl::time(configured), state.nextAutoAttemptAt - crl::now()));
 	}
 }
@@ -498,6 +532,8 @@ void HandleConnectionState(int32 connectionState) {
 	auto &state = Instance();
 	if (connectionState == MTP::ConnectedState) {
 		state.isConnected = true;
+		state.restarts = 0;
+		state.nextAutoAttemptAt = 0;
 		state.autoFallbackAttempt = 0;
 		if (state.autoTimer) {
 			state.autoTimer->cancel();

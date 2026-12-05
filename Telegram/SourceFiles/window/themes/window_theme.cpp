@@ -370,6 +370,11 @@ void ApplyLegacyBlueAccentRoles(
 	apply(qstr("sideBarTextFgActive"), QColor(100, 185, 250));
 	apply(qstr("sideBarIconFgActive"), QColor(94, 181, 247));
 	apply(qstr("sideBarBadgeBg"), QColor(94, 181, 247));
+	// The default embedded theme keeps unread chat counters on Telegram blue,
+	// which is unrelated to Aero Delta's red accent hue and escapes the regular
+	// hue-based accent pass.
+	apply(qstr("dialogsUnreadBg"), QColor(64, 130, 188));
+	apply(qstr("dialogsUnreadBgOver"), QColor(64, 130, 188));
 }
 
 bool LoadTheme(

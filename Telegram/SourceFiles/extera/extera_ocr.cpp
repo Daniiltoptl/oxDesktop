@@ -56,6 +56,7 @@ namespace {
 
 constexpr auto kMaxUploadBytes = qsizetype(1024 * 1024);
 constexpr auto kPreviewMaxHeight = 160;
+constexpr auto kPreviewMinHeight = 96;
 constexpr auto kPreviewPadding = 8;
 constexpr auto kCardRadius = 14.;
 constexpr auto kPreviewRadius = 10.;
@@ -680,13 +681,22 @@ void TranslateText(
 	});
 }
 
+void PaintSurface(
+		QPainter &p,
+		const QRectF &rect,
+		float64 radius = kCardRadius) {
+	auto outline = st::boxDividerBg->c;
+	outline.setAlphaF(0.35);
+	p.setPen(QPen(outline, 1.));
+	p.setBrush(st::windowBgOver);
+	p.drawRoundedRect(rect.adjusted(.5, .5, -.5, -.5), radius, radius);
+}
+
 void PaintSurfaceCard(not_null<Ui::RpWidget*> widget, float64 radius = kCardRadius) {
 	widget->paintRequest() | rpl::on_next([=] {
 		auto p = QPainter(widget);
 		auto hq = PainterHighQualityEnabler(p);
-		p.setPen(Qt::NoPen);
-		p.setBrush(st::windowBgOver);
-		p.drawRoundedRect(widget->rect(), radius, radius);
+		PaintSurface(p, widget->rect(), radius);
 	}, widget->lifetime());
 }
 
@@ -758,21 +768,28 @@ void ExtractAndShowBox(
 		const auto content = box->verticalLayout();
 
 		if (!image.isNull()) {
+			const auto previewWidth = std::max(
+				1,
+				st::boxWideWidth * 3 / 2 - 48);
+			const auto fittedHeight = image.width() > 0
+				? int(std::clamp<qint64>(
+					(qint64(image.height()) * previewWidth) / image.width(),
+					0,
+					kPreviewMaxHeight))
+				: kPreviewMinHeight;
 			const auto previewHeight = std::clamp(
-				image.height() + kPreviewPadding * 2,
-				88,
+				fittedHeight + kPreviewPadding * 2,
+				kPreviewMinHeight,
 				kPreviewMaxHeight);
 			const auto preview = content->add(
 				object_ptr<Ui::RpWidget>(content),
-				style::margins(16, 4, 16, 10));
+				style::margins(20, 8, 20, 12));
 			preview->resize(preview->width(), previewHeight);
 			preview->paintRequest() | rpl::on_next([=] {
 				auto p = QPainter(preview);
 				auto hq = PainterHighQualityEnabler(p);
 				const auto outer = preview->rect();
-				p.setPen(Qt::NoPen);
-				p.setBrush(st::windowBgOver);
-				p.drawRoundedRect(outer, kCardRadius, kCardRadius);
+				PaintSurface(p, outer);
 
 				const auto inner = outer.adjusted(
 					kPreviewPadding,
@@ -807,19 +824,17 @@ void ExtractAndShowBox(
 			OcrStatus::Recognizing);
 		const auto statusCard = content->add(
 			object_ptr<Ui::VerticalLayout>(content),
-			style::margins(16, 0, 16, 10));
+			style::margins(20, 0, 20, 12));
 		statusCard->paintRequest() | rpl::on_next([=] {
 			auto p = QPainter(statusCard);
 			auto hq = PainterHighQualityEnabler(p);
-			p.setPen(Qt::NoPen);
-			p.setBrush(st::windowBgOver);
-			p.drawRoundedRect(statusCard->rect(), 12., 12.);
+			PaintSurface(p, statusCard->rect(), 12.);
 
 			auto color = st::windowSubTextFg->c;
 			if (*statusState == OcrStatus::Done) {
 				color = st::windowActiveTextFg->c;
 			} else if (*statusState == OcrStatus::Error) {
-				color = QColor(0xe5, 0x53, 0x4b);
+				color = st::boxTextFgError->c;
 			} else if (*statusState == OcrStatus::Recognizing) {
 				color = st::windowActiveTextFg->c;
 				color.setAlphaF(0.65);
@@ -835,20 +850,27 @@ void ExtractAndShowBox(
 					? strings.recognizingLocal
 					: strings.recognizing,
 				st::exteraSubtitle),
-			style::margins(30, 10, 14, 10));
+			style::margins(32, 12, 16, 12));
 
 		const auto textCard = content->add(
 			object_ptr<Ui::VerticalLayout>(content),
-			style::margins(16, 0, 16, 10));
+			style::margins(20, 0, 20, 12));
 		PaintSurfaceCard(textCard);
+		textCard->add(
+			object_ptr<Ui::FlatLabel>(
+				textCard,
+				strings.placeholder,
+				st::exteraSubtitle),
+			style::margins(16, 12, 16, 4));
 
 		const auto field = textCard->add(
 			object_ptr<Ui::InputField>(
 				textCard,
 				st::defaultInputField,
 				Ui::InputField::Mode::MultiLine,
-				rpl::single(strings.placeholder)),
-			style::margins(14, 8, 14, 12));
+				rpl::single(QString())),
+			style::margins(12, 0, 12, 12));
+		field->setAccessibleName(strings.placeholder);
 		field->setMinHeight(108);
 		field->setMaxHeight(260);
 
@@ -856,7 +878,7 @@ void ExtractAndShowBox(
 			object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
 				content,
 				object_ptr<Ui::VerticalLayout>(content),
-				style::margins(16, 0, 16, 10)));
+				style::margins(20, 0, 20, 12)));
 		translationWrap->toggle(false, anim::type::instant);
 		const auto translationCard = translationWrap->entity();
 		PaintSurfaceCard(translationCard);

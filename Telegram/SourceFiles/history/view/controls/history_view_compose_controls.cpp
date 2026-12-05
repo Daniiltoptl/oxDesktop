@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/controls/history_view_compose_controls.h"
 
 #include "extera/extera_config.h"
+#include "extera/extera_icon_pack.h"
 
 #include "history/view/controls/history_view_bot_menu_button.h"
 
@@ -361,6 +362,10 @@ FieldHeader::FieldHeader(
 , _data(&_show->session().data())
 , _cancel(Ui::CreateChild<Ui::IconButton>(this, st::historyReplyCancel)) {
 	_cancel->setAccessibleName(tr::lng_cancel(tr::now));
+	// The parent paints the reply surface in MD3 mode; prevent the child from
+	// clearing that backing with an opaque QWidget background before painting.
+	setAttribute(Qt::WA_OpaquePaintEvent, false);
+	setAttribute(Qt::WA_NoSystemBackground, true);
 	_updateEditTimeLeftDisplay.setCallback([=] { update(); });
 	resize(QSize(parent->width(), st::historyReplyHeight));
 	init();
@@ -392,6 +397,10 @@ void FieldHeader::init() {
 		updateVisible();
 	}, lifetime());
 
+	Extera::IconPacks::Changes() | rpl::on_next([=] {
+		update();
+	}, lifetime());
+
 	const auto updateDisplayedReply = [=] {
 		if (!_editMsgId.current()) {
 			setShownMessage(_data->message(displayedReplyingToMessage().messageId));
@@ -402,7 +411,11 @@ void FieldHeader::init() {
 	) | rpl::on_next([=] {
 		Painter p(this);
 		p.setInactive(_show->paused(Window::GifPauseReason::Any));
-		p.fillRect(rect(), st::historyComposeAreaBg);
+		const auto material = Extera::Bool(u"material_design"_q)
+			&& Extera::Bool(u"ox_md3_chats"_q, true);
+		if (!material) {
+			p.fillRect(rect(), st::historyComposeAreaBg);
+		}
 
 		const auto position = st::historyReplyIconPosition;
 		if (_suggestOptions) {
@@ -412,13 +425,23 @@ void FieldHeader::init() {
 		} else if (isEditingMessage()) {
 			st::historyEditIcon.paint(p, position, width());
 		} else if (const auto reply = displayedReplyingToMessage(); reply.replying()) {
-			if (!HistoryView::Reply::ComposePreviewQuote(reply).empty()) {
-				st::historyQuoteIcon.paint(p, position, width());
-			} else {
-				st::historyReplyIcon.paint(p, position, width());
+			const auto quote = !HistoryView::Reply::ComposePreviewQuote(reply).empty();
+			if (!Extera::IconPacks::Paint(
+					p,
+					u"input_reply"_q,
+					QRect(position, st::historyReplyIcon.size()))) {
+				(quote ? st::historyQuoteIcon : st::historyReplyIcon).paint(
+					p,
+					position,
+					width());
 			}
 		} else if (readyToForward()) {
-			st::historyForwardIcon.paint(p, position, width());
+			if (!Extera::IconPacks::Paint(
+					p,
+					u"input_forward"_q,
+					QRect(position, st::historyForwardIcon.size()))) {
+				st::historyForwardIcon.paint(p, position, width());
+			}
 		}
 
 		if (_preview.parsed) {
@@ -1305,6 +1328,40 @@ ComposeControls::ComposeControls(
 , _unavailableEmojiPasted(std::move(descriptor.unavailableEmojiPasted))
 , _saveDraftTimer([=] { saveDraft(); })
 , _saveCloudDraftTimer([=] { saveCloudDraft(); }) {
+	const auto packPainter = [](QString resourceName) {
+		return [resourceName = std::move(resourceName)](
+				QPainter &p,
+				QRect rect,
+				QColor) {
+			return Extera::IconPacks::Paint(p, resourceName, rect);
+		};
+	};
+	if (_attachToggle) {
+		_attachToggle->setIconPainter(packPainter(u"input_attach"_q));
+	}
+	if (_sendAsFile) {
+		_sendAsFile->setIconPainter(packPainter(u"input_forward"_q));
+	}
+	_tabbedSelectorToggle->setIconPainter(packPainter(u"input_smile"_q));
+	Extera::IconPacks::Changes() | rpl::on_next([=] {
+		if (_attachToggle) {
+			_attachToggle->update();
+		}
+		if (_sendAsFile) {
+			_sendAsFile->update();
+		}
+		if (_botKeyboardShow) {
+			_botKeyboardShow->update();
+		}
+		if (_botKeyboardHide) {
+			_botKeyboardHide->update();
+		}
+		if (_giftToUser) {
+			_giftToUser->update();
+		}
+		_tabbedSelectorToggle->update();
+		_send->update();
+	}, _wrap->lifetime());
 	if (_st.radius > 0) {
 		_backgroundRect.emplace(_st.radius, _st.bg);
 	}
@@ -1385,6 +1442,7 @@ ComposeControls::ComposeControls(
 				_botKeyboardShow = base::make_unique_q<Ui::IconButton>(
 					_wrap.get(),
 					st::historyBotKeyboardShow);
+				_botKeyboardShow->setIconPainter(packPainter(u"input_keyboard"_q));
 				_botKeyboardShow->setAccessibleName(
 					tr::lng_bot_keyboard_show(tr::now));
 				_botKeyboardShow->show();
@@ -1411,6 +1469,7 @@ ComposeControls::ComposeControls(
 				_botKeyboardHide = base::make_unique_q<Ui::IconButton>(
 					_wrap.get(),
 					st::historyBotKeyboardHide);
+				_botKeyboardHide->setIconPainter(packPainter(u"input_keyboard"_q));
 				_botKeyboardHide->setAccessibleName(
 					tr::lng_bot_keyboard_hide(tr::now));
 				_botKeyboardHide->show();
@@ -5633,6 +5692,9 @@ void ComposeControls::refreshSendGiftToggle() {
 		_giftToUser = base::make_unique_q<Ui::IconButton>(
 			_wrap.get(),
 			st::historyGiftToUser);
+		_giftToUser->setIconPainter([](QPainter &p, QRect rect, QColor) {
+			return Extera::IconPacks::Paint(p, u"input_gift_s"_q, rect);
+		});
 		_giftToUser->setAccessibleName(tr::lng_gift_send_title(tr::now));
 		_giftToUser->setClickedCallback([=] {
 			Ui::ShowStarGiftBox(_regularWindow, user);
@@ -5725,83 +5787,9 @@ void ComposeControls::paintBackground(QPainter &p, QRect full, QRect clip) {
 		&& Extera::Bool(u"material_design"_q)
 		&& Extera::Bool(u"ox_md3_chats"_q, true);
 	if (materialChat) {
-		const auto horizontalInset = style::ConvertScale(8);
-		const auto verticalInset = style::ConvertScale(4);
-		const auto surface = QRectF(full).adjusted(
-			horizontalInset,
-			verticalInset,
-			-horizontalInset,
-			-verticalInset);
-		if (surface.width() <= 0. || surface.height() <= 0.) {
-			return;
-		}
-		auto hq = PainterHighQualityEnabler(p);
-		const auto radius = std::min(
-			surface.height() / 2.,
-			double(style::ConvertScale(28)));
-
-		// Keep the chat wallpaper visible through the composer. The old, nearly
-		// opaque fill made the rounded surface look like a flat slab and hid the
-		// content behind it, even when the MD3 chat style was enabled.
-		p.setPen(Qt::NoPen);
-		p.setBrush(QColor(0, 0, 0, 18));
-		p.drawRoundedRect(
-			surface.translated(0., style::ConvertScale(3)),
-			radius + 2.,
-			radius + 2.);
-
-		const auto content = _regularWindow->content();
-		const auto fillSize = QSize(content->width(), content->height());
-		const auto &state = _regularWindow->currentChatTheme()
-			->backgroundState(fillSize);
-		const auto &background = (state.now.area == fillSize
-			&& !state.now.pixmap.isNull()) ? state.now : state.was;
-		if (background.area == fillSize && !background.pixmap.isNull()) {
-			const auto target = surface.toAlignedRect();
-			const auto sourceOrigin = _wrap->mapTo(
-				content,
-				target.topLeft());
-			const auto source = QRect(sourceOrigin, target.size())
-				.translated(0, -content->backgroundFromY())
-				.translated(-background.x, -background.y);
-			p.save();
-			auto shape = QPainterPath();
-			shape.addRoundedRect(surface, radius, radius);
-			p.setClipPath(shape);
-			Ui::PaintBlurredChatBackground(
-				p,
-				background,
-				target,
-				source);
-			p.restore();
-		}
-
-		auto fill = st::historyComposeAreaBg->c;
-		fill.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 178 : 192);
-		p.setBrush(fill);
-		p.drawRoundedRect(surface, radius, radius);
-
-		// A faint primary-color wash gives this elevated surface some MD3
-		// character without competing with the typed text or chat wallpaper.
-		auto highlight = st::windowBgActive->c;
-		highlight.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 22 : 12);
-		auto wash = QLinearGradient(surface.topLeft(), surface.bottomLeft());
-		wash.setColorAt(0., highlight);
-		highlight.setAlpha(0);
-		wash.setColorAt(1., highlight);
-		p.setBrush(wash);
-		p.drawRoundedRect(
-			surface.adjusted(1., 1., -1., -1.),
-			std::max(0., radius - 1.),
-			std::max(0., radius - 1.));
-
-		auto outline = Extera::Bool(u"ox_md3_glow"_q, true)
-			? st::windowBgActive->c
-			: st::historyComposeIconFg->c;
-		outline.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 58 : 36);
-		p.setBrush(Qt::NoBrush);
-		p.setPen(QPen(outline, 1.));
-		p.drawRoundedRect(surface, radius, radius);
+		// HistoryWidget::drawField paints the single clipped composer capsule
+		// behind this child. Painting another translucent copy here stacked the
+		// alpha and made the wallpaper disappear under the input controls.
 		return;
 	}
 	if (_backgroundRect) {

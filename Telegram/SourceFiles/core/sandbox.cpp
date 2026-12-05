@@ -502,16 +502,9 @@ void Sandbox::singleInstanceChecked() {
 			launchApplication();
 		}
 	}, [&](const QByteArray &crashdump) {
-		// If crash dump is empty with that status it means that we
-		// didn't close the application properly. Just ignore for now.
-		if (crashdump.isEmpty()) {
-			if (CrashReports::Restart() == CrashReports::CantOpen) {
-				new NotStartedWindow();
-			} else {
-				launchApplication();
-			}
-			return;
-		}
+		// An empty working marker still means the previous process did not
+		// finish cleanly. Show the recovery notice instead of silently starting
+		// the client, so users can see that an abnormal exit was detected.
 		_lastCrashDump = crashdump;
 		auto window = new LastCrashedWindow(
 			_lastCrashDump,

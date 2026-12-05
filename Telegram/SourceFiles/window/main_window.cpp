@@ -239,6 +239,9 @@ QIcon CreateIcon(Main::Session *session, bool returnNullIfDefault) {
 	if constexpr (!Platform::IsLinux()) {
 		return officialIcon;
 	}
+	if (Extera::AppIcon::UsesCustomIcon()) {
+		return officialIcon;
+	}
 
 	const auto iconFromTheme = QIcon::fromTheme(
 		Platform::ApplicationIconName(),
@@ -695,7 +698,27 @@ void MainWindow::updatePalette() {
 	Ui::ForceFullRepaint(this);
 
 	auto p = palette();
-	p.setColor(QPalette::Window, st::windowBg->c);
+	// Native Qt controls inherit their palette from the main window. Keeping
+	// only Window themed leaves their text, input surfaces and selection using
+	// the OS palette after a custom oxDesktop theme is applied.
+	const auto set = [&](QPalette::ColorRole role, const style::color &color) {
+		p.setColor(QPalette::All, role, color->c);
+	};
+	set(QPalette::Window, st::windowBg);
+	set(QPalette::WindowText, st::windowFg);
+	set(QPalette::Base, st::boxBg);
+	set(QPalette::AlternateBase, st::windowBgOver);
+	set(QPalette::Text, st::windowFg);
+	set(QPalette::Button, st::boxBg);
+	set(QPalette::ButtonText, st::windowFg);
+	set(QPalette::Highlight, st::activeButtonBg);
+	set(QPalette::HighlightedText, st::activeButtonFg);
+	set(QPalette::Link, st::windowActiveTextFg);
+	set(QPalette::PlaceholderText, st::placeholderFg);
+	p.setColor(QPalette::Disabled, QPalette::WindowText, st::windowSubTextFg->c);
+	p.setColor(QPalette::Disabled, QPalette::Text, st::windowSubTextFg->c);
+	p.setColor(QPalette::Disabled, QPalette::ButtonText, st::windowSubTextFg->c);
+	p.setColor(QPalette::Disabled, QPalette::PlaceholderText, st::placeholderFg->c);
 	setPalette(p);
 }
 

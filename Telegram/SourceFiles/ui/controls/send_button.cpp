@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "lang/lang_tag.h"
 #include "lottie/lottie_icon.h"
+#include "extera/extera_icon_pack.h"
 #include "ui/effects/ripple_animation.h"
 #include "ui/text/text_utilities.h"
 #include "ui/painter.h"
@@ -284,6 +285,10 @@ void SendButton::paintRecord(QPainter &p, bool over) {
 		p.save();
 		p.translate(circle.center());
 		p.scale(circle.width() / 32., circle.height() / 32.);
+		if (Extera::IconPacks::Paint(p, u"input_mic"_q, QRect(-9, -11, 18, 22))) {
+			p.restore();
+			return;
+		}
 		auto pen = QPen(st::windowActiveTextFg->c, 1.8);
 		pen.setCapStyle(Qt::RoundCap);
 		pen.setJoinStyle(Qt::RoundJoin);
@@ -305,6 +310,16 @@ void SendButton::paintRecord(QPainter &p, bool over) {
 	if (_state.forbidden) {
 		p.setOpacity(kForbiddenOpacity);
 	}
+	if (Extera::IconPacks::Paint(p, u"input_mic"_q, QRect(
+			(width() - 24) / 2,
+			(height() - 24) / 2,
+			24,
+			24))) {
+		if (_state.forbidden) {
+			p.setOpacity(1.);
+		}
+		return;
+	}
 	paintLottieIcon(p, kVoiceToRoundIndex, over);
 	if (_state.forbidden) {
 		p.setOpacity(1.);
@@ -321,6 +336,10 @@ void SendButton::paintRound(QPainter &p, bool over) {
 		p.save();
 		p.translate(circle.center());
 		p.scale(circle.width() / 32., circle.height() / 32.);
+		if (Extera::IconPacks::Paint(p, u"input_video"_q, QRect(-10, -8, 20, 16))) {
+			p.restore();
+			return;
+		}
 		auto pen = QPen(st::windowActiveTextFg->c, 1.8);
 		pen.setCapStyle(Qt::RoundCap);
 		pen.setJoinStyle(Qt::RoundJoin);
@@ -344,6 +363,16 @@ void SendButton::paintRound(QPainter &p, bool over) {
 	}
 	if (_state.forbidden) {
 		p.setOpacity(kForbiddenOpacity);
+	}
+	if (Extera::IconPacks::Paint(p, u"input_video"_q, QRect(
+			(width() - 24) / 2,
+			(height() - 24) / 2,
+			24,
+			24))) {
+		if (_state.forbidden) {
+			p.setOpacity(1.);
+		}
+		return;
 	}
 	paintLottieIcon(p, kRoundToVoiceIndex, over);
 	if (_state.forbidden) {
@@ -402,6 +431,10 @@ void SendButton::paintSend(QPainter &p, bool over) {
 		p.save();
 		p.translate(circle.center());
 		p.scale(circle.width() / 32., circle.height() / 32.);
+		if (Extera::IconPacks::Paint(p, u"ic_send"_q, QRect(-9, -9, 18, 18))) {
+			p.restore();
+			return;
+		}
 		QPainterPath icon;
 		icon.moveTo(-7., -7.);
 		icon.lineTo(9., 0.);
@@ -442,6 +475,14 @@ void SendButton::paintSend(QPainter &p, bool over) {
 			(width() - _st.inner.rippleAreaSize) / 2,
 			_st.inner.rippleAreaPosition.y(),
 			&color);
+	}
+	const auto sendSize = sendIcon.size();
+	if (Extera::IconPacks::Paint(p, u"ic_send"_q, QRect(
+			(width() - sendSize.width()) / 2,
+			(height() - sendSize.height()) / 2,
+			sendSize.width(),
+			sendSize.height()))) {
+		return;
 	}
 	if (isDisabled()) {
 		const auto color = st::historyRecordVoiceFg->c;

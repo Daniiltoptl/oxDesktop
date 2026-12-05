@@ -39,6 +39,13 @@ constexpr auto kTrustedEmoji = DocumentId(5364174510708764528ULL);
 constexpr auto kCustomEmoji = DocumentId(5181822667610655083ULL);
 constexpr auto kRefreshInterval = 60 * 60 * 1000;
 
+enum class ProfileSource {
+	Unknown,
+	OxDesktop,
+	ExteraGram,
+	Cache,
+};
+
 struct Profile {
 	uint64 id = 0;
 	QString type;
@@ -47,6 +54,7 @@ struct Profile {
 	QString badgeText;
 	int number = 0;
 	bool canChangeBadge = false;
+	ProfileSource source = ProfileSource::Unknown;
 };
 
 struct ProfilesState {
@@ -99,7 +107,31 @@ void NotifyBadgeChanges() {
 	return uint64(peerToBareMTPInt(peer->id).v);
 }
 
-bool ApplySingleProfile(const QJsonObject &obj) {
+[[nodiscard]] ProfileSource ReadProfileSource(
+		const QJsonObject &obj,
+		ProfileSource fallback) {
+	if (fallback != ProfileSource::Cache) {
+		return fallback;
+	}
+	const auto source = obj.value(u"source"_q).toString();
+	return (source == u"oxdesktop"_q)
+		? ProfileSource::OxDesktop
+		: (source == u"exteragram"_q)
+		? ProfileSource::ExteraGram
+		: ProfileSource::Unknown;
+}
+
+[[nodiscard]] QString ProfileSourceName(ProfileSource source) {
+	switch (source) {
+	case ProfileSource::OxDesktop: return u"oxdesktop"_q;
+	case ProfileSource::ExteraGram: return u"exteragram"_q;
+	case ProfileSource::Unknown:
+	case ProfileSource::Cache: return u"unknown"_q;
+	}
+	Unexpected("ProfileSource value");
+}
+
+bool ApplySingleProfile(const QJsonObject &obj, ProfileSource source) {
 	const auto id = ReadId(obj.value(u"id"_q));
 	if (!id) {
 		return false;
@@ -117,6 +149,9 @@ bool ApplySingleProfile(const QJsonObject &obj) {
 	}
 	if (state.items.contains(id) && state.items[id].status == u"OWNER"_q) {
 		auto &existing = state.items[id];
+		if (source != ProfileSource::Cache) {
+			existing.source = source;
+		}
 		if (obj.contains(u"number"_q)) {
 			existing.number = obj.value(u"number"_q).toInt();
 		}
@@ -140,6 +175,7 @@ bool ApplySingleProfile(const QJsonObject &obj) {
 	profile.status = obj.value(u"status"_q).toString().toUpper();
 	profile.number = obj.value(u"number"_q).toInt();
 	profile.canChangeBadge = obj.value(u"canChangeBadge"_q).toBool();
+	profile.source = ReadProfileSource(obj, source);
 	if (obj.contains(u"badge"_q)) {
 		const auto badgeObj = obj.value(u"badge"_q).toObject();
 		profile.badgeDocumentId = DocumentId(
@@ -161,7 +197,7 @@ bool ApplySingleProfile(const QJsonObject &obj) {
 	return true;
 }
 
-bool ApplyProfiles(const QByteArray &bytes, bool incremental) {
+bool ApplyProfiles(const QByteArray &bytes, ProfileSource source) {
 	const auto document = QJsonDocument::fromJson(bytes);
 	QJsonArray array;
 	auto &state = State();
@@ -170,7 +206,7 @@ bool ApplyProfiles(const QByteArray &bytes, bool incremental) {
 		const auto rootObj = document.object();
 		if (rootObj.contains(u"id"_q)
 			&& (rootObj.contains(u"status"_q) || rootObj.contains(u"badge"_q) || rootObj.contains(u"number"_q))) {
-			return ApplySingleProfile(rootObj);
+			return ApplySingleProfile(rootObj, source);
 		}
 		if (rootObj.contains(u"trusted"_q)) {
 			auto list = std::vector<TrustedSource>();
@@ -182,12 +218,35 @@ bool ApplyProfiles(const QByteArray &bytes, bool incremental) {
 					list.push_back({ .id = id, .username = username });
 				}
 			}
-			if (!list.empty()) {
+			// A complete oxDesktop registry is authoritative, including an empty
+			// trusted-source list. Incremental API/cache data must not erase it.
+			if (!list.empty() || source == ProfileSource::OxDesktop) {
 				state.trustedSources = std::move(list);
 			}
 		}
 
 		if (rootObj.contains(u"users"_q) || rootObj.contains(u"channels"_q)) {
+			if (source == ProfileSource::OxDesktop) {
+				// Only records explicitly tagged as our own are reconciled here.
+				// ExteraGram can use overlapping role names in its API/cache.
+				auto currentIds = base::flat_set<uint64>();
+				for (const auto &entry : rootObj.value(u"users"_q).toArray()) {
+					const auto id = ReadId(entry.toObject().value(u"id"_q));
+					if (id) currentIds.insert(id);
+				}
+				for (const auto &entry : rootObj.value(u"channels"_q).toArray()) {
+					const auto id = ReadId(entry.toObject().value(u"id"_q));
+					if (id) currentIds.insert(id);
+				}
+				for (auto i = state.items.begin(); i != state.items.end();) {
+					if (i->second.source == ProfileSource::OxDesktop
+						&& !currentIds.contains(i->first)) {
+						i = state.items.erase(i);
+					} else {
+						++i;
+					}
+				}
+			}
 			auto typesMap = base::flat_map<QString, DocumentId>();
 			if (rootObj.contains(u"types"_q)) {
 				const auto typesObj = rootObj.value(u"types"_q).toObject();
@@ -198,7 +257,7 @@ bool ApplyProfiles(const QByteArray &bytes, bool incremental) {
 					}
 				}
 			}
-			auto parseList = [&](const QJsonArray &list, bool isChannel) {
+			auto parseList = [&](const QJsonArray &list) {
 				for (const auto &entry : list) {
 					const auto obj = entry.toObject();
 					const auto id = ReadId(obj.value(u"id"_q));
@@ -226,6 +285,7 @@ bool ApplyProfiles(const QByteArray &bytes, bool incremental) {
 					p.status = p.type.toUpper();
 					p.badgeText = obj.value(u"text"_q).toString();
 					p.number = obj.value(u"number"_q).toInt();
+					p.source = source;
 					if (obj.contains(u"emoji"_q)) {
 						p.badgeDocumentId = DocumentId(ReadId(obj.value(u"emoji"_q)));
 					} else if (typesMap.contains(p.type)) {
@@ -235,10 +295,10 @@ bool ApplyProfiles(const QByteArray &bytes, bool incremental) {
 				}
 			};
 			if (rootObj.contains(u"users"_q)) {
-				parseList(rootObj.value(u"users"_q).toArray(), false);
+				parseList(rootObj.value(u"users"_q).toArray());
 			}
 			if (rootObj.contains(u"channels"_q)) {
-				parseList(rootObj.value(u"channels"_q).toArray(), true);
+				parseList(rootObj.value(u"channels"_q).toArray());
 			}
 			return true;
 		} else if (rootObj.contains(u"profiles"_q)) {
@@ -257,7 +317,7 @@ bool ApplyProfiles(const QByteArray &bytes, bool incremental) {
 	}
 
 	for (const auto &entry : array) {
-		ApplySingleProfile(entry.toObject());
+		ApplySingleProfile(entry.toObject(), source);
 	}
 	return true;
 }
@@ -272,6 +332,7 @@ void SaveToCache() {
 			{ u"status"_q, profile.status },
 			{ u"number"_q, profile.number },
 			{ u"canChangeBadge"_q, profile.canChangeBadge },
+			{ u"source"_q, ProfileSourceName(profile.source) },
 		};
 		if (profile.badgeDocumentId || !profile.badgeText.isEmpty()) {
 			obj.insert(u"badge"_q, QJsonObject{
@@ -352,7 +413,7 @@ void RefreshProfiles(QNetworkAccessManager *manager) {
 		u"https://raw.githubusercontent.com/nanodevmc/oxDesktop/main/badges.json"_q,
 		&State().badgesEtag,
 		[](const QByteArray &bytes) {
-			if (ApplyProfiles(bytes, false)) {
+			if (ApplyProfiles(bytes, ProfileSource::OxDesktop)) {
 				ScheduleSaveToCache();
 				NotifyBadgeChanges();
 			}
@@ -369,7 +430,7 @@ void RefreshProfiles(QNetworkAccessManager *manager) {
 		u"https://api.exteragram.app/api/v1/profiles"_q,
 		nullptr,
 		[](const QByteArray &bytes) {
-			if (ApplyProfiles(bytes, true)) {
+			if (ApplyProfiles(bytes, ProfileSource::ExteraGram)) {
 				ScheduleSaveToCache();
 				NotifyBadgeChanges();
 			}
@@ -435,7 +496,8 @@ void MaybeFetchProfile(not_null<PeerData*> peer) {
 		auto applied = false;
 		if (reply->error() == QNetworkReply::NoError) {
 			const auto bytes = reply->readAll();
-			if (!bytes.isEmpty() && ApplyProfiles(bytes, true)) {
+			if (!bytes.isEmpty()
+				&& ApplyProfiles(bytes, ProfileSource::ExteraGram)) {
 				ScheduleSaveToCache();
 				applied = true;
 			}
@@ -479,14 +541,21 @@ void StartBadges() {
 	started = true;
 
 	for (const auto &p : {
-			cWorkingDir() + u"badges.json"_q,
-			u":/badges.json"_q,
 			CachePath(),
 			LegacyProfilesPath(),
 			LegacyBadgesPath() }) {
 		auto f = QFile(p);
 		if (f.open(QIODevice::ReadOnly)) {
-			ApplyProfiles(f.readAll(), true);
+			ApplyProfiles(f.readAll(), ProfileSource::Cache);
+		}
+	}
+
+	for (const auto &p : {
+			cWorkingDir() + u"badges.json"_q,
+			u":/badges.json"_q }) {
+		auto f = QFile(p);
+		if (f.open(QIODevice::ReadOnly)) {
+			ApplyProfiles(f.readAll(), ProfileSource::OxDesktop);
 		}
 	}
 
@@ -529,6 +598,11 @@ BadgeKind BadgeKindFor(not_null<PeerData*> peer) {
 		return BadgeKind::Developer;
 	} else if (profile.status == u"OFFICIAL"_q) {
 		return BadgeKind::Official;
+	} else if (profile.status == u"SUPPORTER"_q) {
+		// ExteraGram's API models regular supporters as a USER profile with
+		// status=SUPPORTER and may omit an explicit badge document. Keep the
+		// default supporter badge visible in that case.
+		return BadgeKind::Extera;
 	} else if (profile.status == u"DONOR"_q) {
 		return BadgeKind::Donor;
 	} else if (profile.status == u"BUGHELPER"_q) {
@@ -584,6 +658,8 @@ DocumentId BadgeEmoji(not_null<PeerData*> peer) {
 			return kDeveloperEmoji;	
 		} else if (profile.status == u"OFFICIAL"_q) {
 			return kOfficialEmoji;
+		} else if (profile.status == u"SUPPORTER"_q) {
+			return kExteraEmoji;
 		} else if (profile.type == u"extera"_q) {
 			return kExteraEmoji;
 		} else if (profile.status == u"BUGHELPER"_q) {

@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/application.h"
 #include "core/sandbox.h"
 #include "core/version.h"
+#include "extera/extera_app_icon.h"
 #include "platform/platform_specific.h"
 #include "tray.h"
 #include "ui/ui_utility.h"
@@ -56,6 +57,7 @@ private:
 		bool monochrome = false;
 		int32 counter = 0;
 		bool muted = false;
+		qint64 logoKey = 0;
 	};
 
 	[[nodiscard]] QIcon systemIcon() const;
@@ -80,6 +82,9 @@ IconGraphic::IconGraphic()
 IconGraphic::~IconGraphic() = default;
 
 QIcon IconGraphic::systemIcon() const {
+	if (Extera::AppIcon::UsesCustomIcon()) {
+		return QIcon();
+	}
 	if (_new.iconThemeName == _current.iconThemeName
 		&& _new.monochrome == _current.monochrome
 		&& (_new.counter > 0) == (_current.counter > 0)
@@ -126,6 +131,7 @@ void IconGraphic::updateState() {
 	_new.monochrome = Core::App().settings().trayIconMonochrome();
 	_new.counter = Core::App().unreadBadge();
 	_new.muted = Core::App().unreadBadgeMuted();
+	_new.logoKey = Window::Logo().cacheKey();
 	_new.systemIcon = systemIcon();
 }
 
@@ -133,6 +139,7 @@ bool IconGraphic::isRefreshNeeded() const {
 	return _trayIcon.isNull()
 		|| _new.iconThemeName != _current.iconThemeName
 		|| _new.systemIcon.name() != _current.systemIcon.name()
+		|| _new.logoKey != _current.logoKey
 		|| (isCounterNeeded(_new)
 			? _new.muted != _current.muted
 				|| counterSlice(_new.counter) != counterSlice(
@@ -161,7 +168,8 @@ QIcon IconGraphic::trayIcon() {
 
 		if (currentImageBack.isNull()
 			|| _new.iconThemeName != _current.iconThemeName
-			|| _new.systemIcon.name() != _current.systemIcon.name()) {
+			|| _new.systemIcon.name() != _current.systemIcon.name()
+			|| _new.logoKey != _current.logoKey) {
 			currentImageBack = {};
 
 			if (!_new.systemIcon.isNull()) {

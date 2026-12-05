@@ -12,6 +12,7 @@ struct Variant {
 };
 
 [[nodiscard]] std::vector<Variant> Variants();
+[[nodiscard]] bool UsesCustomIcon();
 [[nodiscard]] QImage Render(int size, const QString &id, bool square);
 [[nodiscard]] QImage Current(int size);
 void ApplyToShortcuts();

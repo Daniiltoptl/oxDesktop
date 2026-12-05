@@ -870,13 +870,9 @@ bool AddReplyToMessageAction(
 			tr::now,
 			Ui::Text::FixAmpersandInAction);
 	menu->addAction(std::move(text), [=, itemId = item->fullId()] {
-		const auto controller = list->controller();
-		const auto current = controller->session().data().message(itemId);
-		if (current && current->isDeleted()) {
-			// The local anti-delete copy is not a valid server-side target.
-			controller->showToast(tr::lng_oxd_quote_deleted(tr::now));
-			return;
-		}
+		// A deleted message may still have a local anti-delete copy. Let the
+		// composer capture its text; ChatWidget strips the invalid server reply
+		// target and sends the local quote as message text.
 		list->replyToMessageRequestNotify({
 			.messageId = itemId,
 			.quote = quote.highlight.quote,
@@ -1968,17 +1964,30 @@ void FillContextMenuItems(
 					}
 				}, &st::menuIconTranslate);
 			}
+		}
+		// Image-only messages still need the OCR action. Keep it outside the
+		// text-copy/translate branch, and respect both OCR visibility settings
+		// and Telegram's protected-media restriction.
+		if (!link
+			&& Extera::Bool(u"ocr_enabled"_q)
+			&& Extera::Bool(u"ocr_show_button"_q)
+			&& !list->hasCopyMediaRestriction(view->data())) {
 			if (const auto photo = itemMedia ? itemMedia->photo() : nullptr) {
-				const auto ocrAction = result->addAction(tr::lng_oxd_ocr_extract(tr::now), [=] {
-					if (const auto mv = photo->activeMediaView()) {
-						if (const auto img = mv->image(Data::PhotoSize::Large)) {
-							const auto raw = img->original();
-							if (!raw.isNull()) {
-								Extera::Ocr::ExtractAndShowBox(list->controller(), raw);
+				const auto ocrAction = result->addAction(
+					tr::lng_oxd_ocr_extract(tr::now),
+					[=] {
+						if (const auto mv = photo->activeMediaView()) {
+							if (const auto img = mv->image(Data::PhotoSize::Large)) {
+								const auto raw = img->original();
+								if (!raw.isNull()) {
+									Extera::Ocr::ExtractAndShowBox(
+										list->controller(),
+										raw);
+								}
 							}
 						}
-					}
-				}, &st::menuIconTranslate);
+					},
+					&st::menuIconTranslate);
 				Extera::Ocr::AttachNewBadge(result->menu(), ocrAction);
 			}
 		}

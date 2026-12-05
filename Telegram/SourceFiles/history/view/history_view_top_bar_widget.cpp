@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/history_view_top_bar_widget.h"
 
 #include "extera/extera_config.h"
+#include "extera/extera_icon_pack.h"
 #include "extera/extera_plugins.h"
 
 #include "history/history.h"
@@ -59,9 +60,11 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_stories.h"
 #include "data/data_channel.h"
 #include "data/data_chat.h"
+#include "data/data_peer_id.h"
 #include "data/data_user.h"
 #include "data/data_changes.h"
 #include "data/data_forum_topic.h"
+#include <QtGui/QLinearGradient>
 #include "data/data_send_action.h"
 #include "dialogs/dialogs_main_list.h"
 #include "chat_helpers/emoji_interactions.h"
@@ -103,6 +106,18 @@ QString TopBarNameText(
 	return peer->topBarNameText();
 }
 
+QString TopBarPeerIdHint(not_null<PeerData*> peer) {
+	if (!peer->isChat() && !peer->isMegagroup()) {
+		return QString();
+	}
+	const auto rawId = QString::number(
+		peer->id.value & PeerId::kChatTypeMask);
+	const auto botApiId = peer->isChat()
+		? (u"-"_q + rawId)
+		: (u"-100"_q + rawId);
+	return tr::lng_extera_details_chat(tr::now) + u": "_q + botApiId;
+}
+
 } // namespace
 
 struct TopBarWidget::EmojiInteractionSeenAnimation {
@@ -136,7 +151,31 @@ TopBarWidget::TopBarWidget(
 , _menuToggle(this, st::topBarMenuToggle)
 , _titlePeerText(st::windowMinWidth / 3)
 , _onlineUpdater([=] { updateOnlineDisplay(); }) {
-	setAttribute(Qt::WA_OpaquePaintEvent);
+	// This widget paints its own opaque legacy surface when MD3 is off. Keep
+	background erasure disabled from construction so the translucent chat header
+	// is composited correctly on its very first frame.
+	setAttribute(Qt::WA_OpaquePaintEvent, false);
+	setAttribute(Qt::WA_NoSystemBackground, true);
+	const auto setPackPainter = [](auto &button, QString resource) {
+		button->setIconPainter([resource = std::move(resource)](
+				QPainter &p,
+				QRect rect,
+				QColor) {
+			return Extera::IconPacks::Paint(p, resource, rect);
+		});
+	};
+	setPackPainter(_call, u"profile_phone"_q);
+	setPackPainter(_groupCall, u"chat_calls_voice"_q);
+	setPackPainter(_search, u"outline_header_search"_q);
+	setPackPainter(_infoToggle, u"left_status_profile"_q);
+	setPackPainter(_menuToggle, u"ic_ab_other"_q);
+	Extera::IconPacks::Changes() | rpl::on_next([=] {
+		_call->update();
+		_groupCall->update();
+		_search->update();
+		_infoToggle->update();
+		_menuToggle->update();
+	}, lifetime());
 
 	_clear->setTextTransform(Ui::RoundButtonTextTransform::ToUpper);
 	_forward->setTextTransform(Ui::RoundButtonTextTransform::ToUpper);
@@ -534,6 +573,10 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
 		return;
 	}
 	updateConnectingState();
+	const auto topOverride = Extera::Plugins::GetUiOverride(u"chat.top_bar"_q);
+	const auto materialChat = Extera::Bool(u"material_design"_q)
+		&& Extera::Bool(u"ox_md3_chats"_q, true)
+		&& !topOverride;
 	Painter p(this);
 
 	const auto selectedButtonsTop = countSelectedButtonsTop(
@@ -543,48 +586,55 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
 		: -st::topBarHeight;
 	const auto slidingTop = std::max(selectedButtonsTop, searchFieldTop);
 
-	const auto topOverride = Extera::Plugins::GetUiOverride(u"chat.top_bar"_q);
-	const auto materialChat = Extera::Bool(u"material_design"_q)
-		&& Extera::Bool(u"ox_md3_chats"_q, true);
-	if (materialChat && !topOverride) {
-		const auto theme = _controller->currentChatTheme();
-		const auto fillSize = QSize(
-			_controller->content()->width(),
-			_controller->content()->height());
-		const auto &state = theme->backgroundState(fillSize);
-		const auto &blur = (state.now.area == fillSize
-			&& !state.now.pixmap.isNull()) ? state.now : state.was;
-		if (blur.area == fillSize && !blur.pixmap.isNull()) {
-			const auto target = QRect(0, 0, width(), st::topBarHeight);
-			const auto sourceOrigin = mapTo(
-				_controller->content(),
-				target.topLeft());
-			const auto source = QRect(sourceOrigin, target.size())
-				.translated(0, -_controller->content()->backgroundFromY())
-				.translated(-blur.x, -blur.y);
-			p.save();
-			p.setClipRect(target);
-			Ui::PaintBlurredChatBackground(p, blur, target, source);
-			p.restore();
-		}
+	if (materialChat) {
+		const auto surface = QRectF(rect()).adjusted(
+			style::ConvertScale(8),
+			style::ConvertScale(4),
+			-style::ConvertScale(8),
+			-style::ConvertScale(4));
+		const auto radius = std::min(
+			surface.height() / 2.,
+			double(style::ConvertScale(22)));
+		p.setRenderHint(QPainter::Antialiasing);
+		p.setPen(Qt::NoPen);
+		auto background = st::topBarBg->c;
+		background.setAlpha(164);
+		p.setBrush(background);
+		p.drawRoundedRect(surface, radius, radius);
+
+		auto tint = st::windowBgActive->c;
+		tint.setAlpha(12);
+		auto wash = QLinearGradient(surface.topLeft(), surface.bottomLeft());
+		wash.setColorAt(0., tint);
+		tint.setAlpha(0);
+		wash.setColorAt(1., tint);
+		p.setBrush(wash);
+		p.drawRoundedRect(
+			surface.adjusted(1., 1., -1., -1.),
+			std::max(0., radius - 1.),
+			std::max(0., radius - 1.));
+
+		auto line = st::windowBgActive->c;
+		// Keep the accent tied to the active chat-theme color token.
+		line.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 72 : 48);
+		p.setBrush(Qt::NoBrush);
+		p.setPen(QPen(line, 1.));
+		p.drawRoundedRect(surface, radius, radius);
+	} else {
+		p.fillRect(rect(), st::topBarBg->c);
 	}
-	auto background = st::topBarBg->c;
-	if (materialChat && !topOverride) {
-		background.setAlpha(190);
-	}
-	p.fillRect(QRect(0, 0, width(), st::topBarHeight), background);
-	if (topOverride || materialChat) {
+	if (topOverride) {
 		auto tint = (topOverride && topOverride->bgColor)
 			? *topOverride->bgColor
 			: st::windowBgActive->c;
 		tint.setAlpha((topOverride && topOverride->alpha >= 0)
 			? topOverride->alpha
-			: (Extera::Bool(u"ox_md3_glow"_q, true) ? 8 : 4));
+			: (Extera::Bool(u"ox_md3_glow"_q, true) ? 10 : 6));
 		p.fillRect(QRect(0, 0, width(), st::topBarHeight), tint);
 		auto line = (topOverride && topOverride->borderColor)
 			? *topOverride->borderColor
 			: st::windowBgActive->c;
-		line.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 42 : 28);
+		line.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 72 : 48);
 		p.fillRect(QRect(0, st::topBarHeight - 1, width(), 1), line);
 	}
 	if (slidingTop < 0) {
@@ -951,6 +1001,9 @@ void TopBarWidget::setActiveChat(
 		!= activeChat.key.history());
 
 	_activeChat = activeChat;
+	setToolTip(_activeChat.key.peer()
+		? TopBarPeerIdHint(_activeChat.key.peer())
+		: QString());
 	_titlePeerText.clear();
 	_back->clearState();
 	update();
@@ -1375,7 +1428,6 @@ void TopBarWidget::finishAnimating() {
 void TopBarWidget::setAnimatingMode(bool enabled) {
 	if (_animatingMode != enabled) {
 		_animatingMode = enabled;
-		setAttribute(Qt::WA_OpaquePaintEvent, !_animatingMode);
 		finishAnimating();
 	} else if (!enabled) {
 		finishAnimating();

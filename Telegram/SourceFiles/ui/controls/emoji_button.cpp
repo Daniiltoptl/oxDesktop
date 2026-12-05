@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/effects/radial_animation.h"
 #include "ui/effects/ripple_animation.h"
 #include "ui/painter.h"
+#include "ui/rect.h"
 #include "styles/style_chat_helpers.h"
 
 namespace Ui {
@@ -48,7 +49,13 @@ void EmojiButton::paintEvent(QPaintEvent *e) {
 
 	if (loadingState.shown < 1.) {
 		p.setOpacity(1. - loadingState.shown);
-		icon->paint(p, position, width());
+		const auto rect = style::rtlrect(QRect(position, icon->size()), width());
+		const auto iconColor = (_colorOverride
+			? _colorOverride
+			: (over ? _st.lineFgOver : _st.lineFg))->c;
+		if (!_iconPainter || !_iconPainter(p, rect, iconColor)) {
+			icon->paint(p, position, width());
+		}
 		p.setOpacity(1.);
 	}
 
@@ -72,6 +79,12 @@ void EmojiButton::paintEvent(QPaintEvent *e) {
 			p.drawEllipse(inner);
 		}
 	}
+}
+
+void EmojiButton::setIconPainter(
+		Fn<bool(QPainter &, QRect, QColor)> painter) {
+	_iconPainter = std::move(painter);
+	update();
 }
 
 void EmojiButton::loadingAnimationCallback() {

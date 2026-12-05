@@ -306,7 +306,15 @@ std::optional<QColor> SystemAccentColor() {
 		return std::nullopt;
 	}
 #endif // Qt < 6.0.0
-	const auto accent = QPalette().color(QPalette::Highlight);
+	const auto palette = QGuiApplication::palette();
+#if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
+	auto accent = palette.color(QPalette::Accent);
+	if (!accent.isValid()) {
+		accent = palette.color(QPalette::Highlight);
+	}
+#else // Qt < 6.6.0
+	const auto accent = palette.color(QPalette::Highlight);
+#endif // Qt >= 6.6.0
 	return accent.isValid() ? std::make_optional(accent) : std::nullopt;
 }
 

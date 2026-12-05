@@ -22,6 +22,7 @@ public:
 	EmojiButton(QWidget *parent, const style::EmojiButton &st);
 
 	void setLoading(bool loading);
+	void setIconPainter(Fn<bool(QPainter &, QRect, QColor)> painter);
 	void setColorOverrides(
 		const style::icon *iconOverride,
 		const style::color *colorOverride,
@@ -44,6 +45,7 @@ private:
 	const style::icon *_iconOverride = nullptr;
 	const style::color *_colorOverride = nullptr;
 	const style::color *_rippleOverride = nullptr;
+	Fn<bool(QPainter &, QRect, QColor)> _iconPainter;
 
 };
 
