@@ -1,3 +1,4 @@
+import ast
 import io
 import json
 import os
@@ -226,13 +227,133 @@ def _wheel_score(filename: str) -> int:
 def _marker_ok(marker: str) -> bool:
     if not marker:
         return True
-    if "extra" in marker:
-        return False
     try:
         from packaging.markers import Marker
         return Marker(marker).evaluate()
+    except ImportError:
+        return _marker_ok_without_packaging(marker)
     except Exception:
-        return True
+        return False
+
+
+_MARKER_TOKEN = re.compile(
+    r'''\s*(?:(?P<string>'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")'''
+    r'''|(?P<operator>===|~=|==|!=|<=|>=|<|>|not\s+in\b|in\b|and\b|or\b|[()])'''
+    r'''|(?P<identifier>[A-Za-z_][A-Za-z0-9_.]*))''',
+    re.IGNORECASE,
+)
+
+
+def _marker_ok_without_packaging(marker: str) -> bool:
+    """Evaluate common PEP 508 environment markers using only the stdlib."""
+    import platform
+
+    environment = {
+        "implementation_name": sys.implementation.name,
+        "implementation_version": platform.python_version(),
+        "os_name": os.name,
+        "platform_machine": platform.machine(),
+        "platform_python_implementation": platform.python_implementation(),
+        "platform_release": platform.release(),
+        "platform_system": platform.system(),
+        "platform_version": platform.version(),
+        "python_full_version": platform.python_version(),
+        "python_version": f"{sys.version_info.major}.{sys.version_info.minor}",
+        "sys_platform": sys.platform,
+        "extra": "",
+    }
+    version_variables = {
+        "implementation_version", "python_full_version", "python_version",
+    }
+    tokens = []
+    position = 0
+    while position < len(marker):
+        match = _MARKER_TOKEN.match(marker, position)
+        if not match:
+            if marker[position:].strip():
+                return False
+            break
+        position = match.end()
+        if match.group("string") is not None:
+            try:
+                tokens.append(("value", ast.literal_eval(match.group("string")), False))
+            except (SyntaxError, ValueError):
+                return False
+        elif match.group("operator") is not None:
+            tokens.append(("operator", re.sub(r"\s+", " ", match.group("operator").lower()), False))
+        else:
+            name = match.group("identifier").lower()
+            if name not in environment:
+                return False
+            tokens.append(("value", environment[name], name in version_variables))
+
+    cursor = 0
+
+    def operand():
+        nonlocal cursor
+        if cursor >= len(tokens) or tokens[cursor][0] != "value":
+            raise ValueError("expected marker value")
+        value = tokens[cursor]
+        cursor += 1
+        return value[1], value[2]
+
+    def comparison():
+        nonlocal cursor
+        if cursor < len(tokens) and tokens[cursor][0] == "operator" and tokens[cursor][1] == "(":
+            cursor += 1
+            value = parse_or()
+            if cursor >= len(tokens) or tokens[cursor][1] != ")":
+                raise ValueError("unclosed marker group")
+            cursor += 1
+            return value
+        left, is_version = operand()
+        if cursor >= len(tokens) or tokens[cursor][0] != "operator":
+            raise ValueError("expected marker operator")
+        operator = tokens[cursor][1]
+        if operator in ("and", "or", "(", ")"):
+            raise ValueError("expected comparison operator")
+        cursor += 1
+        right, right_is_version = operand()
+        if is_version or right_is_version:
+            if operator in ("in", "not in"):
+                result = str(left) in str(right)
+                return not result if operator == "not in" else result
+            return _specifier_satisfied(str(left), operator + str(right))
+        left_text, right_text = str(left), str(right)
+        if operator == "==": return left_text == right_text
+        if operator == "!=": return left_text != right_text
+        if operator == "in": return left_text in right_text
+        if operator == "not in": return left_text not in right_text
+        if operator == "<": return left_text < right_text
+        if operator == "<=": return left_text <= right_text
+        if operator == ">": return left_text > right_text
+        if operator == ">=": return left_text >= right_text
+        if operator == "===": return left_text == right_text
+        if operator == "~=": return False
+        raise ValueError("unsupported marker operator")
+
+    def parse_and():
+        nonlocal cursor
+        value = comparison()
+        while cursor < len(tokens) and tokens[cursor] == ("operator", "and", False):
+            cursor += 1
+            right = comparison()
+            value = bool(value and right)
+        return value
+
+    def parse_or():
+        nonlocal cursor
+        value = parse_and()
+        while cursor < len(tokens) and tokens[cursor] == ("operator", "or", False):
+            cursor += 1
+            right = parse_and()
+            value = bool(value or right)
+        return value
+
+    try:
+        return bool(parse_or()) and cursor == len(tokens)
+    except (IndexError, ValueError, TypeError):
+        return False
 
 
 def forget_failures():
