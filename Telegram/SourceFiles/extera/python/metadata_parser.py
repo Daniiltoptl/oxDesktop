@@ -8,6 +8,8 @@ import sys
 import zipfile
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+from package_names import distribution_for_import
+
 
 class PluginMetadataError(Exception):
     pass
@@ -113,7 +115,7 @@ def _inferred_requirements(
                 continue
             # Import names usually match their PyPI project name. If they do not,
             # users can declare the distribution explicitly in plugin metadata.
-            distribution = name.replace("_", "-")
+            distribution = distribution_for_import(name)
             if distribution not in result:
                 result.append(distribution)
     return result
@@ -128,11 +130,15 @@ def _merge_inferred_requirements(
         inferred = _inferred_requirements(ast.parse(source), path)
     except SyntaxError:
         return requirements
-    existing = {re.split(r"[<>=!~;\[ ]", spec, 1)[0].lower().replace("_", "-")
-                for spec in requirements}
+    existing = {
+        distribution_for_import(
+            re.split(r"[<>=!~;\[ ]", spec, 1)[0]).lower().replace("_", "-")
+        for spec in requirements
+    }
     for distribution in inferred:
-        if distribution not in existing:
+        if distribution.lower().replace("_", "-") not in existing:
             requirements.append(distribution)
+            existing.add(distribution.lower().replace("_", "-"))
     return requirements
 
 
@@ -158,11 +164,16 @@ def infer_archive_requirements(path: str, requirements: List[str]) -> List[str]:
                     inferred.append(requirement)
         except SyntaxError:
             continue
-    existing = {re.split(r"[<>=!~;\[ ]", spec, 1)[0].lower().replace("_", "-")
-                for spec in requirements}
+    existing = {
+        distribution_for_import(
+            re.split(r"[<>=!~;\[ ]", spec, 1)[0]).lower().replace("_", "-")
+        for spec in requirements
+    }
     for requirement in inferred:
-        if requirement not in existing:
+        normalized = requirement.lower().replace("_", "-")
+        if normalized not in existing:
             requirements.append(requirement)
+            existing.add(normalized)
     return requirements
 
 

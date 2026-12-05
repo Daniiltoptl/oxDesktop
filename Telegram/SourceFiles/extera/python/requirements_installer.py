@@ -7,6 +7,8 @@ import threading
 import urllib.request
 import zipfile
 
+from package_names import canonicalize_requirement
+
 _lock = threading.RLock()
 _target = None
 _failed = {}
@@ -36,6 +38,7 @@ def _normalize(name: str) -> str:
 
 
 def _requirement_parts(spec: str):
+    spec = canonicalize_requirement(spec or "")
     match = _NAME_RE.match(spec or "")
     if not match:
         return "", ""
