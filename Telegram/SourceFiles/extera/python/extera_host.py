@@ -658,7 +658,12 @@ def _activate(record):
             record.error += "\n" + _library_text(library.split(".")[0])
         record.instance = None
         _clear_plugin(record.id)
+        _set_enabled_state(record.id, False)
         log(f"plugin {record.id} failed:\n{record.error}")
+        try:
+            _extera.plugins_changed()
+        except Exception:
+            pass
 
 
 _LIBRARIES = {"zwylib": "ZwyLib", "cactuslib": "CactusLib", "plugins_manager": "Plugins Manager"}
@@ -828,7 +833,7 @@ def _send_hook(args):
                             before(param)
             except Exception:
                 _disable_after_crash(record, "send hook")
-                continue
+                break
             if param.returnEarly:
                 return {"strategy": "cancel"}
             if param.args and param.args[0] is not params and param.args[0] is not None:
@@ -836,6 +841,8 @@ def _send_hook(args):
                 modified = True
             if _params_text(params) != before_text or list(getattr(params, "entities", None) or []) != before_entities:
                 modified = True
+        if not record.instance:
+            continue
         if result is None:
             continue
         strategy = getattr(result, "strategy", base.HookStrategy.DEFAULT)
@@ -866,7 +873,7 @@ def _settings_items(plugin_id):
         with _plugin_context(plugin_id):
             items = record.instance.create_settings() or []
     except Exception:
-        log(f"[{plugin_id}] create_settings failed:\n{traceback.format_exc(limit=4)}")
+        _disable_after_crash(record, "settings creation")
         return []
     flat = settings.register_items(plugin_id, items)
     result = []
@@ -967,7 +974,8 @@ def _virtual_screen(kind, fragment, name, args=()):
                         if callable(after) and not param.returnEarly:
                             after(param)
             except Exception:
-                log(f"[{record.id}] {name} hook failed:\n{traceback.format_exc(limit=4)}")
+                _disable_after_crash(record, name + " hook")
+                break
 
 
 def _fire_app_create(record):
@@ -983,7 +991,8 @@ def _fire_app_create(record):
                     if callable(method) and not param.returnEarly:
                         method(param)
         except Exception:
-            log(f"[{record.id}] LaunchActivity.onCreate hook failed:\n{traceback.format_exc(limit=4)}")
+            _disable_after_crash(record, "LaunchActivity.onCreate hook")
+            break
 
 
 def _open_url_hook(args):
@@ -1055,7 +1064,8 @@ def _virtual_incoming(account, update):
                         if callable(after) and not param.returnEarly:
                             after(param)
             except Exception:
-                log(f"[{record.id}] message hook failed:\n{traceback.format_exc(limit=4)}")
+                _disable_after_crash(record, "incoming message hook")
+                break
 
 
 def _event(args):
@@ -1115,7 +1125,7 @@ def _event(args):
                             except TypeError:
                                 record.instance.on_updates_hook(updates)
             except Exception:
-                log(f"[{record.id}] updates hook failed:\n{traceback.format_exc(limit=4)}")
+                _disable_after_crash(record, "updates hook")
         return True
     if kind == "screen":
         return _screen_event(args)
@@ -1135,7 +1145,7 @@ def _event(args):
                 with _plugin_context(record.id):
                     record.instance.on_app_event(event)
             except Exception:
-                log(f"[{record.id}] app event failed:\n{traceback.format_exc(limit=4)}")
+                _disable_after_crash(record, "app event")
         return True
     if kind == "notification":
         notification_id = int(args.get("id", 0))
@@ -1144,7 +1154,12 @@ def _event(args):
             try:
                 delegate.didReceivedNotification(notification_id, account, payload)
             except Exception:
-                log(f"notification delegate failed:\n{traceback.format_exc(limit=4)}")
+                plugin_id = getattr(delegate, "_extera_plugin_id", None)
+                record = _records.get(plugin_id) if plugin_id else None
+                if record:
+                    _disable_after_crash(record, "notification delegate")
+                else:
+                    log(f"notification delegate failed:\n{traceback.format_exc(limit=4)}")
         return True
     if kind == "intent":
         from intents import IntentsManager
@@ -1177,7 +1192,7 @@ def _request_hook_dispatch(args):
                     with _plugin_context(plugin_id):
                         result = record.instance.pre_request_hook(name, account, payload)
             except Exception:
-                log(f"[{plugin_id}] pre_request_hook failed:\n{traceback.format_exc(limit=4)}")
+                _disable_after_crash(record, "pre-request hook")
                 continue
             if result is None:
                 continue
@@ -1202,7 +1217,7 @@ def _request_hook_dispatch(args):
                         record.instance.post_request_hook(
                             name, account, args.get("response"), args.get("error"))
             except Exception:
-                log(f"[{plugin_id}] post_request_hook failed:\n{traceback.format_exc(limit=4)}")
+                _disable_after_crash(record, "post-request hook")
         return {"strategy": "continue"}
     return {"strategy": "continue"}
 
@@ -1305,7 +1320,9 @@ def _setting_changed(args):
             with _plugin_context(plugin_id):
                 callback(value)
         except Exception:
-            log(f"[{plugin_id}] on_change failed:\n{traceback.format_exc(limit=4)}")
+            record = _records.get(plugin_id)
+            if record:
+                _disable_after_crash(record, "settings change")
     return True
 
 
@@ -1328,7 +1345,9 @@ def _setting_click(args):
             except TypeError:
                 callback()
     except Exception:
-        log(f"[{plugin_id}] on_click failed:\n{traceback.format_exc(limit=4)}")
+        record = _records.get(plugin_id)
+        if record:
+            _disable_after_crash(record, "settings action")
     return True
 
 
