@@ -1248,7 +1248,12 @@ ComposeControls::ComposeControls(
 , _field(
 	Ui::CreateChild<Ui::InputField>(
 		_wrap.get(),
-		_st.field,
+		(descriptor.regularWindow
+			&& descriptor.mode == ComposeControlsMode::Normal
+			&& Extera::Bool(u"material_design"_q)
+			&& Extera::Bool(u"ox_md3_chats"_q, true))
+			? st::historyComposeFieldMd3
+			: _st.field,
 		Ui::InputField::Mode::MultiLine,
 		tr::lng_message_ph()))
 , _richDraftPreview(std::make_unique<Controls::RichDraftPreview>(
@@ -5708,10 +5713,34 @@ void ComposeControls::updateAttachBotsMenu() {
 }
 
 void ComposeControls::paintBackground(QPainter &p, QRect full, QRect clip) {
-	if (!_backgroundRect
+	const auto materialChat = !_backgroundRect
 		&& !_field->isHidden()
+		&& _regularWindow
+		&& (_mode == Mode::Normal)
 		&& Extera::Bool(u"material_design"_q)
-		&& Extera::Bool(u"ox_md3_chats"_q, true)) {
+		&& Extera::Bool(u"ox_md3_chats"_q, true);
+	if (materialChat) {
+		const auto horizontalInset = style::ConvertScale(8);
+		const auto verticalInset = style::ConvertScale(4);
+		const auto surface = QRectF(full).adjusted(
+			horizontalInset,
+			verticalInset,
+			-horizontalInset,
+			-verticalInset);
+		if (surface.width() <= 0. || surface.height() <= 0.) {
+			return;
+		}
+		auto hq = PainterHighQualityEnabler(p);
+		auto fill = st::historyComposeAreaBg->c;
+		fill.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 214 : 228);
+		auto outline = st::historyComposeIconFg->c;
+		outline.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 42 : 24);
+		p.setBrush(fill);
+		p.setPen(QPen(outline, 1.));
+		const auto radius = std::min(
+			surface.height() / 2.,
+			double(style::ConvertScale(28)));
+		p.drawRoundedRect(surface, radius, radius);
 		return;
 	}
 	if (_backgroundRect) {
