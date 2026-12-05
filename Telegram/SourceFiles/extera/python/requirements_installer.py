@@ -1,4 +1,5 @@
 import ast
+import hashlib
 import io
 import json
 import os
@@ -8,7 +9,7 @@ import threading
 import urllib.request
 import zipfile
 
-from package_names import canonicalize_requirement
+from package_names import canonicalize_requirement, imports_for_distribution
 
 _lock = threading.RLock()
 _target = None
@@ -139,8 +140,12 @@ def _specifier_satisfied(version: str, specifier: str) -> bool:
             if actual < required:
                 return False
             release = [int(part) for part in re.match(r"\d+(?:\.\d+)*", expected).group(0).split(".")]
-            upper = release[:-1] or release
-            upper[-1] += 1
+            # PEP 440's compatible upper bound increments the penultimate
+            # release component: ~=1.4.5 means >=1.4.5,<1.5.0, while ~=1.4
+            # means >=1.4,<2.0.
+            upper = (
+                release[:-2] + [release[-2] + 1]
+                if len(release) >= 2 else [release[0] + 1])
             upper_key = _version_key(".".join(map(str, upper)))
             if actual >= upper_key:
                 return False
@@ -156,10 +161,33 @@ def _version_satisfies(version: str, specifier: str) -> bool:
         return False
 
 
+def _distribution_importable(name: str, distribution=None) -> bool:
+    import importlib.util
+
+    modules = []
+    if distribution is not None:
+        try:
+            top_level = distribution.read_text("top_level.txt") or ""
+            modules.extend(line.strip() for line in top_level.splitlines())
+        except Exception:
+            pass
+    modules.extend(imports_for_distribution(name))
+    for module in dict.fromkeys(
+            value for value in modules if value and value.isidentifier()):
+        try:
+            if importlib.util.find_spec(module) is not None:
+                return True
+        except (ImportError, ModuleNotFoundError, ValueError):
+            continue
+    return False
+
+
 def _installed_version(name: str):
     try:
         from importlib import metadata
-        return metadata.distribution(name).version
+        distribution = metadata.distribution(name)
+        if _distribution_importable(name, distribution):
+            return distribution.version
     except Exception:
         pass
     norm = _normalize(name).replace("-", "_")
@@ -168,7 +196,8 @@ def _installed_version(name: str):
             from importlib import metadata
             for distribution in metadata.distributions(path=[_target]):
                 if _normalize(distribution.metadata.get("Name", "")) == _normalize(name):
-                    return distribution.version
+                    if _distribution_importable(name, distribution):
+                        return distribution.version
         except Exception:
             pass
         for entry in os.listdir(_target):
@@ -185,7 +214,8 @@ def _installed_version(name: str):
                         if separator:
                             headers[key.strip().lower()] = value.strip()
                 if _normalize(headers.get("name", "")) == _normalize(name):
-                    return headers.get("version")
+                    if _distribution_importable(name):
+                        return headers.get("version")
             except OSError:
                 continue
     return None
@@ -441,6 +471,13 @@ def _install_one(spec: str, depth: int = 0):
         wheel["url"], headers={"User-Agent": _get_user_agent()})
     with urllib.request.urlopen(request, timeout=60) as response:
         data = response.read()
+    expected_sha256 = str(
+        (wheel.get("digests") or {}).get("sha256") or "").lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+        raise RuntimeError(f"PyPI did not provide a valid SHA-256 for {name}")
+    actual_sha256 = hashlib.sha256(data).hexdigest()
+    if actual_sha256 != expected_sha256:
+        raise RuntimeError(f"SHA-256 mismatch while downloading {name}")
     created = []
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:

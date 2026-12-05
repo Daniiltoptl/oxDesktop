@@ -774,6 +774,7 @@ void SetupPluginIcon(
 			}
 			state->media = document->createMediaView();
 			state->media->checkStickerLarge();
+			state->media->checkStickerSmall();
 			state->media->goodThumbnailWanted();
 			if (!state->media->loaded()) {
 				document->save(document->stickerOrGifOrigin(), QString());
@@ -784,6 +785,7 @@ void SetupPluginIcon(
 				return state->image.isNull();
 			}) | rpl::on_next([=] {
 				state->media->checkStickerLarge();
+				state->media->checkStickerSmall();
 				state->media->goodThumbnailWanted();
 				ready();
 			}, widget->lifetime());
@@ -1294,6 +1296,10 @@ void FillPluginsList(
 	) | rpl::skip(1) | rpl::on_next([=](int) {
 		// Rebuild after the choice dialog closes so widgets are not deleted
 		// from inside the selection callback.
+		scheduleFill();
+	}, container->lifetime());
+	Extera::Config::Instance().boolChanges(u"plugins_safe_mode"_q
+	) | rpl::skip(1) | rpl::on_next([=](bool) {
 		scheduleFill();
 	}, container->lifetime());
 }
@@ -2275,7 +2281,7 @@ void ShowInstallBoxResolved(
 			box->addRow(
 				object_ptr<Ui::FlatLabel>(
 					box,
-					tr::lng_oxd_safe_mode_blocked(),
+					tr::lng_oxd_plugin_safe_install_info(),
 					st::exteraAbout),
 				st::exteraAboutPadding);
 		}
@@ -2307,6 +2313,8 @@ void ShowInstallBoxResolved(
 		cancel->setClickedCallback([=] { box->closeBox(); });
 		install->setClickedCallback([=] {
 			const auto name = meta.value(u"name"_q).toString();
+			const auto safeModeAtInstall = Extera::Bool(
+				u"plugins_safe_mode"_q);
 			auto info = QJsonObject();
 			if (forceInstall) {
 				info = Call(u"force_install"_q, QJsonObject{
@@ -2324,16 +2332,24 @@ void ShowInstallBoxResolved(
 			}
 			box->closeBox();
 			notifyListChanged();
-			controller->showToast(safeMode
-				? tr::lng_oxd_safe_mode_blocked(tr::now)
-				: info.value(u"error"_q).toString().isEmpty()
-				? (exists
-					? tr::lng_extera_plugins_updated(tr::now, lt_name, name)
-					: tr::lng_extera_plugins_installed_name(
-						tr::now,
-						lt_name,
-						name))
-				: tr::lng_extera_plugins_install_failed(tr::now));
+			const auto error = info.value(u"error"_q).toString();
+			auto toast = QString();
+			if (!error.isEmpty()) {
+				toast = tr::lng_extera_plugins_install_failed(tr::now);
+			} else if (safeModeAtInstall) {
+				toast = tr::lng_oxd_plugin_safe_install_info(tr::now);
+			} else if (exists) {
+				toast = tr::lng_extera_plugins_updated(
+					tr::now,
+					lt_name,
+					name);
+			} else {
+				toast = tr::lng_extera_plugins_installed_name(
+					tr::now,
+					lt_name,
+					name);
+			}
+			controller->showToast(toast);
 		});
 	}));
 }
@@ -2375,6 +2391,9 @@ QString HighlightPythonCode(const QString &source) {
 	if (source.isEmpty()) {
 		return QString();
 	}
+	const auto textColor = st::windowFg->c.name(QColor::HexRgb);
+	const auto mutedColor = st::windowSubTextFg->c.name(QColor::HexRgb);
+	const auto accentColor = st::windowActiveTextFg->c.name(QColor::HexRgb);
 	auto escaped = source.toHtmlEscaped();
 	QStringList lines = escaped.split('\n');
 	static const QRegularExpression commentRegex(u"(#.*$)"_q);
@@ -2383,19 +2402,32 @@ QString HighlightPythonCode(const QString &source) {
 	static const QRegularExpression numberRegex(u"\\b(\\d+)\\b"_q);
 	static const QRegularExpression decoratorRegex(u"(@[a-zA-Z0-9_]+)"_q);
 
-	QString result = u"<div style=\"font-family: 'Consolas', 'Cascadia Code', 'Fira Code', monospace; font-size: 13px; line-height: 1.5; color: #e2e8f0; white-space: pre-wrap;\">"_q;
+	QString result = u"<div style=\"font-family: 'Consolas', 'Cascadia Code', 'Fira Code', monospace; font-size: 13px; line-height: 1.5; color: %1; white-space: pre-wrap;\">"_q
+		.arg(textColor);
 	for (auto &line : lines) {
 		auto commentMatch = commentRegex.match(line);
 		QString commentPart;
 		if (commentMatch.hasMatch()) {
 			int commentIdx = commentMatch.capturedStart();
-			commentPart = u"<span style=\"color: #64748b; font-style: italic;\">"_q + line.mid(commentIdx) + u"</span>"_q;
+			commentPart = u"<span style=\"color: %1; font-style: italic;\">"_q
+				.arg(mutedColor)
+				+ line.mid(commentIdx)
+				+ u"</span>"_q;
 			line = line.left(commentIdx);
 		}
-		line.replace(stringRegex, u"<span style=\"color: #10b981;\">\\1</span>"_q);
-		line.replace(keywordRegex, u"<span style=\"color: #c084fc; font-weight: bold;\">\\1</span>"_q);
-		line.replace(numberRegex, u"<span style=\"color: #fb923c;\">\\1</span>"_q);
-		line.replace(decoratorRegex, u"<span style=\"color: #38bdf8;\">\\1</span>"_q);
+		line.replace(
+			stringRegex,
+			u"<span style=\"color: %1;\">\\1</span>"_q.arg(accentColor));
+		line.replace(
+			keywordRegex,
+			u"<span style=\"color: %1; font-weight: bold;\">\\1</span>"_q
+				.arg(accentColor));
+		line.replace(
+			numberRegex,
+			u"<span style=\"color: %1;\">\\1</span>"_q.arg(mutedColor));
+		line.replace(
+			decoratorRegex,
+			u"<span style=\"color: %1;\">\\1</span>"_q.arg(accentColor));
 
 		result += line + commentPart + u"<br/>"_q;
 	}
@@ -2408,12 +2440,19 @@ public:
 	CodeViewWidget(QWidget *parent, const QString &source) : Ui::RpWidget(parent) {
 		auto edit = new QTextEdit(this);
 		edit->setReadOnly(true);
-		edit->setStyleSheet(u"QTextEdit { background-color: #0d1117; color: #e2e8f0; border: 1px solid #1e293b; border-radius: 8px; padding: 10px; }"_q);
-		if (source.isEmpty()) {
-			edit->setPlainText(tr::lng_oxd_plugin_code_empty(tr::now));
-		} else {
-			edit->setHtml(HighlightPythonCode(source));
-		}
+		const auto refreshPalette = [=] {
+			edit->setStyleSheet(u"QTextEdit { background-color: %1; color: %2; border: 1px solid %3; border-radius: 8px; padding: 10px; }"_q
+				.arg(st::boxBg->c.name(QColor::HexRgb))
+				.arg(st::windowFg->c.name(QColor::HexRgb))
+				.arg(st::boxDividerBg->c.name(QColor::HexRgb)));
+			if (source.isEmpty()) {
+				edit->setPlainText(tr::lng_oxd_plugin_code_empty(tr::now));
+			} else {
+				edit->setHtml(HighlightPythonCode(source));
+			}
+		};
+		refreshPalette();
+		style::PaletteChanged() | rpl::on_next(refreshPalette, lifetime());
 		resize(st::boxWideWidth * 3 / 2 - st::boxRowPadding.left() - st::boxRowPadding.right(), 360);
 		sizeValue() | rpl::on_next([=](QSize s) {
 			edit->resize(s);

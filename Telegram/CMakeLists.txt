@@ -1927,6 +1927,8 @@ PRIVATE
     settings/sections/settings_active_sessions.h
     extera/extera_app_icon.cpp
     extera/extera_app_icon.h
+    extera/extera_icon_pack.cpp
+    extera/extera_icon_pack.h
     extera/extera_config.h
     extera/extera_lastseen.cpp
     extera/extera_lastseen.h

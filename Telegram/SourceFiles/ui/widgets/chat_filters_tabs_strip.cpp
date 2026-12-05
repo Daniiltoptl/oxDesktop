@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "ui/widgets/chat_filters_tabs_strip.h"
 
+#include "extera/extera_icon_pack.h"
 #include "api/api_chat_filters_remove_manager.h"
 #include "boxes/choose_filter_box.h"
 #include "boxes/filters/edit_filter_box.h"
@@ -394,6 +395,9 @@ not_null<Ui::RpWidget*> AddChatFiltersTabsStrip(
 			Core::App().settings().chatFiltersTabsMode()
 		) != ChatsFiltersTabsMode::TextOnly;
 		state->titleIconsLifetime.destroy();
+		Extera::IconPacks::Changes() | rpl::on_next([=] {
+			slider->update();
+		}, state->titleIconsLifetime);
 		auto titles = std::vector<TextWithEntities>();
 		auto icons = std::vector<ChatsFiltersTabs::SectionIcon>();
 		titles.reserve(list.size());
@@ -422,9 +426,10 @@ not_null<Ui::RpWidget*> AddChatFiltersTabsStrip(
 			titles.push_back(title.isStatic
 				? ForceCustomEmojiStatic(std::move(label))
 				: std::move(label));
-			const auto fallback = LookupFilterIcon(filter.id()
+			const auto filterIcon = filter.id()
 				? ComputeFilterIcon(filter)
-				: FilterIcon::All).tabs.get();
+				: FilterIcon::All;
+			const auto fallback = LookupFilterIcon(filterIcon).tabs.get();
 			icons.push_back({
 				fallback,
 				MakeFilterEmojiIcon(
@@ -432,6 +437,7 @@ not_null<Ui::RpWidget*> AddChatFiltersTabsStrip(
 					titleIcon,
 					title.isStatic,
 					paused),
+				MakeFilterIconPackPainter(filterIcon),
 			});
 		}
 		const auto sectionsChanged

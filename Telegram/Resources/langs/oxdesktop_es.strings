@@ -230,6 +230,8 @@
 "lng_oxd_trusted_channel" = "Canal {id}";
 "lng_oxd_safe_mode_hang" = "Un plugin dejó de responder, así que el modo seguro fue activado. Los plugins permanecen apagados hasta que el modo seguro esté desactivado en la configuración de plugins.";
 "lng_oxd_safe_mode_blocked" = "Los plugins no pueden ser activados mientras el modo seguro está encendido.";
+"lng_oxd_plugin_safe_install_info" = "El plugin se instalará, pero permanecerá desactivado mientras el modo seguro esté activado.";
+"lng_oxd_plugin_os_isolation_unavailable" = "Los plugins se ejecutan dentro del proceso del cliente. Las restricciones de Python no son una barrera de seguridad del sistema; el aislamiento en un proceso separado aún no está disponible.";
 "lng_extera_plugins_access_title" = "Qué puede hacer este plugin";
 "lng_extera_plugins_perm_dex" = "DEX incrustado";
 "lng_extera_plugins_perm_files" = "Acceso a archivos";
@@ -736,3 +738,12 @@
 "lng_oxd_plugin_critical_threat" = "Se detectó una amenaza de seguridad crítica en este plugin. Se ha bloqueado. Revise el código fuente y el informe de seguridad antes de activarlo.";
 "lng_oxd_plugin_crashed" = "Plugin desactivado tras un error";
 "lng_oxd_plugin_requirements_failed" = "No se pudieron instalar las dependencias del plugin:";
+"lng_oxd_icon_packs" = "Paquetes de iconos";
+"lng_oxd_icon_packs_import" = "Importar archivo .icons";
+"lng_oxd_icon_packs_manage" = "Administrar paquetes instalados";
+"lng_oxd_icon_packs_empty" = "No hay paquetes de iconos instalados.";
+"lng_oxd_icon_packs_install_confirm" = "¿Instalar {name} de {author} (versión {version}) y activarlo?";
+"lng_oxd_icon_packs_install_failed" = "No se pudo instalar el paquete de iconos: {error}";
+"lng_oxd_icon_packs_remove" = "Eliminar {name}";
+"lng_oxd_icon_packs_remove_confirm" = "¿Eliminar el paquete de iconos {name}?";
+"lng_oxd_icon_packs_coverage" = "Los paquetes se aplican a las pestañas e iconos de carpetas, los controles de escritura, las cabeceras y perfiles, las acciones del visor multimedia y algunos elementos del menú del chat. Muchos otros iconos aún no se reemplazan.";

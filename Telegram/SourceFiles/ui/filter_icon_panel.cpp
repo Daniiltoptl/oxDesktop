@@ -143,12 +143,13 @@ void FilterIconPanel::setupInner() {
 					Ui::StickerHoverCorners);
 			}
 			const auto icon = LookupFilterIcon(kIcons[i]).normal;
-			icon->paintInCenter(
-				p,
-				rect,
-				(over
-					? st::dialogsUnreadBgMutedOver
-					: st::dialogsUnreadBgMuted)->c);
+			const auto color = (over
+				? st::dialogsUnreadBgMutedOver
+				: st::dialogsUnreadBgMuted)->c;
+			const auto paintPack = MakeFilterIconPackPainter(kIcons[i]);
+			if (!paintPack || !paintPack(p, rect, color)) {
+				icon->paintInCenter(p, rect, color);
+			}
 		}
 	}, _inner->lifetime());
 

@@ -34,6 +34,19 @@ def distribution_for_import(name: str) -> str:
     return _IMPORT_TO_DISTRIBUTION.get(name.lower(), name.replace("_", "-"))
 
 
+def imports_for_distribution(name: str):
+    """Return likely import roots for a distribution (for runtime availability checks)."""
+    normalized = re.sub(r"[-_.]+", "-", str(name or "")).lower()
+    result = [
+        module for module, distribution in _IMPORT_TO_DISTRIBUTION.items()
+        if re.sub(r"[-_.]+", "-", distribution).lower() == normalized
+    ]
+    fallback = re.sub(r"[-.]", "_", str(name or "")).lower()
+    if fallback and fallback not in result:
+        result.append(fallback)
+    return result
+
+
 def canonicalize_requirement(spec: str) -> str:
     match = _REQUIREMENT_NAME.match(spec or "")
     if not match:

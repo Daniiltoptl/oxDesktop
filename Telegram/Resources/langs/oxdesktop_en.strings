@@ -241,6 +241,8 @@
 "lng_oxd_trusted_channel" = "Channel {id}";
 "lng_oxd_safe_mode_hang" = "A plugin stopped responding, so safe mode was turned on. Plugins stay off until safe mode is disabled in plugin settings.";
 "lng_oxd_safe_mode_blocked" = "Plugins cannot be enabled while safe mode is on.";
+"lng_oxd_plugin_safe_install_info" = "The plugin will be installed but stay disabled until safe mode is turned off.";
+"lng_oxd_plugin_os_isolation_unavailable" = "Plugins currently run inside the client process. Python-level restrictions are not an OS security boundary; process isolation is not yet available.";
 "lng_extera_plugins_access_title" = "What this plugin can do";
 "lng_extera_plugins_perm_dex" = "Embedded DEX";
 "lng_extera_plugins_perm_files" = "File access";
@@ -774,3 +776,12 @@
 "lng_oxd_plugin_critical_threat" = "A critical security threat was detected in this plugin. It has been blocked. Review the plugin source and its security report before enabling it.";
 "lng_oxd_plugin_crashed" = "Plugin disabled after a crash";
 "lng_oxd_plugin_requirements_failed" = "Could not install this plugin's dependencies:";
+"lng_oxd_icon_packs" = "Icon packs";
+"lng_oxd_icon_packs_import" = "Import .icons file";
+"lng_oxd_icon_packs_manage" = "Manage installed packs";
+"lng_oxd_icon_packs_empty" = "No icon packs installed.";
+"lng_oxd_icon_packs_install_confirm" = "Install {name} by {author} (version {version}) and activate it?";
+"lng_oxd_icon_packs_install_failed" = "Could not install the icon pack: {error}";
+"lng_oxd_icon_packs_remove" = "Remove {name}";
+"lng_oxd_icon_packs_remove_confirm" = "Remove the icon pack {name}?";
+"lng_oxd_icon_packs_coverage" = "Packs apply to folder tabs and folder icon selection, composer controls, chat headers and profiles, media viewer actions, and some chat menu actions. Many other client icons are not replaced yet.";

@@ -202,6 +202,196 @@ def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=Tr
         },
     }
 
+    security_texts = {
+        "en": {
+            "security_file_read": "Access to sensitive path '{path}' is denied.",
+            "security_file_delete": "Deletion of sensitive path '{path}' is denied.",
+            "security_shell": "Shell execution is denied for plugins.",
+            "security_shell_pipe": "Shell pipe execution is denied for plugins.",
+            "security_process": "Subprocess execution is denied for plugins.",
+            "security_database": "Access to sensitive database '{path}' is denied.",
+            "security_dpapi": "DPAPI CryptUnprotectData is denied for plugins.",
+            "security_path": "Access to protected path '{path}' is blocked.",
+            "security_path_denied": "Access to '{path}' is not allowed.",
+            "security_network": "Connection to {target} is not allowed.",
+            "security_import": "Module {name} is not available to plugins.",
+            "security_native": "Native system access is blocked.",
+            "security_launch": "Starting programs is blocked.",
+            "security_internal": "{name} is not available to plugins.",
+            "security_listen": "Listening on the network is blocked.",
+        },
+        "ru": {
+            "security_file_read": "Доступ к защищённому пути «{path}» запрещён.",
+            "security_file_delete": "Удаление защищённого пути «{path}» запрещено.",
+            "security_shell": "Запуск командной оболочки плагинам запрещён.",
+            "security_shell_pipe": "Запуск командной оболочки через pipe плагинам запрещён.",
+            "security_process": "Запуск дочерних процессов плагинам запрещён.",
+            "security_database": "Доступ к защищённой базе данных «{path}» запрещён.",
+            "security_dpapi": "Вызов DPAPI CryptUnprotectData плагинам запрещён.",
+            "security_path": "Доступ к защищённому пути «{path}» заблокирован.",
+            "security_path_denied": "Доступ к «{path}» не разрешён.",
+            "security_network": "Подключение к {target} не разрешено.",
+            "security_import": "Модуль {name} недоступен плагинам.",
+            "security_native": "Прямой доступ к системе заблокирован.",
+            "security_launch": "Запуск программ заблокирован.",
+            "security_internal": "{name} недоступен плагинам.",
+            "security_listen": "Прослушивание сетевых подключений заблокировано.",
+        },
+        "es": {
+            "security_file_read": "Se denegó el acceso a la ruta protegida «{path}».",
+            "security_file_delete": "Se denegó la eliminación de la ruta protegida «{path}».",
+            "security_shell": "Los plugins no pueden ejecutar comandos del sistema.",
+            "security_shell_pipe": "Los plugins no pueden ejecutar comandos del sistema mediante pipes.",
+            "security_process": "Los plugins no pueden iniciar procesos.",
+            "security_database": "Se denegó el acceso a la base de datos protegida «{path}».",
+            "security_dpapi": "Los plugins no pueden usar DPAPI CryptUnprotectData.",
+            "security_path": "Se bloqueó el acceso a la ruta protegida «{path}».",
+            "security_path_denied": "No se permite el acceso a «{path}».",
+            "security_network": "No se permite la conexión a {target}.",
+            "security_import": "El módulo {name} no está disponible para los plugins.",
+            "security_native": "Se bloqueó el acceso directo al sistema.",
+            "security_launch": "Se bloqueó el inicio de programas.",
+            "security_internal": "{name} no está disponible para los plugins.",
+            "security_listen": "Se bloqueó la escucha de conexiones de red.",
+        },
+        "uk": {
+            "security_file_read": "Доступ до захищеного шляху «{path}» заборонено.",
+            "security_file_delete": "Видалення захищеного шляху «{path}» заборонено.",
+            "security_shell": "Плагінам заборонено запускати команди оболонки.",
+            "security_shell_pipe": "Плагінам заборонено запускати команди оболонки через pipe.",
+            "security_process": "Плагінам заборонено запускати дочірні процеси.",
+            "security_database": "Доступ до захищеної бази даних «{path}» заборонено.",
+            "security_dpapi": "Плагінам заборонено викликати DPAPI CryptUnprotectData.",
+            "security_path": "Доступ до захищеного шляху «{path}» заблоковано.",
+            "security_path_denied": "Доступ до «{path}» не дозволено.",
+            "security_network": "Підключення до {target} не дозволено.",
+            "security_import": "Модуль {name} недоступний для плагінів.",
+            "security_native": "Прямий доступ до системи заблоковано.",
+            "security_launch": "Запуск програм заблоковано.",
+            "security_internal": "{name} недоступний для плагінів.",
+            "security_listen": "Прослуховування мережевих підключень заблоковано.",
+        },
+        "be": {
+            "security_file_read": "Доступ да абароненага шляху «{path}» забаронены.",
+            "security_file_delete": "Выдаленне абароненага шляху «{path}» забаронена.",
+            "security_shell": "Плагінам забаронена запускаць каманды абалонкі.",
+            "security_shell_pipe": "Плагінам забаронена запускаць каманды абалонкі праз pipe.",
+            "security_process": "Плагінам забаронена запускаць даччыныя працэсы.",
+            "security_database": "Доступ да абароненай базы даных «{path}» забаронены.",
+            "security_dpapi": "Плагінам забаронена выклікаць DPAPI CryptUnprotectData.",
+            "security_path": "Доступ да абароненага шляху «{path}» заблакаваны.",
+            "security_path_denied": "Доступ да «{path}» не дазволены.",
+            "security_network": "Падключэнне да {target} не дазволена.",
+            "security_import": "Модуль {name} недаступны для плагінаў.",
+            "security_native": "Прамы доступ да сістэмы заблакаваны.",
+            "security_launch": "Запуск праграм заблакаваны.",
+            "security_internal": "{name} недаступны для плагінаў.",
+            "security_listen": "Праслухоўванне сеткавых падключэнняў заблакавана.",
+        },
+        "de": {
+            "security_file_read": "Der Zugriff auf den geschützten Pfad '{path}' ist nicht erlaubt.",
+            "security_file_delete": "Das Löschen des geschützten Pfads '{path}' ist nicht erlaubt.",
+            "security_shell": "Plugins dürfen keine Shell-Befehle ausführen.",
+            "security_shell_pipe": "Plugins dürfen keine Shell-Befehle über Pipes ausführen.",
+            "security_process": "Plugins dürfen keine Prozesse starten.",
+            "security_database": "Der Zugriff auf die geschützte Datenbank '{path}' ist nicht erlaubt.",
+            "security_dpapi": "Plugins dürfen DPAPI CryptUnprotectData nicht aufrufen.",
+            "security_path": "Der Zugriff auf den geschützten Pfad '{path}' wurde blockiert.",
+            "security_path_denied": "Der Zugriff auf '{path}' ist nicht erlaubt.",
+            "security_network": "Die Verbindung zu {target} ist nicht erlaubt.",
+            "security_import": "Das Modul {name} ist für Plugins nicht verfügbar.",
+            "security_native": "Direkter Systemzugriff wurde blockiert.",
+            "security_launch": "Das Starten von Programmen wurde blockiert.",
+            "security_internal": "{name} ist für Plugins nicht verfügbar.",
+            "security_listen": "Das Abhören von Netzwerkverbindungen wurde blockiert.",
+        },
+        "fr": {
+            "security_file_read": "L’accès au chemin protégé « {path} » est refusé.",
+            "security_file_delete": "La suppression du chemin protégé « {path} » est refusée.",
+            "security_shell": "Les plugins ne peuvent pas exécuter de commandes système.",
+            "security_shell_pipe": "Les plugins ne peuvent pas exécuter de commandes système via des pipes.",
+            "security_process": "Les plugins ne peuvent pas lancer de processus.",
+            "security_database": "L’accès à la base de données protégée « {path} » est refusé.",
+            "security_dpapi": "Les plugins ne peuvent pas appeler DPAPI CryptUnprotectData.",
+            "security_path": "L’accès au chemin protégé « {path} » a été bloqué.",
+            "security_path_denied": "L’accès à « {path} » n’est pas autorisé.",
+            "security_network": "La connexion à {target} n’est pas autorisée.",
+            "security_import": "Le module {name} n’est pas disponible pour les plugins.",
+            "security_native": "L’accès direct au système a été bloqué.",
+            "security_launch": "Le lancement de programmes a été bloqué.",
+            "security_internal": "{name} n’est pas disponible pour les plugins.",
+            "security_listen": "L’écoute des connexions réseau a été bloquée.",
+        },
+        "it": {
+            "security_file_read": "L’accesso al percorso protetto '{path}' è negato.",
+            "security_file_delete": "L’eliminazione del percorso protetto '{path}' è negata.",
+            "security_shell": "I plugin non possono eseguire comandi di shell.",
+            "security_shell_pipe": "I plugin non possono eseguire comandi di shell tramite pipe.",
+            "security_process": "I plugin non possono avviare processi.",
+            "security_database": "L’accesso al database protetto '{path}' è negato.",
+            "security_dpapi": "I plugin non possono chiamare DPAPI CryptUnprotectData.",
+            "security_path": "L’accesso al percorso protetto '{path}' è stato bloccato.",
+            "security_path_denied": "L’accesso a '{path}' non è consentito.",
+            "security_network": "La connessione a {target} non è consentita.",
+            "security_import": "Il modulo {name} non è disponibile per i plugin.",
+            "security_native": "L’accesso diretto al sistema è stato bloccato.",
+            "security_launch": "L’avvio dei programmi è stato bloccato.",
+            "security_internal": "{name} non è disponibile per i plugin.",
+            "security_listen": "L’ascolto delle connessioni di rete è stato bloccato.",
+        },
+        "pt": {
+            "security_file_read": "O acesso ao caminho protegido '{path}' foi negado.",
+            "security_file_delete": "A eliminação do caminho protegido '{path}' foi negada.",
+            "security_shell": "Os plugins não podem executar comandos de shell.",
+            "security_shell_pipe": "Os plugins não podem executar comandos de shell através de pipes.",
+            "security_process": "Os plugins não podem iniciar processos.",
+            "security_database": "O acesso à base de dados protegida '{path}' foi negado.",
+            "security_dpapi": "Os plugins não podem chamar DPAPI CryptUnprotectData.",
+            "security_path": "O acesso ao caminho protegido '{path}' foi bloqueado.",
+            "security_path_denied": "O acesso a '{path}' não é permitido.",
+            "security_network": "A ligação a {target} não é permitida.",
+            "security_import": "O módulo {name} não está disponível para os plugins.",
+            "security_native": "O acesso direto ao sistema foi bloqueado.",
+            "security_launch": "O início de programas foi bloqueado.",
+            "security_internal": "{name} não está disponível para os plugins.",
+            "security_listen": "A escuta de ligações de rede foi bloqueada.",
+        },
+        "tr": {
+            "security_file_read": "Korunan '{path}' yoluna erişim reddedildi.",
+            "security_file_delete": "Korunan '{path}' yolunun silinmesi reddedildi.",
+            "security_shell": "Eklentilerin kabuk komutu çalıştırmasına izin verilmiyor.",
+            "security_shell_pipe": "Eklentilerin pipe üzerinden kabuk komutu çalıştırmasına izin verilmiyor.",
+            "security_process": "Eklentilerin alt süreç başlatmasına izin verilmiyor.",
+            "security_database": "Korunan '{path}' veritabanına erişim reddedildi.",
+            "security_dpapi": "Eklentilerin DPAPI CryptUnprotectData çağırmasına izin verilmiyor.",
+            "security_path": "Korunan '{path}' yoluna erişim engellendi.",
+            "security_path_denied": "'{path}' yoluna erişime izin verilmiyor.",
+            "security_network": "{target} adresine bağlantıya izin verilmiyor.",
+            "security_import": "{name} modülü eklentiler tarafından kullanılamıyor.",
+            "security_native": "Sisteme doğrudan erişim engellendi.",
+            "security_launch": "Program başlatma engellendi.",
+            "security_internal": "{name} eklentiler tarafından kullanılamıyor.",
+            "security_listen": "Ağ bağlantılarını dinleme engellendi.",
+        },
+        "pl": {
+            "security_file_read": "Odmówiono dostępu do chronionej ścieżki „{path}”.",
+            "security_file_delete": "Odmówiono usunięcia chronionej ścieżki „{path}”.",
+            "security_shell": "Wtyczki nie mogą uruchamiać poleceń powłoki.",
+            "security_shell_pipe": "Wtyczki nie mogą uruchamiać poleceń powłoki przez pipe.",
+            "security_process": "Wtyczki nie mogą uruchamiać procesów potomnych.",
+            "security_database": "Odmówiono dostępu do chronionej bazy danych „{path}”.",
+            "security_dpapi": "Wtyczki nie mogą wywoływać DPAPI CryptUnprotectData.",
+            "security_path": "Zablokowano dostęp do chronionej ścieżki „{path}”.",
+            "security_path_denied": "Dostęp do „{path}” jest niedozwolony.",
+            "security_network": "Połączenie z {target} jest niedozwolone.",
+            "security_import": "Moduł {name} jest niedostępny dla wtyczek.",
+            "security_native": "Zablokowano bezpośredni dostęp do systemu.",
+            "security_launch": "Zablokowano uruchamianie programów.",
+            "security_internal": "{name} jest niedostępny dla wtyczek.",
+            "security_listen": "Zablokowano nasłuchiwanie połączeń sieciowych.",
+        },
+    }
+
     def language_code():
         current = ""
         try:
@@ -212,27 +402,33 @@ def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=Tr
             current = getattr(oxd_java, "_language", None) or ""
         except Exception:
             pass
-        if current:
-            return normalize_language(current)
-        if fallback_language:
-            return fallback_language
+        candidates = [current, fallback_language]
         try:
             current = locale.getlocale()[0] or ""
         except Exception:
             current = ""
-        if current:
-            return normalize_language(current)
+        candidates.append(current)
         if not current:
             try:
                 import oxd_java
                 current = oxd_java.language() or ""
             except Exception:
                 current = ""
-        return normalize_language(current) or "en"
+        candidates.append(current)
+        for candidate in candidates:
+            code = normalize_language(candidate)
+            if code in texts:
+                return code
+        return "en"
 
     def text(key, **kwargs):
-        localized = texts.get(language_code(), texts["en"])
-        return localized.get(key, texts["en"].get(key, key)).format(**kwargs)
+        code = language_code()
+        localized = texts.get(code, texts["en"])
+        template = localized.get(key)
+        if template is None:
+            template = security_texts.get(code, {}).get(
+                key, security_texts["en"].get(key, texts["en"].get(key, key)))
+        return template.format(**kwargs)
 
     def native():
         return sys.modules.get("_extera")
@@ -519,7 +715,7 @@ def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=Tr
         if verdict == "hard":
             log("%s: protected path %r from %s" % (plugin_id, raw, origin()))
             toast(plugin_id, "hard")
-            raise PermissionError("oxDesktop sandbox: access to protected files is blocked")
+            raise PermissionError(text("security_path", path=raw))
         if path_allowed(plugin_id, raw):
             return
         folder = folder_key(raw)
@@ -538,7 +734,7 @@ def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=Tr
         if path_allowed(plugin_id, raw):
             return
         log("%s: path denied %r" % (plugin_id, raw))
-        raise PermissionError("oxDesktop sandbox: access to %s is not allowed" % folder)
+        raise PermissionError(text("security_path_denied", path=folder))
 
     def is_local_host(host_name):
         name = str(host_name or "").strip("[]").lower()
@@ -575,7 +771,7 @@ def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=Tr
             return
         if rule == "deny":
             toast(plugin_id, "denied_net", target=domain)
-            raise PermissionError("oxDesktop sandbox: connection to %s is denied" % domain)
+            raise PermissionError(text("security_network", target=domain))
 
         def answer(value):
             if value == "always":
@@ -603,7 +799,7 @@ def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=Tr
             recent_dns.domain = (domain, time.time())
             return
         log("%s: network denied %s" % (plugin_id, domain))
-        raise PermissionError("oxDesktop sandbox: connection to %s is not allowed" % domain)
+        raise PermissionError(text("security_network", target=domain))
 
     read_events = {"os.listdir", "os.scandir", "glob.glob"}
     write_events = {"os.remove", "os.rmdir", "os.mkdir", "os.chmod", "os.utime", "os.truncate",
@@ -681,20 +877,20 @@ def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=Tr
             if name.split(".")[0] in blocked_imports:
                 log("%s: import %s blocked" % (plugin_id, name))
                 toast(plugin_id, "native")
-                raise ImportError("oxDesktop sandbox: module %s is not available to plugins" % name)
+                raise ImportError(text("security_import", name=name))
         elif event.startswith("ctypes.") or event.startswith("winreg."):
             log("%s: %s blocked" % (plugin_id, event))
             toast(plugin_id, "native")
-            raise PermissionError("oxDesktop sandbox: native access is blocked")
+            raise PermissionError(text("security_native"))
         elif event in process_events:
             log("%s: %s blocked" % (plugin_id, event))
             toast(plugin_id, "process")
-            raise PermissionError("oxDesktop sandbox: starting programs is blocked")
+            raise PermissionError(text("security_launch"))
         elif event in internals:
             if importing and event in ("marshal.loads", "marshal.load", "code.__new__"):
                 return
             log("%s: %s blocked" % (plugin_id, event))
-            raise PermissionError("oxDesktop sandbox: %s is not available to plugins" % event)
+            raise PermissionError(text("security_internal", name=event))
         elif event == "urllib.Request":
             url = str(args[0] or "")
             host_name = urllib.parse.urlsplit(url).hostname
@@ -721,7 +917,7 @@ def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=Tr
             address = args[1] if len(args) > 1 else None
             if isinstance(address, tuple) and address and not is_local_host(address[0]):
                 log("%s: bind %r blocked" % (plugin_id, address))
-                raise PermissionError("oxDesktop sandbox: listening on network is blocked")
+                raise PermissionError(text("security_listen"))
 
     def list_permissions(plugin_id):
         with lock:
@@ -763,4 +959,4 @@ def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=Tr
             files_granted.setdefault(plugin_id, set()).add(key)
         return True
 
-    return list_permissions, revoke, grant_file
+    return list_permissions, revoke, grant_file, text

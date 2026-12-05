@@ -91,6 +91,41 @@ def _module_is_available(name: str) -> bool:
         return False
 
 
+def _optional_imports(tree: ast.AST) -> Set[int]:
+    """Imports protected by an ImportError handler are optional at runtime."""
+    try_types = (ast.Try, getattr(ast, "TryStar", ast.Try))
+    optional = set()
+
+    def collect_eager_imports(node: ast.AST) -> None:
+        # A function body is evaluated only when the function is called, so
+        # its imports are not protected by the surrounding try/except at
+        # definition time. Class bodies, on the other hand, execute while the
+        # class is being created and remain inside the try suite.
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            return
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            optional.add(id(node))
+            return
+        for child in ast.iter_child_nodes(node):
+            collect_eager_imports(child)
+
+    for node in ast.walk(tree):
+        if not isinstance(node, try_types):
+            continue
+        catches_import_error = any(
+            handler.type is None
+            or any(
+                isinstance(child, ast.Name)
+                and child.id in ("ImportError", "ModuleNotFoundError")
+                for child in ast.walk(handler.type))
+            for handler in node.handlers)
+        if not catches_import_error:
+            continue
+        for statement in node.body:
+            collect_eager_imports(statement)
+    return optional
+
+
 def _inferred_requirements(
     tree: ast.AST,
     path: Optional[str] = None,
@@ -100,7 +135,10 @@ def _inferred_requirements(
     result: List[str] = []
     if local_modules is None:
         local_modules = _plugin_local_modules(path)
+    optional_imports = _optional_imports(tree)
     for node in ast.walk(tree):
+        if id(node) in optional_imports:
+            continue
         if isinstance(node, ast.Import):
             modules = (alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.level == 0:
@@ -320,10 +358,8 @@ def _read_metadata_direct(path: str) -> Dict[str, Any]:
                         "app_version": json_data.get("app_version"),
                         "sdk_version": json_data.get("sdk_version"),
                         "beta": bool(json_data.get("beta", False)),
-                        "requirements": _merge_inferred_requirements(
-                            read_source(path),
-                            [str(x) for x in raw_requirements],
-                            path),
+                        "requirements": infer_archive_requirements(
+                            path, [str(x) for x in raw_requirements]),
                         "permissions": _validate_permissions(json_data.get("permissions", [])),
                         "permissions_declared": has_perms,
                         "is_archive": True,
@@ -360,6 +396,13 @@ def _read_metadata_direct(path: str) -> Dict[str, Any]:
         except PluginMetadataError:
             perms = []
 
+    requirements = list(reqs)
+    if is_archive_file:
+        requirements = infer_archive_requirements(path, requirements)
+    else:
+        requirements = _merge_inferred_requirements(
+            read_source(path), requirements, path)
+
     return {
         "id": plugin_id,
         "name": name if name else plugin_id,
@@ -370,8 +413,7 @@ def _read_metadata_direct(path: str) -> Dict[str, Any]:
         "app_version": app_ver,
         "sdk_version": constants.get("__sdk_version__"),
         "beta": bool(constants.get("__beta__", False)),
-        "requirements": _merge_inferred_requirements(
-            read_source(path), list(reqs), path),
+        "requirements": requirements,
         "permissions": perms,
         "permissions_declared": declared_perms,
         "is_archive": is_archive_file,

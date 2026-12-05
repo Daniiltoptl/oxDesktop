@@ -43,6 +43,8 @@
 "lng_oxd_plugins_sort_pinned" = "Спачатку замацаваныя";
 "lng_oxd_plugins_sort_name" = "Па назве (А–Я)";
 "lng_oxd_plugins_sort_enabled" = "Спачатку ўключаныя";
+"lng_oxd_plugin_safe_install_info" = "Плагін усталюецца, але застанецца выключаным, пакуль уключаны бяспечны рэжым.";
+"lng_oxd_plugin_os_isolation_unavailable" = "Плагіны выконваюцца ў працэсе кліента. Абмежаванні Python не з'яўляюцца сістэмнай мяжой бяспекі; ізаляцыя ў асобным працэсе пакуль недаступная.";
 "lng_oxd_plugin_unsupported_title" = "Некаторыя API плагінаў не падтрымліваюцца";
 "lng_oxd_plugin_unsupported" = "Гэтыя выклікі API не рэалізаваныя ў настольнай версіі oxDesktop:";
 "lng_oxd_plugin_dependencies" = "Будуць усталяваныя пры ўключэнні плагіна:";
@@ -53,3 +55,12 @@
 "lng_oxd_badge_status_team" = "Каманда oxDesktop актыўная";
 "lng_oxd_badge_status_inactive" = "Неактыўны";
 "lng_oxd_badge_now_playing" = "Зараз прайграецца";
+"lng_oxd_icon_packs" = "Наборы выявак";
+"lng_oxd_icon_packs_import" = "Імпарт .icons-файла";
+"lng_oxd_icon_packs_manage" = "Кіраванне ўсталяванымі наборамі";
+"lng_oxd_icon_packs_empty" = "Наборы выявак не ўсталяваны.";
+"lng_oxd_icon_packs_install_confirm" = "Усталяваць «{name}» ад {author} (версія {version}) і актываваць набор?";
+"lng_oxd_icon_packs_install_failed" = "Не ўдалося ўсталяваць набор выяў: {error}";
+"lng_oxd_icon_packs_remove" = "Выдаліць {name}";
+"lng_oxd_icon_packs_remove_confirm" = "Выдаліць набор выяў «{name}»?";
+"lng_oxd_icon_packs_coverage" = "Наборы дзейнічаюць на ўкладкі і значкі папак, панэль уводу, шапкі і профілі, дзеянні ў праглядальніку медыя і некаторыя пункты меню чата. Многія іншыя значкі кліента пакуль не замяняюцца.";

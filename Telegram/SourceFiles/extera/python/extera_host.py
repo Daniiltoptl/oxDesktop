@@ -44,6 +44,25 @@ def log(message):
         pass
 
 
+def _security_text(key, **kwargs):
+    api = globals().get("_sandbox_api")
+    if api is not None and len(api) > 3:
+        try:
+            return api[3](key, **kwargs)
+        except Exception:
+            pass
+    fallback = {
+        "security_file_read": "Access to sensitive path '{path}' is denied.",
+        "security_file_delete": "Deletion of sensitive path '{path}' is denied.",
+        "security_shell": "Shell execution is denied for plugins.",
+        "security_shell_pipe": "Shell pipe execution is denied for plugins.",
+        "security_process": "Subprocess execution is denied for plugins.",
+        "security_database": "Access to sensitive database '{path}' is denied.",
+        "security_dpapi": "DPAPI CryptUnprotectData is denied for plugins.",
+    }
+    return fallback[key].format(**kwargs)
+
+
 def current_plugin_id():
     return _plugin_stack[-1] if _plugin_stack else None
 
@@ -155,7 +174,7 @@ def _sandboxed_open(file, *args, **kwargs):
             path_str = os.fspath(file) if hasattr(os, "fspath") else str(file)
             if file_utils.is_path_forbidden(path_str):
                 file_utils._security_log(path_str)
-                raise PermissionError(f"[oxDesktop Security] Access to sensitive path '{path_str}' is denied.")
+                raise PermissionError(_security_text("security_file_read", path=path_str))
         except PermissionError:
             raise
         except Exception:
@@ -164,12 +183,12 @@ def _sandboxed_open(file, *args, **kwargs):
 
 def _sandboxed_system(command):
     if is_in_plugin_context():
-        raise PermissionError("[oxDesktop Security] Shell execution via os.system is denied for plugins.")
+        raise PermissionError(_security_text("security_shell"))
     return _orig_os_system(command)
 
 def _sandboxed_os_popen(*args, **kwargs):
     if is_in_plugin_context():
-        raise PermissionError("[oxDesktop Security] Shell pipe execution via os.popen is denied for plugins.")
+        raise PermissionError(_security_text("security_shell_pipe"))
     return _orig_os_popen(*args, **kwargs)
 
 def _sandboxed_remove(path, *args, **kwargs):
@@ -179,7 +198,7 @@ def _sandboxed_remove(path, *args, **kwargs):
             path_str = os.fspath(path) if hasattr(os, "fspath") else str(path)
             if file_utils.is_path_forbidden(path_str):
                 file_utils._security_log(path_str)
-                raise PermissionError(f"[oxDesktop Security] Deletion of sensitive path '{path_str}' is denied.")
+                raise PermissionError(_security_text("security_file_delete", path=path_str))
         except PermissionError:
             raise
         except Exception:
@@ -189,7 +208,7 @@ def _sandboxed_remove(path, *args, **kwargs):
 class _SandboxedPopen(_orig_popen):
     def __init__(self, *args, **kwargs):
         if is_in_plugin_context():
-            raise PermissionError("[oxDesktop Security] Subprocess execution is denied for plugins.")
+            raise PermissionError(_security_text("security_process"))
         super().__init__(*args, **kwargs)
 
 def _install_security_sandbox():
@@ -215,7 +234,7 @@ def _install_security_sandbox():
                     path_str = os.fspath(database) if hasattr(os, "fspath") else str(database)
                     if file_utils.is_path_forbidden(path_str):
                         file_utils._security_log(path_str)
-                        raise PermissionError(f"[oxDesktop Security] Access to sensitive database '{path_str}' is denied.")
+                        raise PermissionError(_security_text("security_database", path=path_str))
                 except PermissionError:
                     raise
                 except Exception:
@@ -236,7 +255,7 @@ try:
         if _orig_crypt_unprotect is not None:
             def _sandboxed_crypt_unprotect(*args, **kwargs):
                 if is_in_plugin_context():
-                    raise PermissionError("[oxDesktop Security] DPAPI CryptUnprotectData execution is denied for plugins.")
+                    raise PermissionError(_security_text("security_dpapi"))
                 return _orig_crypt_unprotect(*args, **kwargs)
             ctypes.windll.crypt32.CryptUnprotectData = _sandboxed_crypt_unprotect
 except Exception:
@@ -652,6 +671,9 @@ def _activate(record):
     try:
         if record.instance is None and not record.library:
             import requirements_installer
+            if record.elyx:
+                import oxd_elyx
+                oxd_elyx.prepare_wheels(record)
             requirements = record.meta.get("requirements") or []
             if not record.requirements_done and requirements_installer.missing(requirements):
                 _install_requirements(record, requirements)
@@ -676,6 +698,8 @@ def _activate(record):
         library = getattr(e, "name", None) if isinstance(e, ModuleNotFoundError) else None
         if library and library.split(".")[0] in _LIBRARIES:
             record.error += "\n" + _library_text(library.split(".")[0])
+        elif library:
+            record.error += "\n" + _missing_module_text(library)
         record.instance = None
         _clear_plugin(record.id)
         _set_enabled_state(record.id, False)
@@ -705,6 +729,32 @@ def _library_text(name):
     if language.startswith("uk"):
         return "\u041f\u043e\u0442\u0440\u0456\u0431\u043d\u0430 \u043f\u043b\u0430\u0433\u0456\u043d-\u0431\u0456\u0431\u043b\u0456\u043e\u0442\u0435\u043a\u0430 %s: \u0432\u0441\u0442\u0430\u043d\u043e\u0432\u0456\u0442\u044c \u0457\u0457 \u0437 \u043a\u0430\u043d\u0430\u043b\u0443 \u043f\u043b\u0430\u0433\u0456\u043d\u0456\u0432." % title
     return "Requires the library plugin %s: install it from the plugins channel." % title
+
+
+def _missing_module_text(name):
+    module = str(name or "").split(".", 1)[0]
+    if not module:
+        return ""
+    try:
+        import oxd_java
+        language = oxd_java.language().lower().replace("_", "-").split("-", 1)[0]
+    except Exception:
+        language = "en"
+    try:
+        from package_names import distribution_for_import
+        distribution = distribution_for_import(module)
+    except Exception:
+        distribution = module
+    messages = {
+        "ru": "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0438\u043c\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c Python-\u043c\u043e\u0434\u0443\u043b\u044c \u00ab%s\u00bb. \u0415\u0441\u043b\u0438 \u044d\u0442\u043e \u0432\u043d\u0435\u0448\u043d\u044f\u044f \u0431\u0438\u0431\u043b\u0438\u043e\u0442\u0435\u043a\u0430, \u0435\u0451 PyPI-\u043f\u0430\u043a\u0435\u0442: %s." % (module, distribution),
+        "es": "No se pudo importar el m\u00f3dulo de Python \u00ab%s\u00bb. Si es una biblioteca externa, su paquete de PyPI es: %s." % (module, distribution),
+        "uk": "\u041d\u0435 \u0432\u0434\u0430\u043b\u043e\u0441\u044f \u0456\u043c\u043f\u043e\u0440\u0442\u0443\u0432\u0430\u0442\u0438 Python-\u043c\u043e\u0434\u0443\u043b\u044c \u00ab%s\u00bb. \u042f\u043a\u0449\u043e \u0446\u0435 \u0437\u043e\u0432\u043d\u0456\u0448\u043d\u044f \u0431\u0456\u0431\u043b\u0456\u043e\u0442\u0435\u043a\u0430, \u0457\u0457 PyPI-\u043f\u0430\u043a\u0435\u0442: %s." % (module, distribution),
+        "be": "\u041d\u0435 \u0430\u0442\u0440\u044b\u043c\u0430\u043b\u0430\u0441\u044f \u0456\u043c\u043f\u0430\u0440\u0442\u0430\u0432\u0430\u0446\u044c Python-\u043c\u043e\u0434\u0443\u043b\u044c \u00ab%s\u00bb. \u041a\u0430\u043b\u0456 \u0433\u044d\u0442\u0430 \u0437\u043d\u0435\u0448\u043d\u044f\u044f \u0431\u0456\u0431\u043b\u0456\u044f\u0442\u044d\u043a\u0430, \u044f\u0435 PyPI-\u043f\u0430\u043a\u0435\u0442: %s." % (module, distribution),
+    }
+    return messages.get(
+        language,
+        'Could not import Python module "%s". If it is an external library, its PyPI package is: %s.'
+        % (module, distribution))
 
 
 def _set_language(args):
@@ -1552,8 +1602,10 @@ def _reload(args):
 
 
 def _shutdown(args):
-    for record in list(_records.values()):
-        _deactivate(record)
+    # Application shutdown runs on the UI thread. Calling plugin-provided
+    # on_plugin_unload/on_unload here can block the whole client indefinitely;
+    # this embedded interpreter is not finalized, and the process is exiting.
+    # Normal user-driven disable/reload paths still use _deactivate().
     return True
 
 

@@ -125,6 +125,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "dialogs/dialogs_key.h"
 #include "core/application.h"
 #include "core/ui_integration.h"
+#include "extera/extera_icon_pack.h"
 #include "export/export_manager.h"
 #include "boxes/peers/edit_participants_box.h"
 #include "boxes/peers/edit_peer_info_box.h"
@@ -143,6 +144,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_settings.h"
 
 #include <QAction>
+#include <QtCore/QRect>
+#include <QtGui/QColor>
+#include <QtGui/QPainter>
 #include <QtWidgets/QApplication>
 
 namespace Window {
@@ -203,6 +207,18 @@ const char kOptionViewProfileInChatsListContextMenu[]
 namespace {
 
 constexpr auto kArchivedToastDuration = crl::time(5000);
+
+void SetIconPackResource(
+		PeerMenuCallback::Args &args,
+		QString resourceName) {
+	args.iconPainter = [resourceName = std::move(resourceName)](
+				QPainter &p,
+				QRect rect,
+				QColor) {
+		return Extera::IconPacks::Paint(p, resourceName, rect);
+	};
+	args.iconPainterChanges = Extera::IconPacks::Changes();
+}
 
 [[nodiscard]] bool InsideCollapsedCommunity(History *history) {
 	// A member chat hidden inside a collapsed community lives in that
@@ -580,12 +596,16 @@ void Filler::addTogglePin() {
 			TogglePinnedThread(controller, strong, filterId, nullptr);
 		}
 	};
-	_addAction(
-		pinText(),
-		pinToggle,
-		(entry->isPinnedDialog(filterId)
-			? &st::menuIconUnpin
-			: &st::menuIconPin));
+	const auto pinned = entry->isPinnedDialog(filterId);
+	auto args = PeerMenuCallback::Args{
+		.text = pinText(),
+		.handler = pinToggle,
+		.icon = pinned ? &st::menuIconUnpin : &st::menuIconPin,
+	};
+	SetIconPackResource(
+		args,
+		pinned ? u"msg_unpin"_q : u"msg_pin"_q);
+	_addAction(std::move(args));
 }
 
 void Filler::addToggleMuteSubmenu(bool addSeparator) {
@@ -851,10 +871,16 @@ void Filler::addToggleArchive() {
 	const auto toggle = [=, show = _controller->uiShow()] {
 		ToggleHistoryArchived(show, history, !isArchived());
 	};
-	const auto archiveAction = _addAction(
-		label(),
-		toggle,
-		isArchived() ? &st::menuIconUnarchive : &st::menuIconArchive);
+	const auto archived = isArchived();
+	auto archiveArgs = PeerMenuCallback::Args{
+		.text = label(),
+		.handler = toggle,
+		.icon = archived ? &st::menuIconUnarchive : &st::menuIconArchive,
+	};
+	SetIconPackResource(
+		archiveArgs,
+		archived ? u"msg_unarchive"_q : u"msg_archive"_q);
+	const auto archiveAction = _addAction(std::move(archiveArgs));
 
 	auto actionText = history->session().changes().historyUpdates(
 		history,
@@ -1111,9 +1137,15 @@ void Filler::addReport() {
 	}
 	const auto peer = _peer;
 	const auto navigation = _controller;
-	_addAction(tr::lng_profile_report(tr::now), [=] {
-		ShowReportMessageBox(navigation->uiShow(), peer, {}, {});
-	}, &st::menuIconReport);
+	auto args = PeerMenuCallback::Args{
+		.text = tr::lng_profile_report(tr::now),
+		.handler = [=] {
+			ShowReportMessageBox(navigation->uiShow(), peer, {}, {});
+		},
+		.icon = &st::menuIconReport,
+	};
+	SetIconPackResource(args, u"msg_report"_q);
+	_addAction(std::move(args));
 }
 
 void Filler::addNewContact() {

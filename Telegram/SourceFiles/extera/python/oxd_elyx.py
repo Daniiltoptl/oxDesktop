@@ -184,6 +184,10 @@ def read_meta(path):
     requirements = info.get("requirements") or []
     if isinstance(requirements, str):
         requirements = metadata_parser._tokenize_list_string(requirements)
+    elif not isinstance(requirements, (list, tuple)):
+        requirements = []
+    requirements = metadata_parser.infer_archive_requirements(
+        path, [str(value) for value in requirements])
     app_version = info.get("app_version")
     if not app_version and info.get("min_version"):
         app_version = ">=%s" % info.get("min_version")
@@ -291,6 +295,19 @@ def _install_wheels(context):
     for name in os.listdir(libs):
         if name not in wanted:
             shutil.rmtree(os.path.join(libs, name), ignore_errors=True)
+
+
+def prepare_wheels(record):
+    """Expose bundled wheels before host dependency checks run."""
+    elyx = record.meta.get("elyx") or {}
+    layout = elyx.get("layout") or {}
+    if not layout.get("wheels"):
+        return
+    root = extract(record.path, record.id).replace("\\", "/")
+    _install_wheels({
+        "id": record.id,
+        "wheels_dir": os.path.join(root, *layout["wheels"].split("/")),
+    })
 
 
 # Import system

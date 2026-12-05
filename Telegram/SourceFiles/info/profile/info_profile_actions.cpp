@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "info/profile/info_profile_actions.h"
 
 #include "extera/extera_config.h"
+#include "extera/extera_icon_pack.h"
 #include "extera/extera_regdate.h"
 #include "extera/extera_streamer.h"
 
@@ -125,6 +126,18 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace Info {
 namespace Profile {
 namespace {
+
+void SetIconPackPainter(Ui::IconButton *button, QString resourceName) {
+	button->setIconPainter([resourceName = std::move(resourceName)](
+			QPainter &p,
+			QRect rect,
+			QColor) {
+		return Extera::IconPacks::Paint(p, resourceName, rect);
+	});
+	Extera::IconPacks::Changes() | rpl::on_next([=] {
+		button->update();
+	}, button->lifetime());
+}
 
 constexpr auto kDay = Data::WorkingInterval::kDay;
 constexpr auto kPeerIdLinkIndex = uint16(1);
@@ -1832,6 +1845,7 @@ Section DetailsFiller::makeInfo() {
 		const auto qrButton = Ui::CreateChild<Ui::IconButton>(
 			usernameLine.text->parentWidget(),
 			st::infoProfileLabeledButtonQr);
+		SetIconPackPainter(qrButton.get(), u"header_qr_24"_q);
 		qrButton->setAccessibleName(tr::lng_group_invite_context_qr(tr::now));
 		const auto rightSkip = st::infoProfileLabeledButtonQrRightSkip;
 		const auto showQr = [=, show = controller->uiShow()] {
@@ -1842,6 +1856,7 @@ Section DetailsFiller::makeInfo() {
 			const auto phoneQr = Ui::CreateChild<Ui::IconButton>(
 				phoneLine.text->parentWidget(),
 				st::infoProfileLabeledButtonQr);
+			SetIconPackPainter(phoneQr.get(), u"header_qr_24"_q);
 			phoneQr->setAccessibleName(tr::lng_group_invite_context_qr(tr::now));
 			fitLabelToButton(phoneQr, phoneLine.text, rightSkip);
 			fitLabelToButton(phoneQr, phoneLine.subtext, rightSkip);
@@ -1943,6 +1958,7 @@ Section DetailsFiller::makeInfo() {
 			const auto qr = Ui::CreateChild<Ui::IconButton>(
 				linkLine.text->parentWidget(),
 				st::infoProfileLabeledButtonQr);
+			SetIconPackPainter(qr.get(), u"header_qr_24"_q);
 			qr->setAccessibleName(tr::lng_group_invite_context_qr(tr::now));
 			UsernamesValue(_peer) | rpl::on_next([=](const auto &u) {
 				qr->setVisible(!u.empty());
@@ -2000,6 +2016,7 @@ Section DetailsFiller::makeInfo() {
 			const auto calendar = Ui::CreateChild<Ui::IconButton>(
 				line.text->parentWidget(),
 				st::infoProfileLabeledButtonCalendar);
+			SetIconPackPainter(calendar.get(), u"msg_calendar"_q);
 			const auto rightSkip = st::infoProfileLabeledButtonQrRightSkip;
 			fitLabelToButton(calendar, line.text, rightSkip);
 			fitLabelToButton(calendar, line.subtext, rightSkip);
@@ -3412,6 +3429,7 @@ void SetupAddChannelMember(
 	auto add = Ui::CreateChild<Ui::IconButton>(
 		parent.get(),
 		st::infoMembersAddMember);
+	SetIconPackPainter(add.get(), u"msg_addcontact"_q);
 	add->setAccessibleName(tr::lng_channel_add_members(tr::now));
 	add->showOn(CanAddMemberValue(channel));
 	add->addClickHandler([=] {

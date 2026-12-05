@@ -309,10 +309,14 @@ void ChatsFiltersTabs::paintEvent(QPaintEvent *e) {
 					active);
 				const auto &entry = _sectionIcons[index];
 				const auto &paintEmoji = entry.paintEmoji;
+				const auto &paintIconPack = entry.paintIconPack;
 				const auto rect = myrtlrect(QRect(pos, size));
 				if (!paintEmoji
 					|| !paintEmoji(p, rect, color)) {
-					icon->paint(p, pos, width(), color);
+					if (!paintIconPack
+						|| !paintIconPack(p, rect, color)) {
+						icon->paint(p, pos, width(), color);
+					}
 				}
 			}
 			if (labelWidth > 0) {

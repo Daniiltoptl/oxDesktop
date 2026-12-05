@@ -14,6 +14,7 @@
 #include "core/version.h"
 #include "window/notifications_manager.h"
 #include "extera/extera_app_icon.h"
+#include "extera/extera_icon_pack.h"
 #include "extera/extera_arrow_3d.h"
 #include "extera/extera_ws_proxy.h"
 #include "ui/style/style_core_font.h"
@@ -995,8 +996,10 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 
 			p.setFont(st::normalFont);
 			p.setPen(apiError
-				? QColor(235, 85, 85)
-				: (isPurchased ? QColor(72, 199, 116) : QColor(255, 120, 50)));
+				? st::boxTextFgError->c
+				: (isPurchased
+					? st::boxTextFgGood->c
+					: st::attentionButtonBg->c));
 			p.drawText(
 				textX,
 				centerY + 18,
@@ -1848,6 +1851,134 @@ void PartAppearance2(SectionBuilder &builder) {
 	});
 }
 
+void ShowIconPacksBox(not_null<Window::SessionController*> controller);
+
+void ImportIconPack(not_null<Window::SessionController*> controller) {
+	FileDialog::GetOpenPath(
+		Core::App().getFileDialogParent(),
+		tr::lng_oxd_icon_packs_import(tr::now),
+		u"ExteraGram icon packs (*.icons);;ZIP archives (*.zip)"_q,
+		[=](FileDialog::OpenResult &&result) {
+			if (result.paths.isEmpty()) {
+				return;
+			}
+			const auto path = result.paths.front();
+			crl::async([=] {
+				auto inspected = Extera::IconPacks::Inspect(path);
+				crl::on_main(controller, [=, inspected = std::move(inspected)]() mutable {
+					if (!inspected) {
+						controller->showToast(tr::lng_oxd_icon_packs_install_failed(
+							tr::now,
+							lt_error,
+							inspected.error));
+						return;
+					}
+					const auto pack = inspected.pack;
+					controller->show(Ui::MakeConfirmBox({
+						.text = tr::lng_oxd_icon_packs_install_confirm(
+							tr::now,
+							lt_name,
+							pack.name,
+							lt_author,
+							pack.author,
+							lt_version,
+							pack.version),
+						.confirmed = [=](Fn<void()> close) {
+							close();
+							crl::async([=] {
+								auto installed = Extera::IconPacks::Install(path);
+								if (installed) {
+									Extera::IconPacks::SetPackActive(installed.pack.id, true);
+								}
+								crl::on_main(controller, [=, installed = std::move(installed)]() mutable {
+									if (!installed) {
+										controller->showToast(tr::lng_oxd_icon_packs_install_failed(
+											tr::now,
+											lt_error,
+											installed.error));
+									} else {
+										ShowIconPacksBox(controller);
+									}
+								});
+							});
+						},
+						.confirmText = tr::lng_settings_install(),
+					}));
+				});
+			});
+		});
+}
+
+void ShowIconPacksBox(not_null<Window::SessionController*> controller) {
+	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		box->setTitle(tr::lng_oxd_icon_packs());
+		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
+		box->addButton(tr::lng_oxd_icon_packs_import(), [=] {
+			box->closeBox();
+			ImportIconPack(controller);
+		});
+		const auto coverage = box->addRow(object_ptr<Ui::FlatLabel>(
+			box,
+			tr::lng_oxd_icon_packs_coverage(),
+			st::boxLabel));
+		coverage->resizeToWidth(box->width());
+		coverage->show();
+		const auto packs = Extera::IconPacks::Installed();
+		if (packs.empty()) {
+			box->addRow(object_ptr<Ui::FlatLabel>(
+				box,
+				tr::lng_oxd_icon_packs_empty(),
+				st::boxTitle))
+				->show();
+			box->verticalLayout()->resizeToWidth(box->width());
+			return;
+		}
+		const auto active = Extera::IconPacks::ActivePacks();
+		for (const auto &pack : packs) {
+			const auto label = pack.name
+				+ u"  -  "_q
+				+ pack.version
+				+ u"  -  "_q
+				+ pack.author;
+			const auto toggle = box->addRow(object_ptr<Ui::SettingsButton>(
+				box,
+				rpl::single(label),
+				st::defaultSettingsButton));
+			toggle->toggleOn(rpl::single(active.contains(pack.id)));
+			toggle->toggledValue(
+			) | rpl::on_next([=](bool enabled) {
+				if (!Extera::IconPacks::SetPackActive(pack.id, enabled)) {
+					controller->showToast(tr::lng_oxd_icon_packs_install_failed(
+						tr::now,
+						lt_error,
+						u"Could not save the active icon pack list."_q));
+				}
+			}, toggle->lifetime());
+			const auto remove = box->addRow(object_ptr<Ui::SettingsButton>(
+				box,
+				tr::lng_oxd_icon_packs_remove(lt_name, rpl::single(pack.name)),
+				st::defaultSettingsButton));
+			remove->setClickedCallback([=] {
+				controller->show(Ui::MakeConfirmBox({
+					.text = tr::lng_oxd_icon_packs_remove_confirm(
+						lt_name,
+						rpl::single(pack.name)),
+					.confirmed = [=](Fn<void()> close) {
+						close();
+						Extera::IconPacks::Remove(pack.id);
+						box->closeBox();
+						ShowIconPacksBox(controller);
+					},
+					.confirmText = tr::lng_oxd_icon_packs_remove(
+						lt_name,
+						rpl::single(pack.name)),
+				}));
+			});
+		}
+		box->verticalLayout()->resizeToWidth(box->width());
+	}));
+}
+
 void PartAppearance3(SectionBuilder &builder) {
 	[[maybe_unused]] const auto controller = builder.controller();
 
@@ -1858,6 +1989,18 @@ void PartAppearance3(SectionBuilder &builder) {
 			.title = tr::lng_extera_app_icon(),
 			.icon = { &st::exteraIconAppearance },
 			.onClick = [=] { ShowAppIconBox(controller); },
+		});
+		builder.addButton({
+			.id = u"extera/icon_packs_import"_q,
+			.title = tr::lng_oxd_icon_packs_import(),
+			.icon = { &st::exteraIconAppearance },
+			.onClick = [=] { ImportIconPack(controller); },
+		});
+		builder.addButton({
+			.id = u"extera/icon_packs_manage"_q,
+			.title = tr::lng_oxd_icon_packs_manage(),
+			.icon = { &st::exteraIconAppearance },
+			.onClick = [=] { ShowIconPacksBox(controller); },
 		});
 	});
 
@@ -2501,6 +2644,7 @@ void PartPlugins1(SectionBuilder &builder) {
 	} else {
 		builder.addDivider();
 	}
+	AddAbout(builder, tr::lng_oxd_plugin_os_isolation_unavailable());
 }
 
 void PartPlugins2(SectionBuilder &builder) {

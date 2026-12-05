@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #pragma once
 
+#include "ui/filter_title_icon.h"
+
 namespace style {
 namespace internal {
 class Icon;
@@ -71,6 +73,9 @@ struct FilterIcons {
 };
 
 [[nodiscard]] const FilterIcons &LookupFilterIcon(FilterIcon icon);
+[[nodiscard]] QString FilterIconPackResourceName(FilterIcon icon);
+[[nodiscard]] FilterEmojiIconPaint MakeFilterIconPackPainter(
+	FilterIcon icon);
 [[nodiscard]] std::optional<FilterIcon> LookupFilterIconByEmoji(
 	const QString &emoji);
 

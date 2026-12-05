@@ -93,6 +93,7 @@ private:
 	struct Control {
 		int index = -1;
 		not_null<const style::icon*> icon;
+		QString iconPackResource;
 	};
 
 	[[nodiscard]] bool createPipelines();

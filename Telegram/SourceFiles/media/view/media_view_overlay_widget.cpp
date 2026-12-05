@@ -550,6 +550,7 @@ public:
 			std::move(layer),
 			options,
 			anim::type::normal);
+		_widget->_layerBg->raise();
 	}
 	not_null<QWidget*> toastParent() const override {
 		return _widget->_body;
@@ -682,6 +683,10 @@ OverlayWidget::OverlayWidget()
 }) {
 	_layerBg->setStyleOverrides(&st::groupCallBox, &st::groupCallLayerBox);
 	_layerBg->setHideByBackgroundClick(true);
+	_layerBg->layerShownValue(
+	) | rpl::filter(rpl::mappers::_1) | rpl::on_next([=] {
+		_layerBg->raise();
+	}, lifetime());
 
 	_recognition.setSources(&_recognitionResult, &_staticContent);
 
@@ -1072,7 +1077,8 @@ void OverlayWidget::setupWindow() {
 				finalContentRect(),
 				_rotation,
 				false).item >= 0) {
-		} else if (_windowed) {
+		} else if (_windowed
+			&& !(_speedBoostActive && _speedBoostFromMouse)) {
 			result |= Flag::Move;
 		}
 		return result;
@@ -7243,6 +7249,16 @@ void OverlayWidget::paintControls(
 	}
 }
 
+QString OverlayWidget::iconPackResourceName(Over control) const {
+	switch (control) {
+	case Over::Share: return u"msg_shareout"_q;
+	case Over::Rotate: return u"msg_photo_rotate"_q;
+	case Over::More: return u"media_more"_q;
+	case Over::Draw: return u"media_draw"_q;
+	default: return QString();
+	}
+}
+
 float64 OverlayWidget::controlOpacity(
 		float64 progress,
 		bool nonbright) const {
@@ -7415,6 +7431,11 @@ void OverlayWidget::handleKeyPress(not_null<QKeyEvent*> e) {
 	}
 	_processingKeyPress = true;
 	const auto guard = gsl::finally([&] { _processingKeyPress = false; });
+	// Ctrl + S is claimed against other shortcuts in eventFilter().
+	if (e == QKeySequence::Save || e == QKeySequence::SaveAs) {
+		saveAs();
+		return;
+	}
 	const auto key = LayoutIndependentKey(e);
 	const auto modifiers = e->modifiers();
 	const auto ctrl = modifiers.testFlag(Qt::ControlModifier);
@@ -7511,9 +7532,6 @@ void OverlayWidget::handleKeyPress(not_null<QKeyEvent*> e) {
 		} else {
 			close();
 		}
-	// Ctrl + S is claimed against other shortcuts in eventFilter().
-	} else if (e == QKeySequence::Save || e == QKeySequence::SaveAs) {
-		saveAs();
 	} else if (key == Qt::Key_Copy || (key == Qt::Key_C && ctrl)) {
 		if (!copyRecognitionSelection()) {
 			copyMedia();
@@ -8867,6 +8885,7 @@ bool OverlayWidget::filterApplicationEvent(
 			return true;
 		} else if (event == QKeySequence::SaveAs
 			|| event == QKeySequence::Save) {
+			event->accept();
 			return true;
 		}
 		return false;

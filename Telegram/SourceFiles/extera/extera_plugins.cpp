@@ -1287,10 +1287,11 @@ void Shutdown() {
 	if (!state.started) {
 		return;
 	}
-	Call(u"event"_q, QJsonObject{
-		{ u"type"_q, u"app"_q },
-		{ u"name"_q, u"app_stop"_q },
-	});
+	// Do not dispatch arbitrary plugin callbacks from Application::~Application.
+	// A plugin's app_stop/on_plugin_unload callback can block while the UI and
+	// application objects are being torn down. The embedded interpreter is not
+	// finalized here; the process is exiting, so plugin instances are discarded
+	// with it after native dispatch is disabled below.
 	Call(u"shutdown"_q);
 	WatchdogRunning = false;
 	state.started = false;

@@ -43,6 +43,8 @@
 "lng_oxd_plugins_sort_pinned" = "Спочатку закріплені";
 "lng_oxd_plugins_sort_name" = "За назвою (А–Я)";
 "lng_oxd_plugins_sort_enabled" = "Спочатку ввімкнені";
+"lng_oxd_plugin_safe_install_info" = "Плагін встановиться, але залишиться вимкненим, доки ввімкнено безпечний режим.";
+"lng_oxd_plugin_os_isolation_unavailable" = "Плагіни виконуються всередині процесу клієнта. Обмеження Python не є системною межею безпеки; ізоляція в окремому процесі поки недоступна.";
 "lng_oxd_plugin_unsupported_title" = "Деякі API плагінів не підтримуються";
 "lng_oxd_plugin_unsupported" = "Ці виклики API не реалізовані в настільній версії oxDesktop:";
 "lng_oxd_plugin_dependencies" = "Буде встановлено під час увімкнення плагіна:";
@@ -53,3 +55,12 @@
 "lng_oxd_badge_status_team" = "Команда oxDesktop активна";
 "lng_oxd_badge_status_inactive" = "Неактивний";
 "lng_oxd_badge_now_playing" = "Зараз відтворюється";
+"lng_oxd_icon_packs" = "Набори іконок";
+"lng_oxd_icon_packs_import" = "Імпорт .icons-файлу";
+"lng_oxd_icon_packs_manage" = "Керування встановленими наборами";
+"lng_oxd_icon_packs_empty" = "Набори іконок не встановлено.";
+"lng_oxd_icon_packs_install_confirm" = "Встановити «{name}» від {author} (версія {version}) і активувати набір?";
+"lng_oxd_icon_packs_install_failed" = "Не вдалося встановити набір іконок: {error}";
+"lng_oxd_icon_packs_remove" = "Видалити {name}";
+"lng_oxd_icon_packs_remove_confirm" = "Видалити набір іконок «{name}»?";
+"lng_oxd_icon_packs_coverage" = "Набори застосовуються до вкладок і значків папок, панелі введення, шапок і профілів, дій у переглядачі медіа та деяких пунктів меню чату. Багато інших значків клієнта ще не замінюються.";

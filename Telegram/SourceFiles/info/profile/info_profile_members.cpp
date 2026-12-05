@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "info/profile/info_profile_members.h"
 
+#include "extera/extera_icon_pack.h"
+
 #include <rpl/combine.h>
 #include "info/profile/info_profile_widget.h"
 #include "info/profile/info_profile_values.h"
@@ -166,6 +168,19 @@ void Members::setupHeader() {
 		_openMembers,
 		st::infoMembersSearch);
 	_search->setAccessibleName(tr::lng_participant_filter(tr::now));
+	const auto setPackPainter = [](Ui::IconButton *button, QString resource) {
+		button->setIconPainter([resource = std::move(resource)](
+				QPainter &p,
+				QRect rect,
+				QColor) {
+			return Extera::IconPacks::Paint(p, resource, rect);
+		});
+		Extera::IconPacks::Changes() | rpl::on_next([=] {
+			button->update();
+		}, button->lifetime());
+	};
+	setPackPainter(_addMember.get(), u"msg_addcontact"_q);
+	setPackPainter(_search.get(), u"outline_header_search"_q);
 	//_cancelSearch = Ui::CreateChild<Ui::CrossButton>(
 	//	parent,
 	//	st::infoMembersCancelSearch);

@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "ui/filter_icons.h"
 
+#include "extera/extera_icon_pack.h"
 #include "ui/emoji_config.h"
 #include "data/data_chat_filters.h"
 #include "styles/style_filter_icons.h"
@@ -280,6 +281,53 @@ const FilterIcons &LookupFilterIcon(FilterIcon icon) {
 	Expects(static_cast<int>(icon) < kIcons.size());
 
 	return kIcons[static_cast<int>(icon)];
+}
+
+QString FilterIconPackResourceName(FilterIcon icon) {
+	switch (icon) {
+	case FilterIcon::Cat: return u"filter_cat"_q;
+	case FilterIcon::Book: return u"filter_book"_q;
+	case FilterIcon::Money: return u"filter_money"_q;
+	case FilterIcon::Game: return u"filter_game"_q;
+	case FilterIcon::Light: return u"filter_light"_q;
+	case FilterIcon::Like: return u"filter_like"_q;
+	case FilterIcon::Note: return u"filter_note"_q;
+	case FilterIcon::Palette: return u"filter_palette"_q;
+	case FilterIcon::Travel: return u"filter_travel"_q;
+	case FilterIcon::Sport: return u"filter_sport"_q;
+	case FilterIcon::Favorite: return u"filter_favorite"_q;
+	case FilterIcon::Study: return u"filter_study"_q;
+	case FilterIcon::Airplane: return u"filter_airplane"_q;
+	case FilterIcon::Private: return u"filter_private"_q;
+	case FilterIcon::Groups: return u"filter_group"_q;
+	case FilterIcon::All: return u"filter_all"_q;
+	case FilterIcon::Unread: return u"filter_unread"_q;
+	case FilterIcon::Bots: return u"filter_bots"_q;
+	case FilterIcon::Crown: return u"filter_crown"_q;
+	case FilterIcon::Flower: return u"filter_flower"_q;
+	case FilterIcon::Home: return u"filter_home"_q;
+	case FilterIcon::Love: return u"filter_love"_q;
+	case FilterIcon::Mask: return u"filter_mask"_q;
+	case FilterIcon::Party: return u"filter_party"_q;
+	case FilterIcon::Trade: return u"filter_trade"_q;
+	case FilterIcon::Work: return u"filter_work"_q;
+	case FilterIcon::Unmuted: return u"filter_unmuted"_q;
+	case FilterIcon::Channels: return u"filter_channels"_q;
+	case FilterIcon::Custom: return u"filter_custom"_q;
+	case FilterIcon::Setup: return u"filter_setup"_q;
+	case FilterIcon::Edit: return u"filter_edit"_q;
+	}
+	return {};
+}
+
+FilterEmojiIconPaint MakeFilterIconPackPainter(FilterIcon icon) {
+	const auto resourceName = FilterIconPackResourceName(icon);
+	if (resourceName.isEmpty()) {
+		return nullptr;
+	}
+	return [resourceName](QPainter &p, QRect rect, QColor) {
+		return Extera::IconPacks::Paint(p, resourceName, rect);
+	};
 }
 
 std::optional<FilterIcon> LookupFilterIconByEmoji(const QString &emoji) {

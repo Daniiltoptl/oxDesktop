@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "media/view/media_view_overlay_opengl.h"
 
+#include "extera/extera_icon_pack.h"
 #include "data/data_peer_values.h" // AmPremiumValue.
 #include "ui/gl/gl_shader.h"
 #include "ui/painter.h"
@@ -139,6 +140,10 @@ float roundedCorner() {
 
 OverlayWidget::RendererGL::RendererGL(not_null<OverlayWidget*> owner)
 : _owner(owner) {
+	Extera::IconPacks::Changes() | rpl::on_next([=] {
+		invalidateControls();
+		_owner->update();
+	}, _lifetime);
 	style::PaletteChanged(
 	) | rpl::on_next([=] {
 		_controlsFadeImage.invalidate();
@@ -848,23 +853,31 @@ auto OverlayWidget::RendererGL::controlMeta(Over control) const -> Control {
 	switch (control) {
 	case Over::Left: return {
 		0,
-		stories() ? &st::storiesLeft : &st::mediaviewLeft
+		stories() ? &st::storiesLeft : &st::mediaviewLeft,
+		_owner->iconPackResourceName(control)
 	};
 	case Over::Right: return {
 		1,
-		stories() ? &st::storiesRight : &st::mediaviewRight
+		stories() ? &st::storiesRight : &st::mediaviewRight,
+		_owner->iconPackResourceName(control)
 	};
 	case Over::Save: return {
 		2,
 		(_owner->saveControlLocked()
 			? &st::mediaviewSaveLocked
-			: &st::mediaviewSave)
+			: &st::mediaviewSave),
+		_owner->iconPackResourceName(control)
 	};
-	case Over::Share: return { 3, &st::mediaviewShare };
-	case Over::Rotate: return { 4, &st::mediaviewRotate };
-	case Over::More: return { 5, &st::mediaviewMore };
-	case Over::Draw: return { 6, &st::mediaviewDraw };
-	case Over::Recognize: return { 7, &st::mediaviewRecognize };
+	case Over::Share: return {
+		3, &st::mediaviewShare, _owner->iconPackResourceName(control) };
+	case Over::Rotate: return {
+		4, &st::mediaviewRotate, _owner->iconPackResourceName(control) };
+	case Over::More: return {
+		5, &st::mediaviewMore, _owner->iconPackResourceName(control) };
+	case Over::Draw: return {
+		6, &st::mediaviewDraw, _owner->iconPackResourceName(control) };
+	case Over::Recognize: return {
+		7, &st::mediaviewRecognize, _owner->iconPackResourceName(control) };
 	}
 	Unexpected("Control value in OverlayWidget::RendererGL::ControlIndex.");
 }
@@ -901,7 +914,18 @@ void OverlayWidget::RendererGL::validateControls() {
 		auto index = 0;
 		auto height = 0;
 		for (const auto &meta : metas) {
-			meta.icon->paint(p, 0, height, maxWidth);
+			const auto image = meta.iconPackResource.isEmpty()
+				? QImage()
+				: Extera::IconPacks::Resolve(
+					meta.iconPackResource,
+					meta.icon->size() * _ifactor);
+			if (image.isNull()) {
+				meta.icon->paint(p, 0, height, maxWidth);
+			} else {
+				p.drawImage(
+					QRectF(QPointF(0, height), QSizeF(meta.icon->size())),
+					image);
+			}
 			_controlsTextures[index++] = QRect(
 				QPoint(0, height) * _ifactor,
 				meta.icon->size() * _ifactor);

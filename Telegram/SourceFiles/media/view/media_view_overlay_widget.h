@@ -548,6 +548,7 @@ private:
 		QRect clip) const;
 	void paintSaveMsgContent(Painter &p, QRect outer, QRect clip);
 	void paintControls(not_null<Renderer*> renderer, float64 opacity);
+	[[nodiscard]] QString iconPackResourceName(Over control) const;
 	void paintFooterContent(
 		Painter &p,
 		QRect outer,

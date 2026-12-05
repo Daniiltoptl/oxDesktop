@@ -43,6 +43,7 @@ public:
 	struct SectionIcon {
 		const style::internal::Icon *fallback = nullptr;
 		FilterEmojiIconPaint paintEmoji;
+		FilterEmojiIconPaint paintIconPack;
 	};
 	void setSectionIcons(std::vector<SectionIcon> icons);
 	void setLockedFrom(int index);

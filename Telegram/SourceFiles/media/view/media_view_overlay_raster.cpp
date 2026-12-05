@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "media/view/media_view_overlay_raster.h"
 
+#include "extera/extera_icon_pack.h"
 #include "ui/painter.h"
 #include "media/stories/media_stories_view.h"
 #include "media/view/media_view_pip.h"
@@ -335,7 +336,11 @@ void OverlayWidget::RendererSW::paintControl(
 	}
 	if (inner.intersects(_clipOuter)) {
 		_p->setOpacity(innerOpacity);
-		icon.paintInCenter(*_p, inner);
+		const auto resource = _owner->iconPackResourceName(control);
+		if (resource.isEmpty()
+			|| !Extera::IconPacks::Paint(*_p, resource, inner)) {
+			icon.paintInCenter(*_p, inner);
+		}
 	}
 }
 

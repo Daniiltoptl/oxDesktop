@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "settings/sections/settings_extera.h"
 
 #include "extera/extera_badges.h"
+#include "extera/extera_icon_pack.h"
 #include "extera/extera_arrow_3d.h"
 #include "extera/extera_plugin_trust.h"
 
@@ -241,6 +242,21 @@ void BackdropIconButton::onStateChanged(
 [[nodiscard]] not_null<BackdropIconButton*> Backdrop(
 		not_null<Ui::IconButton*> button) {
 	return static_cast<BackdropIconButton*>(button.get());
+}
+
+void SetIconPackPainter(Ui::IconButton *button, QString resourceName) {
+	if (!button) {
+		return;
+	}
+	button->setIconPainter([resourceName = std::move(resourceName)](
+			QPainter &p,
+			QRect rect,
+			QColor) {
+		return Extera::IconPacks::Paint(p, resourceName, rect);
+	});
+	Extera::IconPacks::Changes() | rpl::on_next([=] {
+		button->update();
+	}, button->lifetime());
 }
 
 struct PatternColors {
@@ -3240,6 +3256,7 @@ void TopBar::setupButtons(
 					? st::infoLayerTopBarBlackBack
 					: st::infoTopBarBlackBack)),
 			st::infoTopBarScale);
+		SetIconPackPainter(_back->entity(), u"ic_ab_back"_q);
 		_back->QWidget::show();
 		_back->setDuration(0);
 		_back->entity()->setAccessibleName(tr::lng_go_back(tr::now));
@@ -3258,6 +3275,7 @@ void TopBar::setupButtons(
 				(isLayer
 					? st::infoLayerTopBarBlackClose
 					: st::infoTopBarBlackClose));
+			SetIconPackPainter(_close.get(), u"ic_close_white"_q);
 			_close->setAccessibleName(tr::lng_sr_close_panel(tr::now));
 			_close->show();
 			_close->addClickHandler(isSide
@@ -3277,6 +3295,7 @@ void TopBar::setupButtons(
 				this,
 				st::infoTopBarBlackMenu),
 			st::infoTopBarScale);
+		SetIconPackPainter(_tabMenuToggle->entity(), u"ic_ab_other"_q);
 		_tabMenuToggle->QWidget::show();
 		_tabMenuToggle->setDuration(st::infoTopBarDuration);
 		_tabMenuToggle->toggle(false, anim::type::instant);
@@ -3292,6 +3311,7 @@ void TopBar::setupButtons(
 				this,
 				st::infoTopBarBlackSearch),
 			st::infoTopBarScale);
+		SetIconPackPainter(_tabSearchToggle->entity(), u"outline_header_search"_q);
 		_tabSearchToggle->QWidget::show();
 		_tabSearchToggle->setDuration(st::infoTopBarDuration);
 		_tabSearchToggle->toggle(false, anim::type::instant);
@@ -3307,6 +3327,7 @@ void TopBar::setupButtons(
 				this,
 				st::infoTopBarBlackGroup),
 			st::infoTopBarScale);
+		SetIconPackPainter(_tabGroupToggle->entity(), u"outline_groups_24"_q);
 		_tabGroupToggle->QWidget::show();
 		_tabGroupToggle->setDuration(st::infoTopBarDuration);
 		_tabGroupToggle->toggle(false, anim::type::instant);
@@ -3350,6 +3371,7 @@ void TopBar::addTopBarEditButton(
 		((wrap == Wrap::Layer)
 			? st::infoLayerTopBarBlackEdit
 			: st::infoTopBarBlackEdit));
+	SetIconPackPainter(_topBarButton.get(), u"msg_edit"_q);
 	_topBarButton->show();
 	_topBarButton->addClickHandler([=] {
 		controller->showSettings(::Settings::InformationId());

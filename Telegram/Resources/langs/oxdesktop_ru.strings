@@ -554,6 +554,8 @@
 "lng_extera_plugins_perm_settings" = "Настройки приложения";
 "lng_oxd_safe_mode_hang" = "Плагин перестал отвечать, поэтому включён безопасный режим. Плагины не работают, пока безопасный режим не отключён в настройках плагинов.";
 "lng_oxd_safe_mode_blocked" = "Плагины нельзя включить, пока включён безопасный режим.";
+"lng_oxd_plugin_safe_install_info" = "Плагин установится, но останется выключенным, пока включён безопасный режим.";
+"lng_oxd_plugin_os_isolation_unavailable" = "Плагины выполняются внутри процесса клиента. Ограничения Python не являются системной границей безопасности; изоляция плагинов в отдельном процессе пока недоступна.";
 "lng_oxd_plugin_view_code" = "Посмотреть код";
 "lng_oxd_bot_block_delete" = "Заблокировать и удалить чат";
 "lng_oxd_plugin_show_file" = "Показать расположение файла";
@@ -710,16 +712,16 @@
 "lng_oxd_ocr_assets_extracting" = "Распаковка OCR...";
 "lng_oxd_ocr_settings_about" = "Распознаёт текст на изображениях. При отключении OCR сочетания клавиш для распознавания тоже отключаются.";
 
-"lng_oxd_sponsor_sub" = "@lusksquad \u2022 \u0421\u043F\u043E\u043D\u0441\u043E\u0440";
-"lng_oxd_sponsor_about" = "\u041F\u043E\u0434\u043F\u0438\u0448\u0438\u0442\u0435\u0441\u044C \u043D\u0430 \u043A\u0430\u043D\u0430\u043B \u043D\u0430\u0448\u0435\u0433\u043E \u0441\u043F\u043E\u043D\u0441\u043E\u0440\u0430, \u0447\u0442\u043E\u0431\u044B \u043F\u043E\u0434\u0434\u0435\u0440\u0436\u0430\u0442\u044C \u0440\u0430\u0437\u0440\u0430\u0431\u043E\u0442\u043A\u0443 oxDesktop!";
-"lng_oxd_sponsor_subscribe" = "\u041F\u043E\u0434\u043F\u0438\u0448\u0438\u0442\u0435\u0441\u044C";
-"lng_oxd_sponsor_success" = "\u0412\u044B \u0443\u0441\u043F\u0435\u0448\u043D\u043E \u043F\u043E\u0434\u043F\u0438\u0441\u0430\u043B\u0438\u0441\u044C!";
+"lng_oxd_sponsor_sub" = "@lusksquad • Спонсор";
+"lng_oxd_sponsor_about" = "Подпишитесь на канал нашего спонсора, чтобы поддержать разработку oxDesktop!";
+"lng_oxd_sponsor_subscribe" = "Подпишитесь";
+"lng_oxd_sponsor_success" = "Вы успешно подписались!";
 
-"lng_oxd_ai_custom_url" = "\u041F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u0441\u043A\u0438\u0439 URL API";
-"lng_oxd_ai_custom_model" = "\u041F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u0441\u043A\u0430\u044F \u043C\u043E\u0434\u0435\u043B\u044C";
-"lng_oxd_ai_test_button" = "\u041F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C";
-"lng_oxd_ai_test_success" = "\u0423\u0441\u043F\u0435\u0448\u043D\u043E! API \u0440\u0430\u0431\u043E\u0442\u0430\u0435\u0442 \u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u043E.";
-"lng_oxd_ai_test_error" = "\u041E\u0448\u0438\u0431\u043A\u0430 \u043F\u0440\u043E\u0432\u0435\u0440\u043A\u0438 API! \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043A\u043B\u044E\u0447, URL \u0438 \u043C\u043E\u0434\u0435\u043B\u044C.";
+"lng_oxd_ai_custom_url" = "Пользовательский URL API";
+"lng_oxd_ai_custom_model" = "Пользовательская модель";
+"lng_oxd_ai_test_button" = "Проверить";
+"lng_oxd_ai_test_success" = "Успешно! API работает корректно.";
+"lng_oxd_ai_test_error" = "Ошибка проверки API! Проверьте ключ, URL и модель.";
 
 "lng_oxd_md3_chats" = "Интерфейс чатов";
 "lng_oxd_md3_glow" = "Свечение и полупрозрачность";
@@ -778,3 +780,12 @@
 "lng_oxd_plugin_critical_threat" = "В плагине обнаружена критическая угроза безопасности. Плагин заблокирован. Проверьте его исходный код и отчёт безопасности перед включением.";
 "lng_oxd_plugin_crashed" = "Плагин отключён после сбоя";
 "lng_oxd_plugin_requirements_failed" = "Не удалось установить зависимости плагина:";
+"lng_oxd_icon_packs" = "Наборы иконок";
+"lng_oxd_icon_packs_import" = "Импорт .icons-файла";
+"lng_oxd_icon_packs_manage" = "Управление установленными наборами";
+"lng_oxd_icon_packs_empty" = "Наборы иконок не установлены.";
+"lng_oxd_icon_packs_install_confirm" = "Установить «{name}» от {author} (версия {version}) и активировать набор?";
+"lng_oxd_icon_packs_install_failed" = "Не удалось установить набор иконок: {error}";
+"lng_oxd_icon_packs_remove" = "Удалить {name}";
+"lng_oxd_icon_packs_remove_confirm" = "Удалить набор иконок «{name}»?";
+"lng_oxd_icon_packs_coverage" = "Наборы применяются к вкладкам и значкам папок, панели ввода, шапкам и профилям, действиям в просмотрщике медиа и некоторым пунктам меню чата. Многие другие значки клиента пока не заменяются.";
