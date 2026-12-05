@@ -340,6 +340,25 @@ def _clear_plugin(plugin_id):
             bucket.remove(delegate)
 
 
+def _disable_after_crash(record, source):
+    """Stop dispatching a plugin after one of its callbacks raises."""
+    if _records.get(record.id) is not record or record.instance is None:
+        return
+    error = traceback.format_exc(limit=6)
+    record.error = f"Plugin disabled after a crash in {source}:\n{error}"
+    _set_enabled_state(record.id, False)
+    _clear_plugin(record.id)
+    record.instance = None
+    record.module = None
+    sys.modules.pop(record.id, None)
+    sys.modules.pop("plugin_" + record.id, None)
+    log(f"[crash-isolation] {record.id} disabled after {source}:\n{error}")
+    try:
+        _extera.plugins_changed()
+    except Exception:
+        pass
+
+
 # Loading
 
 class Record:
@@ -789,7 +808,7 @@ def _send_hook(args):
                     except TypeError:
                         result = record.instance.on_send_message_hook(params)
         except Exception:
-            log(f"[{plugin_id}] send hook failed:\n{traceback.format_exc(limit=4)}")
+            _disable_after_crash(record, "send hook")
             continue
         virtual = list(record.instance.__dict__.get("_oxd_virtual_send") or ())
         for handler in virtual:
@@ -808,7 +827,7 @@ def _send_hook(args):
                         elif callable(before):
                             before(param)
             except Exception:
-                log(f"[{plugin_id}] send hook failed:\n{traceback.format_exc(limit=4)}")
+                _disable_after_crash(record, "send hook")
                 continue
             if param.returnEarly:
                 return {"strategy": "cancel"}
@@ -908,7 +927,7 @@ def _menu_click(args):
         with _plugin_context(plugin_id):
             record.instance._extera_dispatch_menu_click(args.get("id"), context)
     except Exception:
-        log(f"[{plugin_id}] menu click failed:\n{traceback.format_exc(limit=4)}")
+        _disable_after_crash(record, "menu action")
     return True
 
 
@@ -1074,7 +1093,7 @@ def _event(args):
                             except TypeError:
                                 record.instance.on_update_hook(update)
             except Exception:
-                log(f"[{record.id}] update hook failed:\n{traceback.format_exc(limit=4)}")
+                _disable_after_crash(record, "update hook")
         return True
     if kind == "updates":
         name = args.get("name", "")
