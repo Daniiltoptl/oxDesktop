@@ -370,6 +370,14 @@ void ApplyLegacyBlueAccentRoles(
 	apply(qstr("sideBarTextFgActive"), QColor(100, 185, 250));
 	apply(qstr("sideBarIconFgActive"), QColor(94, 181, 247));
 	apply(qstr("sideBarBadgeBg"), QColor(94, 181, 247));
+	// Keep common interactive controls on the same selected accent too. These
+	// roles in Aero Delta have their own legacy blue values, so the theme's
+	// hue-based pass does not update them alongside the sidebar.
+	apply(qstr("activeLineFg"), QColor(99, 150, 203));
+	apply(qstr("lightButtonFg"), QColor(106, 178, 242));
+	apply(qstr("lightButtonFgOver"), QColor(106, 178, 242));
+	apply(qstr("outlineButtonOutlineFg"), QColor(57, 131, 195));
+	apply(qstr("sliderBgActive"), QColor(74, 129, 188));
 	// The default embedded theme keeps unread chat counters on Telegram blue,
 	// which is unrelated to Aero Delta's red accent hue and escapes the regular
 	// hue-based accent pass.
