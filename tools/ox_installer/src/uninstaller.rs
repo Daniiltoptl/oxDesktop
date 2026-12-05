@@ -1,6 +1,7 @@
+use std::collections::HashSet;
 use std::fs;
 use std::os::windows::process::CommandExt;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
@@ -132,16 +133,31 @@ pub fn run_uninstaller(args: &[String]) {
     // 6. Clean registry
     crate::registry::unregister_uninstall();
 
-    // 7. Delete installed files from manifest
+    // 7. Delete installed files from manifest. The manifest is mutable on disk,
+    // so treat it as untrusted input: only accept unique relative file paths
+    // whose resolved parents remain inside this installation directory.
     let manifest_path = install_dir.join("install_manifest.txt");
+    let install_root = install_dir.canonicalize().unwrap_or_else(|_| install_dir.clone());
+    let mut owned_manifest_files = HashSet::new();
+    let mut owned_manifest_dirs = HashSet::new();
     if let Ok(content) = fs::read_to_string(&manifest_path) {
+        let mut removed = HashSet::new();
         for line in content.lines() {
             let rel = line.trim();
-            if !rel.is_empty() {
-                let target = install_dir.join(rel);
-                if target != current_exe.as_deref().unwrap_or(Path::new("")) {
-                    let _ = fs::remove_file(&target);
-                }
+            let Some(target) = manifest_file_path(&install_root, rel, &mut removed) else {
+                continue;
+            };
+            if target.file_name().map_or(false, |name| {
+                name.to_string_lossy().eq_ignore_ascii_case("uninstall.exe")
+            }) {
+                continue;
+            }
+            owned_manifest_files.insert(rel.replace('/', "\\").to_lowercase());
+            if let Some(Component::Normal(first)) = Path::new(rel).components().next() {
+                owned_manifest_dirs.insert(first.to_string_lossy().to_lowercase());
+            }
+            if target != current_exe.as_deref().unwrap_or(Path::new("")) {
+                let _ = fs::remove_file(&target);
             }
         }
         let _ = fs::remove_file(&manifest_path);
@@ -166,6 +182,13 @@ pub fn run_uninstaller(args: &[String]) {
         "ox_ws_proxy.log",
     ];
     for f in &known_files {
+        let normalized = f.to_lowercase();
+        if !owned_manifest_files.contains(&normalized)
+            && *f != "log.txt"
+            && *f != "ox_ws_proxy.log"
+        {
+            continue;
+        }
         let p = install_dir.join(f);
         if p != current_exe.as_deref().unwrap_or(Path::new("")) {
             let _ = fs::remove_file(&p);
@@ -180,31 +203,47 @@ pub fn run_uninstaller(args: &[String]) {
     ];
     for d in &known_dirs {
         let p = install_dir.join(d);
-        let _ = fs::remove_dir_all(&p);
+        if owned_manifest_dirs.contains(&d.to_lowercase()) {
+            if let Some(safe) = safe_directory(&install_root, &p) {
+                let _ = fs::remove_dir_all(safe);
+            }
+        } else if matches!(*d, "log" | "dump") && safe_directory(&install_root, &p).is_some() {
+            // These are runtime-created directories, not packaged payload. Do
+            // not recursively erase files unless the install manifest owned
+            // them; remove them only if already empty.
+            let _ = fs::remove_dir(&p);
+        }
     }
 
     if delete_user_data {
-        let _ = fs::remove_dir_all(&tdata_dir);
+        if let Some(safe) = safe_directory(&install_root, &tdata_dir) {
+            let _ = fs::remove_dir_all(safe);
+        }
     }
 
-    // 8. Deferred self-deletion of uninstall.exe and containing directory
-    let dir_str = install_dir.to_string_lossy();
-    let current_exe_str = current_exe
-        .as_ref()
-        .map(|p| p.to_string_lossy().to_string())
-        .unwrap_or_default();
-
-    // Remove the installation directory only when it is empty. A user may have
-    // chosen a shared directory, so a recursive delete could erase their files.
-    let cmd_str = format!(
-        "ping 127.0.0.1 -n 6 > nul & del /f /q \"{}\" & rmdir \"{}\" 2> nul",
-        current_exe_str, dir_str
-    );
-
-    let _ = Command::new("cmd.exe")
-        .args(&["/c", &cmd_str])
-        .creation_flags(CREATE_NO_WINDOW)
-        .spawn();
+    // 8. Deferred self-deletion of uninstall.exe and containing directory.
+    // Use a fixed PowerShell script with paths passed as escaped single-quoted
+    // literals. Interpolating a user-selected install path into `cmd /c` lets
+    // `%VAR%` expansion alter the command before deletion.
+    if let Some(exe) = current_exe.as_ref() {
+        let parent_pid = std::process::id();
+        let exe_literal = powershell_literal(&exe.to_string_lossy());
+        let dir_literal = powershell_literal(&install_dir.to_string_lossy());
+        let script = format!(
+            "$parent = {parent_pid}; try {{ Wait-Process -Id $parent -ErrorAction SilentlyContinue }} catch {{}}; Remove-Item -LiteralPath {exe_literal} -Force -ErrorAction SilentlyContinue; Remove-Item -LiteralPath {dir_literal} -Force -ErrorAction SilentlyContinue"
+        );
+        let _ = Command::new("powershell.exe")
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-WindowStyle",
+                "Hidden",
+                "-Command",
+                script.as_str(),
+            ])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn();
+    }
 
     // 9. Completion notice
     if !is_silent {
@@ -219,4 +258,56 @@ pub fn run_uninstaller(args: &[String]) {
             );
         }
     }
+}
+
+fn powershell_literal(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "''"))
+}
+
+fn manifest_file_path(
+    install_root: &Path,
+    relative: &str,
+    seen: &mut HashSet<String>,
+) -> Option<PathBuf> {
+    let relative_path = Path::new(relative);
+    if relative.is_empty()
+        || relative_path.components().any(|component| {
+            !matches!(component, Component::Normal(_))
+        })
+        || relative_path.components().any(|component| match component {
+            Component::Normal(part) => part.to_string_lossy().contains(':'),
+            _ => false,
+        })
+    {
+        return None;
+    }
+
+    let normalized = relative.replace('/', "\\").to_lowercase();
+    if !seen.insert(normalized) {
+        return None;
+    }
+
+    let candidate = install_root.join(relative_path);
+    let parent = candidate.parent()?.canonicalize().ok()?;
+    if !parent.starts_with(install_root) {
+        return None;
+    }
+    if let Ok(resolved) = candidate.canonicalize() {
+        if !resolved.starts_with(install_root) {
+            return None;
+        }
+    }
+    Some(candidate)
+}
+
+fn safe_directory(install_root: &Path, candidate: &Path) -> Option<PathBuf> {
+    let metadata = fs::symlink_metadata(candidate).ok()?;
+    if metadata.file_type().is_symlink() {
+        return None;
+    }
+    let resolved = candidate.canonicalize().ok()?;
+    if !resolved.starts_with(install_root) || resolved == install_root {
+        return None;
+    }
+    Some(candidate.to_path_buf())
 }

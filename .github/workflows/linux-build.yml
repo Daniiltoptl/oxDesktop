@@ -368,10 +368,32 @@ jobs:
 
       - name: Package AppImage and custom installer
         env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           CC_x86_64_unknown_linux_musl: musl-gcc
           CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+          CARGO_HOME: ${{ github.workspace }}/.cargo
         run: |
           set -euo pipefail
+          CACHE_ARCHIVE="oxDesktop-Cargo-installer-linux-x64-v1.tar.gz"
+          if gh release download ci-cache -R "$GH_REPO" -p "$CACHE_ARCHIVE" --dir . 2>/dev/null; then
+            CACHE_DIR=$(mktemp -d)
+            if tar -xzf "$CACHE_ARCHIVE" -C "$CACHE_DIR"; then
+              mkdir -p .cargo tools/ox_installer/target
+              if [ -d "$CACHE_DIR/.cargo/registry" ]; then
+                cp -a "$CACHE_DIR/.cargo/registry" .cargo/
+              fi
+              if [ -d "$CACHE_DIR/tools/ox_installer/target/x86_64-unknown-linux-musl" ]; then
+                cp -a "$CACHE_DIR/tools/ox_installer/target/x86_64-unknown-linux-musl" tools/ox_installer/target/
+              fi
+              echo "Restored Linux installer Cargo cache from ci-cache."
+            else
+              echo "Linux installer Cargo cache is invalid; continuing with an empty cache."
+            fi
+            rm -rf "$CACHE_DIR" "$CACHE_ARCHIVE"
+          else
+            echo "Linux installer Cargo cache not found; Cargo will populate it."
+          fi
           mkdir -p AppDir/usr/bin
           cp -a pkg/oxDesktop/. AppDir/usr/bin/
           cp tools/ox_installer/assets/delta_avatar.png AppDir/oxDesktop.png
@@ -403,13 +425,44 @@ jobs:
           cp tools/ox_installer/target/x86_64-unknown-linux-musl/release/ox_installer "oxDesktop-setup-linux-x64.$VERSION"
           chmod +x "oxDesktop-setup-linux-x64.$VERSION"
 
-      - name: Upload AppImage and installer
+      - name: Publish Linux installer Cargo cache to Release
+        if: success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CARGO_HOME: ${{ github.workspace }}/.cargo
+        run: |
+          set -euo pipefail
+          ARCHIVE="oxDesktop-Cargo-installer-linux-x64-v1.tar.gz"
+          CACHE_PATHS=()
+          [ ! -d .cargo/registry ] || CACHE_PATHS+=(.cargo/registry)
+          [ ! -d tools/ox_installer/target/x86_64-unknown-linux-musl ] || CACHE_PATHS+=(tools/ox_installer/target/x86_64-unknown-linux-musl)
+          if [ "${#CACHE_PATHS[@]}" -eq 0 ]; then
+            echo "No Linux installer Cargo cache paths were produced."
+            exit 0
+          fi
+          tar -czf "$ARCHIVE" "${CACHE_PATHS[@]}"
+          if ! gh release view ci-cache -R "$GH_REPO" >/dev/null 2>&1; then
+            gh release create ci-cache --title "CI Cache (Automated Prebuilt Assets)" --notes "Automated permanent build and Cargo caches" --prerelease -R "$GH_REPO"
+          fi
+          gh release upload ci-cache "$ARCHIVE" -R "$GH_REPO" --clobber
+          rm -f "$ARCHIVE"
+
+      - name: Upload AppImage
         uses: actions/upload-artifact@v4
         with:
           name: oxDesktop-linux-appimage
-          path: |
-            oxDesktop-linux-x64.*.AppImage
-            oxDesktop-setup-linux-x64.*
+          path: oxDesktop-linux-x64.*.AppImage
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Upload Linux installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: oxDesktop-linux-installer
+          path: oxDesktop-setup-linux-x64.*
           if-no-files-found: error
           compression-level: 0
           retention-days: 7

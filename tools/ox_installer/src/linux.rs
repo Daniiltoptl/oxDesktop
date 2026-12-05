@@ -90,6 +90,15 @@ fn uninstall(install_dir: &Path, home: &str) -> Result<(), String> {
             Err(error) => return Err(format!("{}: {}", file.display(), error)),
         }
     }
+    match fs::remove_dir(install_dir) {
+        Ok(()) => (),
+        Err(error)
+            if matches!(
+                error.kind(),
+                std::io::ErrorKind::NotFound | std::io::ErrorKind::DirectoryNotEmpty
+            ) => (),
+        Err(error) => return Err(format!("{}: {}", install_dir.display(), error)),
+    }
     let _ = std::process::Command::new("update-desktop-database")
         .arg(data_dir.join("applications"))
         .status();
@@ -176,7 +185,10 @@ fn run_terminal_flow(target_dir: &Path, home: &str, silent: bool) {
     }
 
     println!("\x1b[38;2;245;92;37m[2/3]\x1b[0m Интеграция с системой (XDG .desktop и иконки)...");
-    install_desktop_integration(target_dir, home);
+    if let Err(error) = install_desktop_integration(target_dir, home) {
+        eprintln!("Установка завершена, но интеграция с рабочим столом не удалась: {error}");
+        std::process::exit(1);
+    }
 
     println!("\x1b[38;2;245;92;37m[3/3]\x1b[0m Завершение...");
     println!(
@@ -246,7 +258,14 @@ fn run_zenity_flow(target_dir: &Path, home: &str) {
         std::process::exit(1);
     }
 
-    install_desktop_integration(target_dir, home);
+    if let Err(error) = install_desktop_integration(target_dir, home) {
+        let _ = std::process::Command::new("zenity")
+            .arg("--error")
+            .arg("--title=oxDesktop")
+            .arg(format!("--text=Установка завершена, но интеграция с рабочим столом не удалась: {error}"))
+            .status();
+        std::process::exit(1);
+    }
 
     let _ = std::process::Command::new("zenity")
         .arg("--info")
@@ -330,7 +349,7 @@ fn installed_binary(install_dir: &Path) -> PathBuf {
     }
 }
 
-fn install_desktop_integration(install_dir: &Path, home: &str) {
+fn install_desktop_integration(install_dir: &Path, home: &str) -> Result<(), String> {
     let binary_path = installed_binary(install_dir);
 
     let data_dir = data_home(home);
@@ -339,14 +358,15 @@ fn install_desktop_integration(install_dir: &Path, home: &str) {
     let apps_dir = data_dir.join("applications");
     let desktop_dir = PathBuf::from(home).join("Desktop");
 
-    let _ = fs::create_dir_all(&icons_dir);
-    let _ = fs::create_dir_all(&pixmaps_dir);
-    let _ = fs::create_dir_all(&apps_dir);
+    fs::create_dir_all(&icons_dir).map_err(|error| format!("{}: {error}", icons_dir.display()))?;
+    fs::create_dir_all(&pixmaps_dir)
+        .map_err(|error| format!("{}: {error}", pixmaps_dir.display()))?;
+    fs::create_dir_all(&apps_dir).map_err(|error| format!("{}: {error}", apps_dir.display()))?;
 
     let icon_dest1 = icons_dir.join("oxDesktop.png");
     let icon_dest2 = pixmaps_dir.join("oxDesktop.png");
-    let _ = fs::write(&icon_dest1, ICON_PNG);
-    let _ = fs::write(&icon_dest2, ICON_PNG);
+    fs::write(&icon_dest1, ICON_PNG).map_err(|error| format!("{}: {error}", icon_dest1.display()))?;
+    fs::write(&icon_dest2, ICON_PNG).map_err(|error| format!("{}: {error}", icon_dest2.display()))?;
 
     let desktop_content = format!(
         "[Desktop Entry]\n\
@@ -370,21 +390,27 @@ fn install_desktop_integration(install_dir: &Path, home: &str) {
     );
 
     let app_desktop = apps_dir.join("oxDesktop.desktop");
-    let _ = fs::write(&app_desktop, &desktop_content);
+    fs::write(&app_desktop, &desktop_content)
+        .map_err(|error| format!("{}: {error}", app_desktop.display()))?;
 
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let _ = fs::set_permissions(&app_desktop, fs::Permissions::from_mode(0o755));
+        fs::set_permissions(&app_desktop, fs::Permissions::from_mode(0o755))
+            .map_err(|error| format!("{}: {error}", app_desktop.display()))?;
 
         if desktop_dir.is_dir() {
             let desktop_shortcut = desktop_dir.join("oxDesktop.desktop");
-            let _ = fs::write(&desktop_shortcut, &desktop_content);
-            let _ = fs::set_permissions(&desktop_shortcut, fs::Permissions::from_mode(0o755));
+            fs::write(&desktop_shortcut, &desktop_content)
+                .map_err(|error| format!("{}: {error}", desktop_shortcut.display()))?;
+            fs::set_permissions(&desktop_shortcut, fs::Permissions::from_mode(0o755))
+                .map_err(|error| format!("{}: {error}", desktop_shortcut.display()))?;
         }
     }
 
     let _ = std::process::Command::new("update-desktop-database")
         .arg(&apps_dir)
         .status();
+
+    Ok(())
 }

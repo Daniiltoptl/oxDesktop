@@ -7,22 +7,23 @@ Ru:
 - Дополнен испанский перевод настроек, предупреждений плагинов и новых функций клиента ([Язык интерфейса](tg://settings/language)).
 - Новое оформление чатов и навигации Material Design 3 с выразительным превью пузырей, переключателей и слайдера ([Material Design 3](tg://settings/extera/appearance?=material_design))
 - Настройки размера стикеров, цвета и прозрачности пометки удалённых сообщений ([Размер стикеров](tg://settings/extera/appearance?=sticker_size), [цвет пометки](tg://settings?=deleted_mark_color), [прозрачность](tg://settings?=deleted_opacity))
-- Распознавание текста на фотографиях: команда в меню изображения и кнопка в просмотрщике
+- Распознавание текста доступно и для фотографий без подписи ([OCR](tg://settings/extera/chats?=ocr_enabled))
 - Выбор AI-сервиса и модели для чата с собственным API-ключом ([Сервис ИИ](tg://settings/extera/aichat?=ai_service), [API-ключ](tg://settings/extera/aichat?=ai_key))
 - Настройки Ghost Mode для онлайн-статуса, прочтения и индикатора набора ([Ghost Mode](tg://settings?=ghost_mode))
 - Режим стримера с настройками скрытия данных и защиты от захвата экрана ([Режим стримера](tg://settings?=streamer_mode))
 - Монохромные emoji в названиях папок могут служить их иконками
-- Улучшения редактора видео, чек-листов, экспорта сообщений и восстановления воспроизведения после ошибки загрузки
+- Улучшения редактора видео, чек-листов, экспорта сообщений и восстановления воспроизведения после ошибки загрузки ([Релизы](https://github.com/nanodevmc/oxDesktop/releases))
 - Покупка личного бейджа oxDesktop в боте; бейдж виден пользователям oxDesktop ([Открыть бота](https://t.me/oxsup_bot))
 - AppImage и установщик для Linux; обновлённый установщик Windows ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
 - Установщик Windows: баннер и подписи следуют выбранному языку, экран установки выровнен по центру, удаление стало безопаснее ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
 - Плагины: установка зависимостей восстанавливается после сбоя сети и не оставляет повреждённые файлы; для опасных плагинов доступна осознанная ручная установка с задержкой 15 и 3 секунды ([Неизвестные источники плагинов](tg://settings/extera/plugins/engine?=plugins_unknown_sources))
+- Перед установкой зависимость плагина проверяется по SHA-256, опубликованному PyPI ([Плагины](tg://settings/extera/plugins?=plugins_install))
 - Исправлены текстовые бейджи без кастомного эмодзи и цитирование локально сохранённого удалённого сообщения; восстановлено прямое подключение после отказа встроенного обхода ([Прокси](tg://settings/proxy))
 - Нажатие на бейдж открывает обновлённое окно в стиле Material Design 3 с 3D-моделью, ролью, номером и покупкой бейджа в боте ([Открыть бота](https://t.me/oxsup_bot))
 - Локальная история онлайна: клиент запоминает время, когда видел пользователя в сети, и показывает его после перезапуска, даже если сервер скрывает статус ([Ghost Mode](tg://settings?=ghost_mode))
 - Удаление Windows: «Удалить все» очищает tdata, «Оставить данные» сохраняет tdata; компоненты, Python/OCR и логи удаляются в обоих режимах ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
 - Установщик Windows: экран успешной установки центрирован по вертикали, галочка аккуратно стоит на логотипе, чекбокс и кнопка образуют единый центрированный блок ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
-- Настройки: меню сообщений вынесено в отдельную секцию, длинный раздел «Сообщения» стал компактнее
+- Настройки: меню сообщений вынесено в отдельную секцию, длинный раздел «Сообщения» стал компактнее ([Меню сообщений](tg://settings/extera/chats?=message_menu))
 - Оформление: если файл пользовательского шрифта пропал, клиент возвращается к системному шрифту вместо сломанной типографики ([Выбор шрифта](tg://settings/extera/appearance?=custom_font_pick))
 - Установщик Windows: содержимое сжимается XZ вместо zstd — установщик заметно меньше; деинсталлятор локализован на RU/EN/ES/BE/UK ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
 - Обновлён испанский перевод благодаря участникам Crowdin ([Язык интерфейса](tg://settings/language))
@@ -30,14 +31,26 @@ Ru:
 - Для Android-совместимых плагинов работают нажатие Enter в поле ввода, обработчик касаний и seek bar с событиями перетаскивания ([Плагины](tg://settings/extera/plugins?=plugins_install))
 
 - Чаты: шапка и поле ввода получили полупрозрачные MD3-поверхности с кэшируемым размытием обоев; закреплённая панель оформлена в том же стиле ([Настройки Material Design 3](tg://settings/extera/appearance?=material_design)).
-- Системный акцент теперь окрашивает активные значки, подписи и счётчики боковой панели, в том числе после загрузки кэшированной темы.
+- Системный акцент теперь окрашивает активные значки, подписи и счётчики боковой панели, в том числе после загрузки кэшированной темы ([Оформление](tg://settings/extera/appearance?=material_design)).
 - Установщик Windows: убрана тёмно-оранжевая линия под баннером, экран распаковки выровнен по вертикали ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases)).
 - После сбоя окно восстановления остаётся открытым; прежние логи клиента и прокси сохраняются при перезапуске ([GitHub](https://github.com/nanodevmc/oxDesktop)).
-- Клиент больше не создаёт папку чатов oxDesktop автоматически; ссылки и подписки на новости остаются доступны.
+- Клиент больше не создаёт папку чатов oxDesktop автоматически; ссылки и подписки на новости остаются доступны ([Новости](https://t.me/oxDesktop_Cl)).
 
 - Плагины: кнопки карточек сохраняются после закрепления и перезагрузки; чистая проверка показывает это, подтверждённая ручная установка действительно проходит, а перенос с ИИ ведёт через проверку и сохранение ([Карточки и проверка](tg://settings/extera/plugins?=plugins_install), [источники плагинов](tg://settings/extera/plugins/engine?=plugins_unknown_sources)).
 - Экран бейджа локализован, а официальные бейджи теперь показывают роль ресурса, а не разработчика ([Бейджи и поддержка](tg://support)).
 - Деинсталлятор использует язык, выбранный при установке; для старых установок действует язык Windows, тексты RU/UK/BE/ES исправлены ([Установщик](https://github.com/nanodevmc/oxDesktop/releases)).
+- Проверка AI-подключения сначала предлагает ввести API-ключ, если он ещё не задан, и использует сетевые настройки клиента ([Проверка API](tg://settings/extera/aichat?=ai_check)).
+- Пауза перед повторной попыткой обхода теперь следует выбранному таймауту и ограничена диапазоном 5–60 секунд ([Таймаут обхода](tg://settings/extera?=ws_proxy_auto_timeout_ms)).
+- Поддерживающие ExteraGram пользователи без собственного эмодзи бейджа получают стандартный значок сервиса ([Поддержка](tg://support)).
+- Прозрачная поверхность поля ввода больше не перекрывает обои повторной заливкой, а нативные Qt-контролы получают цвета выбранной темы ([Material Design 3](tg://settings/extera/appearance?=material_design)).
+- Reply-плашка, шапка чата, закреплённое сообщение и строка запущенного бота получили отдельные скруглённые полупрозрачные MD3-поверхности ([Material Design 3](tg://settings/extera/appearance?=material_design)).
+- Красный системный акцент теперь окрашивает и счётчики непрочитанных чатов ([Оформление](tg://settings/extera/appearance?=material_design)).
+- Плагины: импорт и управление наборами `.icons`, а также точечная поддержка значков шапки чата, профиля, меню чата, панели ввода, просмотрщика медиа, папок и фильтров ([Наборы значков](tg://settings/extera/appearance?=icon_packs_manage)).
+- Клиент показывает на странице плагинов, что Python-ограничения не изолируют код на уровне ОС; отдельный процесс плагина пока не реализован ([Плагины](tg://settings/extera/plugins?=plugins)).
+- Закрытие клиента больше не вызывает пользовательские `app_stop` и `on_plugin_unload` хуки, которые подвешивали интерфейс; отключение и перезагрузка плагина по-прежнему вызывают выгрузку ([Плагины](tg://settings/extera/plugins?=plugins)).
+- Определение зависимостей учитывает импорты во вложенных функциях и сообщает имя отсутствующего PyPI-пакета ([Установка плагинов](tg://settings/extera/plugins?=plugins_install)).
+- В Linux-сборках без Breakpad сохраняется маркер запуска, чтобы после аварии показать окно восстановления без дампа стека ([Релизы](https://github.com/nanodevmc/oxDesktop/releases)).
+- Перенесены независимые исправления TDesktop: слой OCR-панели и масштабирование Windows Per-Monitor V2 ([Релизы](https://github.com/nanodevmc/oxDesktop/releases)).
 En:
 - Pinning or reloading a plugin keeps its card controls visible. The menu can reveal the plugin file, and animated premium emoji packs now provide icon thumbnails ([Plugins](tg://settings/extera/plugins?=plugins_install)).
 - Bot profiles offer a Block and delete chat action with blocking selected in the confirmation dialog ([Support](tg://support)).
@@ -45,22 +58,23 @@ En:
 - Expanded Spanish translations for settings, plugin warnings, and newer client features ([Interface language](tg://settings/language))
 - Material Design 3 chat and navigation styling with an expressive preview of message surfaces, switches and sliders ([Material Design 3](tg://settings/extera/appearance?=material_design))
 - Sticker size, deleted-message marker color and opacity controls ([Sticker size](tg://settings/extera/appearance?=sticker_size), [marker color](tg://settings?=deleted_mark_color), [marker opacity](tg://settings?=deleted_opacity))
-- Text recognition in photos from the image menu and media viewer
+- Text recognition is available for photos without captions ([OCR](tg://settings/extera/chats?=ocr_enabled))
 - AI service and model selection using your own API key ([AI service](tg://settings/extera/aichat?=ai_service), [API key](tg://settings/extera/aichat?=ai_key))
 - Ghost Mode controls for online status, read receipts and typing indicators ([Ghost Mode](tg://settings?=ghost_mode))
 - Streamer Mode controls for hidden information and screen capture protection ([Streamer Mode](tg://settings?=streamer_mode))
 - Use leading monochrome emoji as folder icons
-- Improvements to video editing, checklists, message exports and playback recovery after a download error
+- Improvements to video editing, checklists, message exports and playback recovery after a download error ([Releases](https://github.com/nanodevmc/oxDesktop/releases))
 - Get a personal oxDesktop badge through the bot; badges are visible to oxDesktop users ([Open bot](https://t.me/oxsup_bot))
 - AppImage and installer for Linux, plus an updated Windows installer ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
 - Windows installer: the banner and captions follow the chosen language, the installing screen is centred, and uninstallation is safer ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
 - Plugins: dependency installation now recovers after network failures without leaving broken files; dangerous plugins can be force-installed after deliberate 15-second and 3-second cooldowns ([Unknown plugin sources](tg://settings/extera/plugins/engine?=plugins_unknown_sources))
+- Plugin dependency downloads are checked against the SHA-256 published by PyPI before extraction ([Plugins](tg://settings/extera/plugins?=plugins_install))
 - Fixed text-only badges without a custom emoji and quoting locally kept deleted messages; restored a direct connection after the built-in bypass fails ([Proxy](tg://settings/proxy))
 - Clicking a badge opens an updated Material Design 3 dialog with the 3D model, role, number and badge purchase through the bot ([Open bot](https://t.me/oxsup_bot))
 - Local online history: the client remembers when it saw a user online and shows that time after a restart, even when the server hides the status ([Ghost Mode](tg://settings?=ghost_mode))
 - Windows uninstall: "Remove all data" clears tdata, while "Keep data" preserves it; runtime components, Python/OCR and logs are removed in both modes ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
 - Windows installer: the success screen is vertically centred, the success mark sits on the logo, and the checkbox and button form one centred block ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
-- Settings: the message menu now lives in its own section, making the long message settings page more compact
+- Settings: the message menu now lives in its own section, making the long message settings page more compact ([Message menu](tg://settings/extera/chats?=message_menu))
 - Appearance: a missing custom font file now falls back to the system font instead of broken typography ([Font selection](tg://settings/extera/appearance?=custom_font_pick))
 - Windows installer: the payload is now compressed with XZ instead of zstd, so the installer is noticeably smaller; the uninstaller is localized into RU/EN/ES/BE/UK and explains the profile removal more precisely ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
 - Spanish translation updates from Crowdin contributors ([Interface language](tg://settings/language))
@@ -68,13 +82,25 @@ En:
 - Android-compatible plugins can use Enter actions, touch listeners and a seek bar with drag callbacks ([Plugins](tg://settings/extera/plugins?=plugins_install)).
 
 - Chats: the header and composer now use translucent MD3 surfaces with cached wallpaper blur; the pinned panel follows the same style ([Material Design 3 settings](tg://settings/extera/appearance?=material_design)).
-- The selected system accent now colors active sidebar icons, labels and counters, including when a cached theme is loaded.
+- The selected system accent now colors active sidebar icons, labels and counters, including when a cached theme is loaded ([Appearance](tg://settings/extera/appearance?=material_design)).
 - Windows installer: removed the dark orange line below the banner and vertically centered the extraction screen ([Downloads](https://github.com/nanodevmc/oxDesktop/releases)).
 - The crash recovery window stays open after a crash; previous client and proxy logs are preserved on restart ([GitHub](https://github.com/nanodevmc/oxDesktop)).
-- The client no longer creates an oxDesktop chat folder automatically; links and news subscriptions remain available.
+- The client no longer creates an oxDesktop chat folder automatically; links and news subscriptions remain available ([Release news](https://t.me/oxDesktop_Cl)).
 - Plugin cards keep their controls after pinning and reloading; a clean scan now says so, confirmed force-install uses the explicit override, and AI porting runs through validation and save ([Plugin cards and checks](tg://settings/extera/plugins?=plugins_install), [plugin sources](tg://settings/extera/plugins/engine?=plugins_unknown_sources)).
 - Badge status is localized, and official badges now show the resource role instead of the developer role ([Badges and support](tg://support)).
 - The uninstaller follows the language selected during installation; older installs fall back to Windows language, and RU/UK/BE/ES text is corrected ([Installer](https://github.com/nanodevmc/oxDesktop/releases)).
+- AI connection checks now ask for a missing API key first and use the client's network settings ([API check](tg://settings/extera/aichat?=ai_check)).
+- The delay before retrying the connection bypass now follows the timeout setting, bounded to 5–60 seconds ([Bypass timeout](tg://settings/extera?=ws_proxy_auto_timeout_ms)).
+- ExteraGram supporters without a custom emoji badge now receive the service's default icon ([Support](tg://support)).
+- The composer no longer paints its translucent surface twice over chat wallpaper, and native Qt controls inherit the selected theme palette ([Material Design 3](tg://settings/extera/appearance?=material_design)).
+- The reply preview, chat header, pinned message and active bot row now use separate rounded translucent MD3 surfaces ([Material Design 3](tg://settings/extera/appearance?=material_design)).
+- The red system accent now also recolors unread chat counters ([Appearance](tg://settings/extera/appearance?=material_design)).
+- Plugins: import and manage `.icons` packs, with focused support for chat-header, profile, chat-menu, composer, media-viewer, folder and filter icons ([Icon packs](tg://settings/extera/appearance?=icon_packs_manage)).
+- Plugin settings explain that Python restrictions do not isolate plugin code at the OS level; a separate plugin process is not implemented yet ([Plugins](tg://settings/extera/plugins?=plugins)).
+- Client shutdown no longer calls plugin-controlled `app_stop` or `on_plugin_unload` hooks that could stall the interface; normal disable and reload still unload plugins ([Plugins](tg://settings/extera/plugins?=plugins)).
+- Dependency detection now sees imports inside deferred functions and identifies missing PyPI distribution names ([Install plugins](tg://settings/extera/plugins?=plugins_install)).
+- Linux builds without Breakpad keep a startup marker so an abnormal exit opens the recovery window without a stack dump ([Releases](https://github.com/nanodevmc/oxDesktop/releases)).
+- Ported independent TDesktop fixes for OCR overlay ordering and Windows Per-Monitor V2 scaling ([Releases](https://github.com/nanodevmc/oxDesktop/releases)).
 
 7.4.4 (21.11.2026)
 
