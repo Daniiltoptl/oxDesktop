@@ -244,7 +244,9 @@ void BackdropIconButton::onStateChanged(
 	return static_cast<BackdropIconButton*>(button.get());
 }
 
-void SetIconPackPainter(Ui::IconButton *button, QString resourceName) {
+void SetIconPackPainter(
+		Ui::IconButton *button,
+		Fn<QString()> resourceName) {
 	if (!button) {
 		return;
 	}
@@ -252,11 +254,17 @@ void SetIconPackPainter(Ui::IconButton *button, QString resourceName) {
 			QPainter &p,
 			QRect rect,
 			QColor) {
-		return Extera::IconPacks::Paint(p, resourceName, rect);
+		return Extera::IconPacks::Paint(p, resourceName(), rect);
 	});
 	Extera::IconPacks::Changes() | rpl::on_next([=] {
 		button->update();
 	}, button->lifetime());
+}
+
+void SetIconPackPainter(Ui::IconButton *button, QString resourceName) {
+	SetIconPackPainter(button, [resourceName = std::move(resourceName)] {
+		return resourceName;
+	});
 }
 
 struct PatternColors {
@@ -2616,6 +2624,7 @@ void TopBar::createTabSelectionBar() {
 	_tabSelectionForward = Ui::CreateChild<Ui::IconButton>(
 		inner,
 		_st.mediaForward);
+	SetIconPackPainter(_tabSelectionForward, u"msg_forward"_q);
 	_tabSelectionForward->setAccessibleName(
 		tr::lng_context_forward_selected(tr::now));
 	_tabSelectionForward->clicks(
@@ -2626,6 +2635,7 @@ void TopBar::createTabSelectionBar() {
 	_tabSelectionDelete = Ui::CreateChild<Ui::IconButton>(
 		inner,
 		_st.mediaDelete);
+	SetIconPackPainter(_tabSelectionDelete, u"msg_delete"_q);
 	_tabSelectionDelete->setAccessibleName(
 		tr::lng_context_delete_selected(tr::now));
 	_tabSelectionDelete->clicks(
@@ -2636,6 +2646,14 @@ void TopBar::createTabSelectionBar() {
 	_tabSelectionStoryInProfile = Ui::CreateChild<Ui::IconButton>(
 		inner,
 		_st.storiesSave);
+	SetIconPackPainter(_tabSelectionStoryInProfile, [=] {
+		const auto allInProfile = ranges::all_of(
+			_tabSelectedItems.list,
+			&SelectedItem::storyInProfile);
+		return allInProfile
+			? u"msg_archive_stories"_q
+			: u"msg_saved"_q;
+	});
 	_tabSelectionStoryInProfile->clicks(
 	) | rpl::on_next([=] {
 		const auto allInProfile = ranges::all_of(
@@ -2649,6 +2667,12 @@ void TopBar::createTabSelectionBar() {
 	_tabSelectionStoryPin = Ui::CreateChild<Ui::IconButton>(
 		inner,
 		_st.storiesPin);
+	SetIconPackPainter(_tabSelectionStoryPin, [=] {
+		const auto canUnpin = ranges::any_of(
+			_tabSelectedItems.list,
+			&SelectedItem::canUnpinStory);
+		return canUnpin ? u"msg_unpin"_q : u"msg_pin"_q;
+	});
 	_tabSelectionStoryPin->clicks(
 	) | rpl::on_next([=] {
 		forwardAction(SelectionAction::ToggleStoryPin);

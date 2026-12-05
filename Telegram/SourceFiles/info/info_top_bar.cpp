@@ -33,16 +33,24 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace Info {
 namespace {
 
-void SetIconPackPainter(Ui::IconButton *button, QString resourceName) {
+void SetIconPackPainter(
+		Ui::IconButton *button,
+		Fn<QString()> resourceName) {
 	button->setIconPainter([resourceName = std::move(resourceName)](
 			QPainter &p,
 			QRect rect,
 			QColor) {
-		return Extera::IconPacks::Paint(p, resourceName, rect);
+		return Extera::IconPacks::Paint(p, resourceName(), rect);
 	});
 	Extera::IconPacks::Changes() | rpl::on_next([=] {
 		button->update();
 	}, button->lifetime());
+}
+
+void SetIconPackPainter(Ui::IconButton *button, QString resourceName) {
+	SetIconPackPainter(button, [resourceName = std::move(resourceName)] {
+		return resourceName;
+	});
 }
 
 } // namespace
@@ -808,6 +816,11 @@ void TopBar::createSelectionControls() {
 				this,
 				_allStoriesInProfile ? _st.storiesArchive : _st.storiesSave),
 			st::infoTopBarScale));
+	SetIconPackPainter(_toggleStoryInProfile->entity(), [=] {
+		return _allStoriesInProfile
+			? u"msg_archive_stories"_q
+			: u"msg_saved"_q;
+	});
 	registerToggleControlCallback(
 		_toggleStoryInProfile.data(),
 		[this] { return selectionMode() && _canToggleStoryPin; });
@@ -832,6 +845,9 @@ void TopBar::createSelectionControls() {
 				this,
 				_st.storiesPin),
 			st::infoTopBarScale));
+	SetIconPackPainter(_toggleStoryPin->entity(), [=] {
+		return _canUnpinStories ? u"msg_unpin"_q : u"msg_pin"_q;
+	});
 	if (_canUnpinStories) {
 		_toggleStoryPin->entity()->setIconOverride(
 			_canUnpinStories ? &_st.storiesUnpin.icon : nullptr,
