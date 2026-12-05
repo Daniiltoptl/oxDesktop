@@ -953,7 +953,7 @@ void FillPluginsList(
 					const auto warning = card->add(
 						object_ptr<Ui::LinkButton>(
 							card,
-							tr::lng_oxd_plugin_unsupported_title()),
+							tr::lng_oxd_plugin_unsupported_title(tr::now)),
 						st::exteraPluginDescriptionPadding);
 					warning->setClickedCallback([=] {
 						ShowPluginError(controller, name, text);
