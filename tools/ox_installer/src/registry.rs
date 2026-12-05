@@ -58,7 +58,7 @@ fn to_wide_null(s: &str) -> Vec<u16> {
     OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
 }
 
-pub fn register_uninstall(install_dir: &Path, target_exe: &Path, version: &str) {
+pub fn register_uninstall(install_dir: &Path, target_exe: &Path, version: &str, language: &str) {
     unsafe {
         let subkey = to_wide_null("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\oxDesktop");
         let mut hkey: HKEY = std::ptr::null_mut();
@@ -103,6 +103,7 @@ pub fn register_uninstall(install_dir: &Path, target_exe: &Path, version: &str) 
 
             set_str("DisplayName", "oxDesktop");
             set_str("DisplayVersion", version);
+            set_str("InstallLanguage", language);
             set_str("Publisher", "NanoDev");
             set_str("InstallLocation", &install_dir.to_string_lossy());
             set_str("DisplayIcon", &target_exe.to_string_lossy());
@@ -122,6 +123,39 @@ pub fn register_uninstall(install_dir: &Path, target_exe: &Path, version: &str) 
             RegCloseKey(hkey);
         }
     }
+}
+
+pub fn get_install_language() -> Option<String> {
+    unsafe {
+        let subkey = to_wide_null("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\oxDesktop");
+        let mut hkey: HKEY = std::ptr::null_mut();
+        if RegOpenKeyExW(HKEY_CURRENT_USER, subkey.as_ptr(), 0, KEY_READ, &mut hkey) != 0 {
+            return None;
+        }
+
+        let val_name = to_wide_null("InstallLanguage");
+        let mut buf = [0u16; 32];
+        let mut cb_data = (buf.len() * 2) as u32;
+        let mut val_type = 0u32;
+        let result = RegQueryValueExW(
+            hkey,
+            val_name.as_ptr(),
+            std::ptr::null(),
+            &mut val_type,
+            buf.as_mut_ptr() as *mut u8,
+            &mut cb_data,
+        );
+        RegCloseKey(hkey);
+
+        if result == 0 && val_type == REG_SZ {
+            let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+            let code = String::from_utf16_lossy(&buf[..len]).trim().to_ascii_lowercase();
+            if matches!(code.as_str(), "ru" | "en" | "es" | "uk" | "be") {
+                return Some(code);
+            }
+        }
+    }
+    None
 }
 
 pub fn unregister_uninstall() {

@@ -1,4 +1,4 @@
-﻿use std::ffi::OsStr;
+use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
 
 pub struct Texts {
@@ -10,34 +10,34 @@ pub struct Texts {
 }
 
 const RU: Texts = Texts {
-    title: "РЈРґР°Р»РµРЅРёРµ oxDesktop",
-    confirm: "Р’С‹ РґРµР№СЃС‚РІРёС‚РµР»СЊРЅРѕ С…РѕС‚РёС‚Рµ СѓРґР°Р»РёС‚СЊ oxDesktop Рё РІСЃРµ РµРіРѕ РєРѕРјРїРѕРЅРµРЅС‚С‹?\n\nРџР°РїРєР° СѓСЃС‚Р°РЅРѕРІРєРё:\n{path}",
+    title: "Удаление oxDesktop",
+    confirm: "Вы действительно хотите удалить oxDesktop и все его компоненты?\n\nПапка установки:\n{path}",
     user_data: "Удалить также данные сессий и историю сообщений (папку tdata)?\n\n«Да» — полная очистка tdata/.\n«Нет» — сохранить авторизацию Telegram.",
-    unsafe_path: "РќРµ СѓРґР°Р»РѕСЃСЊ Р±РµР·РѕРїР°СЃРЅРѕ РѕРїСЂРµРґРµР»РёС‚СЊ РїР°РїРєСѓ СѓСЃС‚Р°РЅРѕРІРєРё. РЈРґР°Р»РµРЅРёРµ РѕС‚РјРµРЅРµРЅРѕ.",
-    success: "oxDesktop СѓСЃРїРµС€РЅРѕ СѓРґР°Р»С‘РЅ СЃ РІР°С€РµРіРѕ РєРѕРјРїСЊСЋС‚РµСЂР°.",
+    unsafe_path: "Не удалось безопасно определить папку установки. Удаление отменено.",
+    success: "oxDesktop успешно удалён с вашего компьютера.",
 };
 
 const UK: Texts = Texts {
-    title: "Р’РёРґР°Р»РµРЅРЅСЏ oxDesktop",
-    confirm: "Р’Рё РґС–Р№СЃРЅРѕ С…РѕС‡РµС‚Рµ РІРёРґР°Р»РёС‚Рё oxDesktop С‚Р° РІСЃС– Р№РѕРіРѕ РєРѕРјРїРѕРЅРµРЅС‚Рё?\n\nРџР°РїРєР° РІСЃС‚Р°РЅРѕРІР»РµРЅРЅСЏ:\n{path}",
-    user_data: "Видалити також дані сесій та історію повідомлень (папку tdata)?\n\n«Так» — повне очищення tdata/.\n«Ні» — зберегти авторизацію Telegram.",
-    unsafe_path: "РќРµ РІРґР°Р»РѕСЃСЏ Р±РµР·РїРµС‡РЅРѕ РІРёР·РЅР°С‡РёС‚Рё РїР°РїРєСѓ РІСЃС‚Р°РЅРѕРІР»РµРЅРЅСЏ. Р’РёРґР°Р»РµРЅРЅСЏ СЃРєР°СЃРѕРІР°РЅРѕ.",
-    success: "oxDesktop СѓСЃРїС–С€РЅРѕ РІРёРґР°Р»РµРЅРѕ Р· РІР°С€РѕРіРѕ РєРѕРјРї'СЋС‚РµСЂР°.",
+    title: "Видалення oxDesktop",
+    confirm: "Ви дійсно хочете видалити oxDesktop та всі його компоненти?\n\nПапка встановлення:\n{path}",
+    user_data: "Видалити також дані сеансів та історію повідомлень (папку tdata)?\n\n«Так» — повністю очистити tdata/.\n«Ні» — зберегти авторизацію Telegram.",
+    unsafe_path: "Не вдалося безпечно визначити папку встановлення. Видалення скасовано.",
+    success: "oxDesktop успішно видалено з вашого комп'ютера.",
 };
 
 const BE: Texts = Texts {
-    title: "Р’С‹РґР°Р»РµРЅРЅРµ oxDesktop",
-    confirm: "Р’С‹ СЃР°РїСЂР°СћРґС‹ С…РѕС‡Р°С†Рµ РІС‹РґР°Р»С–С†СЊ oxDesktop С– СћСЃРµ СЏРіРѕ РєР°РјРїР°РЅРµРЅС‚С‹?\n\nРџР°РїРєР° СћСЃС‚Р°Р»С‘СћРєС–:\n{path}",
-    user_data: "Выдаліць таксама даныя сесій і гісторыю паведамленняў (папку tdata)?\n\n«Так» — поўная ачыстка tdata/.\n«Не» — захаваць аўтарызацыю Telegram.",
-    unsafe_path: "РќРµ СћРґР°Р»РѕСЃСЏ Р±СЏСЃРїРµС‡РЅР° РІС‹Р·РЅР°С‡С‹С†СЊ РїР°РїРєСѓ СћСЃС‚Р°Р»С‘СћРєС–. Р’С‹РґР°Р»РµРЅРЅРµ Р°РґРјРµРЅРµРЅР°.",
-    success: "oxDesktop РїР°СЃРїСЏС…РѕРІР° РІС‹РґР°Р»РµРЅС‹ Р· РІР°С€Р°РіР° РєР°РјРї'СЋС‚Р°СЂР°.",
+    title: "Выдаленне oxDesktop",
+    confirm: "Вы сапраўды хочаце выдаліць oxDesktop і ўсе яго кампаненты?\n\nПапка ўсталявання:\n{path}",
+    user_data: "Выдаліць таксама даныя сеансаў і гісторыю паведамленняў (папку tdata)?\n\n«Так» — цалкам ачысціць tdata/.\n«Не» — захаваць аўтарызацыю Telegram.",
+    unsafe_path: "Не ўдалося бяспечна вызначыць папку ўсталявання. Выдаленне скасавана.",
+    success: "oxDesktop паспяхова выдалены з вашага камп'ютара.",
 };
 
 const ES: Texts = Texts {
     title: "Desinstalar oxDesktop",
-    confirm: "ВїSeguro que quieres eliminar oxDesktop y todos sus componentes?\n\nCarpeta de instalaciГіn:\n{path}",
+    confirm: "¿Seguro que quieres eliminar oxDesktop y todos sus componentes?\n\nCarpeta de instalación:\n{path}",
     user_data: "¿Eliminar también las sesiones y el historial de mensajes (carpeta tdata)?\n\n«Sí» — borrar por completo tdata/.\n«No» — conservar la sesión de Telegram.",
-    unsafe_path: "No se pudo determinar de forma segura la carpeta de instalaciГіn. DesinstalaciГіn cancelada.",
+    unsafe_path: "No se pudo determinar de forma segura la carpeta de instalación. Desinstalación cancelada.",
     success: "oxDesktop se ha eliminado correctamente.",
 };
 
@@ -57,13 +57,20 @@ fn language_id() -> u16 {
     unsafe { GetUserDefaultUILanguage() & 0x3FF }
 }
 
-pub fn texts() -> &'static Texts {
-    match language_id() {
-        0x19 => &RU,
-        0x22 => &UK,
-        0x23 => &BE,
-        0x0A => &ES,
-        _ => &EN,
+pub fn texts_for_code(code: Option<&str>) -> &'static Texts {
+    match code.map(str::to_ascii_lowercase).as_deref() {
+        Some("ru") => &RU,
+        Some("uk") => &UK,
+        Some("be") => &BE,
+        Some("es") => &ES,
+        Some("en") => &EN,
+        _ => match language_id() {
+            0x19 => &RU,
+            0x22 => &UK,
+            0x23 => &BE,
+            0x0A => &ES,
+            _ => &EN,
+        },
     }
 }
 

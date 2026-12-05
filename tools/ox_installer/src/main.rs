@@ -282,6 +282,11 @@ fn main() {
             .unwrap_or(default_target);
         let options = unpacker::InstallOptions {
             target_dir,
+            locale_code: crate::i18n::AVAILABLE_LOCALES
+                .get(crate::i18n::LocaleStrings::default_system())
+                .unwrap_or(&crate::i18n::FALLBACK_LOCALE)
+                .code
+                .to_string(),
             create_desktop_shortcut: true,
             create_start_menu_shortcut: true,
             hwnd: unpacker::SendHwnd(std::ptr::null_mut()),

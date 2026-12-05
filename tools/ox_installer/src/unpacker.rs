@@ -118,6 +118,7 @@ unsafe impl Sync for SendHwnd {}
 
 pub struct InstallOptions {
     pub target_dir: PathBuf,
+    pub locale_code: String,
     pub create_desktop_shortcut: bool,
     pub create_start_menu_shortcut: bool,
     pub hwnd: SendHwnd,
@@ -266,6 +267,7 @@ pub fn run_install(options: &InstallOptions, cancel_flag: &AtomicBool) -> Result
         &options.target_dir,
         &target_exe,
         crate::app::INSTALLER_VERSION,
+        &options.locale_code,
     );
 
     if !options.hwnd.0.is_null() {

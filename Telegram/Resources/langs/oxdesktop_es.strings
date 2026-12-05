@@ -300,6 +300,12 @@
 "lng_oxd_cat_support" = "Apoyar el proyecto";
 "lng_oxd_cat_support_about" = "Insignia, donación, enlaces";
 "lng_oxd_badge_support_about" = "La insignia de apoyo confirma tu contribución al cliente oxDesktop y a los servidores que permiten evitar bloqueos.";
+"lng_oxd_badge_status_label" = "Estado";
+"lng_oxd_badge_status_api_error" = "Error de solicitud a la API";
+"lng_oxd_badge_status_active" = "Activa";
+"lng_oxd_badge_status_team" = "Equipo de oxDesktop activo";
+"lng_oxd_badge_status_inactive" = "Inactiva";
+"lng_oxd_badge_now_playing" = "Reproduciendo";
 "lng_oxd_badge_perk_badge_title" = "Insignia de oxDesktop";
 "lng_oxd_badge_perk_badge_about" = "Una insignia de apoyo junto a tu nombre en chats y tu perfil. Sólo los usuarios de oxDesktop pueden verla.";
 "lng_oxd_badge_perk_number_title" = "Estado numérico";

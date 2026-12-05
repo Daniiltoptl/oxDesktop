@@ -314,6 +314,12 @@
 "lng_oxd_cat_support" = "Support the Project";
 "lng_oxd_cat_support_about" = "Badge, donation, links";
 "lng_oxd_badge_support_about" = "The support badge confirms your contribution to the oxDesktop client and the bypass servers.";
+"lng_oxd_badge_status_label" = "Status";
+"lng_oxd_badge_status_api_error" = "API request error";
+"lng_oxd_badge_status_active" = "Active";
+"lng_oxd_badge_status_team" = "oxDesktop team active";
+"lng_oxd_badge_status_inactive" = "Inactive";
+"lng_oxd_badge_now_playing" = "Now playing";
 "lng_oxd_badge_perk_badge_title" = "oxDesktop badge";
 "lng_oxd_badge_perk_badge_about" = "A support badge next to your name in chats and your profile. Only oxDesktop users can see it.";
 "lng_oxd_badge_perk_number_title" = "Numbered status";

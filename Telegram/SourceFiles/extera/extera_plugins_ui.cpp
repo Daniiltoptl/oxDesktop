@@ -97,6 +97,10 @@ void ShowThreatsBox(
 	const QString &path,
 	std::vector<Threat> threats);
 
+void StartPluginPort(
+	not_null<Window::SessionController*> controller,
+	const QString &path);
+
 [[nodiscard]] QString Subtitle(const QJsonObject &info) {
 	auto parts = QStringList();
 	const auto version = info.value(u"version"_q).toString();
@@ -137,6 +141,81 @@ void ShowInput(
 		box->addButton(tr::lng_settings_save(), submit);
 		box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
 	}));
+}
+
+void AskForPortAnswer(
+		not_null<Window::SessionController*> controller,
+		QJsonObject prepared,
+		QString prompt,
+		QString copiedMessage) {
+	QGuiApplication::clipboard()->setText(prompt);
+	controller->showToast(copiedMessage);
+	ShowInput(
+		controller,
+		tr::lng_oxd_plugin_port_answer(tr::now),
+		QString(),
+		true,
+		[=](QString answer) {
+			const auto result = Call(u"port_check"_q, QJsonObject{
+				{ u"prepared"_q, prepared },
+				{ u"answer"_q, answer },
+			}).toObject();
+			const auto errors = result.value(u"errors"_q).toArray();
+			if (!errors.isEmpty()) {
+				const auto fix = result.value(u"fix"_q).toString();
+				if (fix.isEmpty()) {
+					controller->showToast(
+						tr::lng_oxd_plugin_port_invalid(tr::now));
+					return;
+				}
+				const auto weak = base::make_weak(controller);
+				QTimer::singleShot(0, controller.get(), [=] {
+					if (const auto strong = weak.get()) {
+						AskForPortAnswer(
+							strong,
+							prepared,
+							fix,
+							tr::lng_oxd_plugin_port_fix_copied(tr::now));
+					}
+				});
+				return;
+			}
+			const auto code = result.value(u"code"_q).toString();
+			if (code.isEmpty()) {
+				controller->showToast(tr::lng_oxd_plugin_port_invalid(tr::now));
+				return;
+			}
+			const auto path = Call(u"port_save"_q, QJsonObject{
+				{ u"prepared"_q, prepared },
+				{ u"code"_q, code },
+			}).toString();
+			if (path.isEmpty()) {
+				controller->showToast(
+					tr::lng_extera_plugins_install_failed(tr::now));
+				return;
+			}
+			controller->showToast(tr::lng_oxd_plugin_port_saved(tr::now));
+			File::ShowInFolder(path);
+		});
+}
+
+void StartPluginPort(
+		not_null<Window::SessionController*> controller,
+		const QString &path) {
+	const auto prepared = Call(u"port_prepare"_q, QJsonObject{
+		{ u"path"_q, path },
+	}).toObject();
+	const auto system = prepared.value(u"system"_q).toString();
+	const auto user = prepared.value(u"user"_q).toString();
+	if (system.isEmpty() || user.isEmpty()) {
+		controller->showToast(tr::lng_extera_plugins_bad_file(tr::now));
+		return;
+	}
+	AskForPortAnswer(
+		controller,
+		prepared,
+		system + u"\n\n"_q + user,
+		tr::lng_oxd_plugin_port_prompt_copied(tr::now));
 }
 
 void FillSettings(
@@ -1139,7 +1218,7 @@ void FillPluginsList(
 						CollectThreats(info.value(u"capabilities"_q).toObject()));
 				}, &st::menuIconAntispam);
 				raw->addAction(tr::lng_oxd_plugin_port(tr::now), [=] {
-					controller->showToast(tr::lng_oxd_plugin_port(tr::now));
+					StartPluginPort(controller, path);
 				}, &st::menuIconTranslate);
 				if (developer) {
 					raw->addAction(tr::lng_oxd_plugin_reload(tr::now), [=] {
@@ -1190,7 +1269,9 @@ void FillPluginsList(
 				remove->moveToRight(0, 0, width);
 				more->moveToRight(remove->width(), 0, width);
 			}, actions->lifetime());
-			Ui::AddSkip(cardBlock, st::exteraPluginCardSkip);
+			cardBlock->add(object_ptr<Ui::FixedHeightWidget>(
+				cardBlock,
+				st::exteraPluginCardSkip));
 		}
 		container->showChildren();
 		container->resizeToWidth(availableWidth);
@@ -1802,6 +1883,14 @@ void ShowThreatsBox(
 				});
 			}
 		}
+		if (threats.empty()) {
+			box->addRow(
+				object_ptr<Ui::FlatLabel>(
+					box,
+					tr::lng_oxd_threats_none(tr::now),
+					st::exteraAbout),
+				st::exteraAboutPadding);
+		}
 		const auto close = box->addRow(
 			object_ptr<Ui::RoundButton>(
 				box,
@@ -2087,7 +2176,8 @@ void ShowInstallBoxResolved(
 		not_null<Window::SessionController*> controller,
 		const QString &path,
 		bool trusted,
-		bool trustOnInstall = false) {
+		bool trustOnInstall = false,
+		bool forceInstall = false) {
 	const auto meta = Call(u"metadata"_q, QJsonObject{
 		{ u"path"_q, path },
 	}).toObject();
@@ -2217,14 +2307,21 @@ void ShowInstallBoxResolved(
 		cancel->setClickedCallback([=] { box->closeBox(); });
 		install->setClickedCallback([=] {
 			const auto name = meta.value(u"name"_q).toString();
-			if (trustOnInstall) {
-				Call(u"trust"_q, QJsonObject{
+			auto info = QJsonObject();
+			if (forceInstall) {
+				info = Call(u"force_install"_q, QJsonObject{
 					{ u"path"_q, path },
-				});
+				}).toObject();
+			} else {
+				if (trustOnInstall) {
+					Call(u"trust"_q, QJsonObject{
+						{ u"path"_q, path },
+					});
+				}
+				info = Call(u"install"_q, QJsonObject{
+					{ u"path"_q, path },
+				}).toObject();
 			}
-			const auto info = Call(u"install"_q, QJsonObject{
-				{ u"path"_q, path },
-			}).toObject();
 			box->closeBox();
 			notifyListChanged();
 			controller->showToast(safeMode
@@ -2388,7 +2485,7 @@ void ShowForceConfirmBox(
 			},
 			[=] {
 				box->closeBox();
-				ShowInstallBoxResolved(controller, path, false, true);
+				ShowInstallBoxResolved(controller, path, false, false, true);
 			});
 		const auto cancel = box->addRow(
 			object_ptr<Ui::RoundButton>(

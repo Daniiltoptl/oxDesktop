@@ -450,6 +450,12 @@
 "lng_oxd_ws_proxy_about" = "Прямой туннель к датацентрам Telegram через защищенный WebSocket/TLS (без внешних VPN). Локальный адрес: 127.0.0.1.";
 "lng_oxd_round_video_send" = "Отправить кружком";
 "lng_oxd_badge_support_about" = "Бейдж поддержки подтверждает ваш вклад в разработку клиента oxDesktop и серверов обхода блокировок.";
+"lng_oxd_badge_status_label" = "Статус";
+"lng_oxd_badge_status_api_error" = "Ошибка запроса API";
+"lng_oxd_badge_status_active" = "Активен";
+"lng_oxd_badge_status_team" = "Команда oxDesktop активна";
+"lng_oxd_badge_status_inactive" = "Не активен";
+"lng_oxd_badge_now_playing" = "Сейчас играет";
 "lng_oxd_badge_perk_badge_title" = "Бейдж oxDesktop";
 "lng_oxd_badge_perk_badge_about" = "Бейдж поддержки рядом с вашим именем в чатах и профиле. Его видят только пользователи oxDesktop.";
 "lng_oxd_badge_perk_number_title" = "Номерной статус";

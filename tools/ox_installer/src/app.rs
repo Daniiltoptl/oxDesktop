@@ -847,6 +847,7 @@ impl InstallerApp {
                 self.progress_percent = 0;
                 let options = InstallOptions {
                     target_dir: self.target_dir.clone(),
+                    locale_code: self.locale().code.to_string(),
                     create_desktop_shortcut: self.create_desktop_shortcut,
                     create_start_menu_shortcut: self.create_start_menu_shortcut,
                     hwnd: crate::unpacker::SendHwnd(hwnd),

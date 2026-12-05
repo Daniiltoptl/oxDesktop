@@ -960,12 +960,15 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 		const auto isTeam = (kind == Extera::BadgeKind::Owner || kind == Extera::BadgeKind::Developer || kind == Extera::BadgeKind::Bughelper);
 		const auto isPurchased = (selfNumber > 0) || (kind != Extera::BadgeKind::None);
 		const auto badgeStatusStr = apiError
-			? u"Ошибка запроса API"_q
+			? tr::lng_oxd_badge_status_api_error(tr::now)
 			: (selfNumber > 0)
-			? (u"Активен (#"_q + QString::number(selfNumber) + u")"_q)
+			? tr::lng_oxd_badge_status_active(tr::now)
+				+ u" (#"_q + QString::number(selfNumber) + u")"_q
 			: (isTeam
-				? u"Активен (Команда oxDesktop)"_q
-				: (isPurchased ? u"Активен"_q : u"Не активен"_q));
+				? tr::lng_oxd_badge_status_team(tr::now)
+				: (isPurchased
+					? tr::lng_oxd_badge_status_active(tr::now)
+					: tr::lng_oxd_badge_status_inactive(tr::now)));
 
 		constexpr auto kHeaderHeight = 108;
 		const auto header = box->addRow(
@@ -994,7 +997,12 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 			p.setPen(apiError
 				? QColor(235, 85, 85)
 				: (isPurchased ? QColor(72, 199, 116) : QColor(255, 120, 50)));
-			p.drawText(textX, centerY + 18, u"Статус бейджа: "_q + badgeStatusStr);
+			p.drawText(
+				textX,
+				centerY + 18,
+				tr::lng_oxd_badge_status_label(tr::now)
+					+ u": "_q
+					+ badgeStatusStr);
 		}, header->lifetime());
 
 		box->addRow(
@@ -1073,8 +1081,12 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 				return;
 			}
 			const auto text = info.artist.isEmpty()
-				? (u"Сейчас играет: "_q + info.title)
-				: (u"Сейчас играет: "_q + info.artist + u" — "_q + info.title);
+				? (tr::lng_oxd_badge_now_playing(tr::now) + u": "_q + info.title)
+				: (tr::lng_oxd_badge_now_playing(tr::now)
+					+ u": "_q
+					+ info.artist
+					+ u" \u2014 "_q
+					+ info.title);
 			labelWeak->setText(text);
 			labelWeak->show();
 		});

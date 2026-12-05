@@ -46,3 +46,10 @@
 "lng_oxd_plugin_unsupported_title" = "Некаторыя API плагінаў не падтрымліваюцца";
 "lng_oxd_plugin_unsupported" = "Гэтыя выклікі API не рэалізаваныя ў настольнай версіі oxDesktop:";
 "lng_oxd_plugin_dependencies" = "Будуць усталяваныя пры ўключэнні плагіна:";
+
+"lng_oxd_badge_status_label" = "Статус";
+"lng_oxd_badge_status_api_error" = "Памылка запыту API";
+"lng_oxd_badge_status_active" = "Актыўны";
+"lng_oxd_badge_status_team" = "Каманда oxDesktop актыўная";
+"lng_oxd_badge_status_inactive" = "Неактыўны";
+"lng_oxd_badge_now_playing" = "Зараз прайграецца";

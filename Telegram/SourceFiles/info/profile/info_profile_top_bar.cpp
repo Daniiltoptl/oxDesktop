@@ -733,8 +733,9 @@ TopBar::TopBar(
 				oxdToast(tr::lng_extera_badge_developer(tr::now, lt_name, name));
 				break;
 			case Kind::Official:
-				oxdToast(tr::lng_extera_badge_developer(
-					tr::now, lt_name, name));
+				oxdToast(Extera::IsOxDesktopBadge(peer)
+					? tr::lng_extera_badge_resource(tr::now, lt_name, name)
+					: tr::lng_extera_badge_extera_resource(tr::now, lt_name, name));
 				break;
 			case Kind::Developer:
 				oxdToast(Extera::IsOxDesktopBadge(peer)

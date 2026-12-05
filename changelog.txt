@@ -35,6 +35,9 @@ Ru:
 - После сбоя окно восстановления остаётся открытым; прежние логи клиента и прокси сохраняются при перезапуске ([GitHub](https://github.com/nanodevmc/oxDesktop)).
 - Клиент больше не создаёт папку чатов oxDesktop автоматически; ссылки и подписки на новости остаются доступны.
 
+- Плагины: кнопки карточек сохраняются после закрепления и перезагрузки; чистая проверка показывает это, подтверждённая ручная установка действительно проходит, а перенос с ИИ ведёт через проверку и сохранение ([Карточки и проверка](tg://settings/extera/plugins?=plugins_install), [источники плагинов](tg://settings/extera/plugins/engine?=plugins_unknown_sources)).
+- Экран бейджа локализован, а официальные бейджи теперь показывают роль ресурса, а не разработчика ([Бейджи и поддержка](tg://support)).
+- Деинсталлятор использует язык, выбранный при установке; для старых установок действует язык Windows, тексты RU/UK/BE/ES исправлены ([Установщик](https://github.com/nanodevmc/oxDesktop/releases)).
 En:
 - Pinning or reloading a plugin keeps its card controls visible. The menu can reveal the plugin file, and animated premium emoji packs now provide icon thumbnails ([Plugins](tg://settings/extera/plugins?=plugins_install)).
 - Bot profiles offer a Block and delete chat action with blocking selected in the confirmation dialog ([Support](tg://support)).
@@ -69,6 +72,9 @@ En:
 - Windows installer: removed the dark orange line below the banner and vertically centered the extraction screen ([Downloads](https://github.com/nanodevmc/oxDesktop/releases)).
 - The crash recovery window stays open after a crash; previous client and proxy logs are preserved on restart ([GitHub](https://github.com/nanodevmc/oxDesktop)).
 - The client no longer creates an oxDesktop chat folder automatically; links and news subscriptions remain available.
+- Plugin cards keep their controls after pinning and reloading; a clean scan now says so, confirmed force-install uses the explicit override, and AI porting runs through validation and save ([Plugin cards and checks](tg://settings/extera/plugins?=plugins_install), [plugin sources](tg://settings/extera/plugins/engine?=plugins_unknown_sources)).
+- Badge status is localized, and official badges now show the resource role instead of the developer role ([Badges and support](tg://support)).
+- The uninstaller follows the language selected during installation; older installs fall back to Windows language, and RU/UK/BE/ES text is corrected ([Installer](https://github.com/nanodevmc/oxDesktop/releases)).
 
 7.4.4 (21.11.2026)
 

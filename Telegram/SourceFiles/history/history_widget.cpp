@@ -143,6 +143,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/history_view_scheduled_section.h"
 #include "history/view/history_view_schedule_box.h"
 #include "history/view/history_view_top_bar_widget.h"
+#include "mainwidget.h"
 #include "history/view/history_view_contact_status.h"
 #include "history/view/history_view_paid_reaction_toast.h"
 #include "history/view/history_view_pinned_tracker.h"

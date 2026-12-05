@@ -4,9 +4,16 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
-use crate::uninstaller_texts::{texts, wide};
+use crate::uninstaller_texts::{texts_for_code, wide};
 
 pub fn run_uninstaller(args: &[String]) {
+    let language = args
+        .iter()
+        .find_map(|arg| arg.strip_prefix("--lang=").or_else(|| arg.strip_prefix("/lang=")))
+        .map(str::to_owned)
+        .or_else(crate::registry::get_install_language);
+    let texts = texts_for_code(language.as_deref());
+
     let is_silent = args.iter().any(|a| {
         let l = a.to_lowercase();
         l == "/silent" || l == "/verysilent" || l == "--silent" || l == "-s" || l == "/s"
@@ -33,8 +40,8 @@ pub fn run_uninstaller(args: &[String]) {
 
     // 2. User confirmation
     if !is_silent {
-        let title = wide(texts().title);
-        let msg = wide(&texts().confirm.replace("{path}", &install_dir.display().to_string()));
+        let title = wide(texts.title);
+        let msg = wide(&texts.confirm.replace("{path}", &install_dir.display().to_string()));
         unsafe {
             let res = MessageBoxW(
                 std::ptr::null_mut(),
@@ -66,8 +73,8 @@ pub fn run_uninstaller(args: &[String]) {
         });
     if component_count < 4 || is_user_profile {
         if !is_silent {
-            let title = wide(texts().title);
-            let msg = wide(texts().unsafe_path);
+            let title = wide(texts.title);
+            let msg = wide(texts.unsafe_path);
             unsafe {
                 MessageBoxW(
                     std::ptr::null_mut(),
@@ -83,8 +90,8 @@ pub fn run_uninstaller(args: &[String]) {
     // 3. User data (tdata) confirmation
     let tdata_dir = install_dir.join("tdata");
     let delete_user_data = if !is_silent && tdata_dir.exists() {
-        let title = wide(texts().title);
-        let msg = wide(texts().user_data);
+        let title = wide(texts.title);
+        let msg = wide(texts.user_data);
         unsafe {
             let res = MessageBoxW(
                 std::ptr::null_mut(),
@@ -201,8 +208,8 @@ pub fn run_uninstaller(args: &[String]) {
 
     // 9. Completion notice
     if !is_silent {
-        let title = wide(texts().title);
-        let msg = wide(texts().success);
+        let title = wide(texts.title);
+        let msg = wide(texts.success);
         unsafe {
             MessageBoxW(
                 std::ptr::null_mut(),
