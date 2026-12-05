@@ -819,6 +819,8 @@ void FillPluginsList(
 		for (const auto &entry : list) {
 			const auto info = QJsonObject::fromVariantMap(entry.toMap());
 			const auto id = info.value(u"id"_q).toString();
+			const auto active = info.value(u"enabled"_q).toBool()
+				&& !Extera::Bool(u"plugins_safe_mode"_q);
 			const auto card = container->add(
 				object_ptr<Ui::VerticalLayout>(container),
 				st::exteraPluginCardMargin);
@@ -831,6 +833,24 @@ void FillPluginsList(
 					card->rect(),
 					st::exteraPluginCardRadius,
 					st::exteraPluginCardRadius);
+				auto outline = st::windowBgRipple->c;
+				outline.setAlpha(72);
+				p.setBrush(Qt::NoBrush);
+				p.setPen(QPen(outline, style::ConvertScaleExact(1.)));
+				p.drawRoundedRect(
+					QRectF(card->rect()).adjusted(.5, .5, -.5, -.5),
+					st::exteraPluginCardRadius,
+					st::exteraPluginCardRadius);
+				if (active) {
+					auto accent = st::windowActiveTextFg->c;
+					accent.setAlpha(190);
+					p.setPen(Qt::NoPen);
+					p.setBrush(accent);
+					p.drawRoundedRect(
+						QRectF(1, 12, 3, card->height() - 24),
+						1.5,
+						1.5);
+				}
 			}, card->lifetime());
 			Ui::AddSkip(card, st::exteraPluginCardSkip);
 			const auto button = card->add(
