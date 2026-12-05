@@ -520,8 +520,8 @@ void ShowUpdateBox(not_null<Window::SessionController*> controller) {
 			object_ptr<Ui::RoundButton>(
 				content,
 				rpl::single(Instance().available.current()
-					? u"Установить обновление"_q
-					: u"Проверить снова"_q),
+					? tr::lng_update_telegram()
+					: tr::lng_settings_check_now()),
 				st::exteraInstallButton),
 			style::margins(20, 0, 20, 20));
 		actionBtn->setFullRadius(true);
@@ -532,21 +532,24 @@ void ShowUpdateBox(not_null<Window::SessionController*> controller) {
 				box->closeBox();
 				Install();
 			} else {
-				statusLabel->setText(u"Проверка обновлений..."_q);
-				actionBtn->setText(rpl::single(u"Проверка..."_q));
+				statusLabel->setText(tr::lng_settings_update_checking(tr::now));
+				actionBtn->setText(tr::lng_settings_update_checking(tr::now));
 				CheckNow([=](CheckResult res) {
 					if (res == CheckResult::Available) {
-						statusLabel->setText(u"Доступно обновление "_q + Instance().version);
-						actionBtn->setText(rpl::single(u"Установить обновление"_q));
+						statusLabel->setText(tr::lng_settings_update_ready(tr::now) + u" "_q + Instance().version);
+						actionBtn->setText(tr::lng_update_telegram());
 					} else if (res == CheckResult::Beta) {
-						statusLabel->setText(u"У вас установлена предварительная версия"_q);
-						actionBtn->setText(rpl::single(u"Проверить снова"_q));
+						statusLabel->setText(tr::lng_settings_current_version(
+							tr::now,
+							lt_version,
+							Instance().version));
+						actionBtn->setText(tr::lng_settings_check_now());
 					} else if (res == CheckResult::Latest) {
-						statusLabel->setText(u"У вас установлена последняя версия"_q);
-						actionBtn->setText(rpl::single(u"Проверить снова"_q));
+						statusLabel->setText(tr::lng_settings_latest_installed(tr::now));
+						actionBtn->setText(tr::lng_settings_check_now());
 					} else {
-						statusLabel->setText(u"Не удалось проверить обновления"_q);
-						actionBtn->setText(rpl::single(u"Проверить снова"_q));
+						statusLabel->setText(tr::lng_settings_update_fail(tr::now));
+						actionBtn->setText(tr::lng_settings_check_now());
 					}
 				});
 			}

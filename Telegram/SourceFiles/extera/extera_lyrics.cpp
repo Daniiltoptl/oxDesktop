@@ -3,6 +3,8 @@
 #include "extera/extera_ws_proxy.h"
 #include "version_generated.h"
 
+#include "lang/lang_keys.h"
+
 #include "ui/layers/generic_box.h"
 #include "ui/widgets/labels.h"
 #include "ui/text/text_utilities.h"
@@ -136,7 +138,7 @@ void ShowBox(
 			} else if (!result.plain.isEmpty()) {
 				contentText = result.plain;
 			} else {
-				contentText = u"Lyrics not found."_q;
+				contentText = tr::lng_oxd_player_lyrics_none();
 			}
 
 			const auto label = box->addRow(object_ptr<Ui::FlatLabel>(
@@ -145,7 +147,7 @@ void ShowBox(
 				st::boxLabel));
 			label->setSelectable(true);
 
-			box->addButton(rpl::single(u"Close"_q), [=] { box->closeBox(); });
+			box->addButton(tr::lng_close(), [=] { box->closeBox(); });
 		}));
 	});
 }
