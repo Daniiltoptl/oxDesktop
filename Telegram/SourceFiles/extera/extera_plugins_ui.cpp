@@ -1901,6 +1901,15 @@ void ShowInstallBoxResolved(
 			controller,
 			path,
 			CollectThreats(meta.value(u"capabilities"_q).toObject()));
+		const auto safeMode = Extera::Bool(u"plugins_safe_mode"_q);
+		if (safeMode) {
+			box->addRow(
+				object_ptr<Ui::FlatLabel>(
+					box,
+					tr::lng_oxd_safe_mode_blocked(),
+					st::exteraAbout),
+				st::exteraAboutPadding);
+		}
 
 		const auto install = box->addRow(
 			object_ptr<Ui::RoundButton>(
@@ -1934,7 +1943,9 @@ void ShowInstallBoxResolved(
 			}).toObject();
 			box->closeBox();
 			notifyListChanged();
-			controller->showToast(info.value(u"error"_q).toString().isEmpty()
+			controller->showToast(safeMode
+				? tr::lng_oxd_safe_mode_blocked(tr::now)
+				: info.value(u"error"_q).toString().isEmpty()
 				? (exists
 					? tr::lng_extera_plugins_updated(tr::now, lt_name, name)
 					: tr::lng_extera_plugins_installed_name(
