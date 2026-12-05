@@ -425,39 +425,6 @@ void SharePluginFile(
 	});
 }
 
-void ShowPluginCode(
-		not_null<Window::SessionController*> controller,
-		const QString &name,
-		const QString &path) {
-	auto file = QFile(path);
-	if (!file.open(QIODevice::ReadOnly)) {
-		controller->showToast(tr::lng_extera_plugins_bad_file(tr::now));
-		return;
-	}
-	constexpr auto kMaxCodeSize = 512 * 1024;
-	const auto bytes = file.read(kMaxCodeSize);
-	auto code = QString::fromUtf8(bytes);
-	if (!file.atEnd()) {
-		code += u"\n\n# ... [truncated]"_q;
-	}
-	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
-		box->setTitle(rpl::single(name));
-		box->setWidth(st::exteraPluginCodeWidth);
-		auto text = TextWithEntities{ code };
-		text.entities.push_back(
-			EntityInText(EntityType::Pre, 0, code.size(), u"python"_q));
-		const auto label = box->addRow(
-			object_ptr<Ui::FlatLabel>(box, st::exteraPluginCode));
-		label->setMarkedText(text);
-		label->setSelectable(true);
-		box->addButton(tr::lng_extera_plugins_copy_code(), [=] {
-			QGuiApplication::clipboard()->setText(code);
-			controller->showToast(tr::lng_text_copied(tr::now));
-		});
-		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
-	}));
-}
-
 void ShowPluginError(
 		not_null<Window::SessionController*> controller,
 		const QString &name,
@@ -905,9 +872,6 @@ void FillPluginsList(
 				raw->addAction(tr::lng_oxd_plugin_share(tr::now), [=] {
 					SharePluginFile(controller, path);
 				}, &st::menuIconShare);
-				raw->addAction(tr::lng_oxd_plugin_view_code(tr::now), [=] {
-					ShowPluginCode(controller, name, path);
-				}, &st::exteraIconOpenCode);
 				raw->addAction(tr::lng_oxd_plugin_show_file(tr::now), [=] {
 					if (QFileInfo::exists(path)) {
 						File::ShowInFolder(path);
