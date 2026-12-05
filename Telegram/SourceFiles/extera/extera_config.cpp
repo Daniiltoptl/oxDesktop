@@ -104,6 +104,7 @@ constexpr auto kSaveDelay = crl::time(1000);
 		{ u"auto_update"_q, 1 },
 		{ u"plugins_no_auto_safe"_q, false },
 		{ u"quote_reply"_q, false },
+		{ u"quote_deleted_author"_q, true },
 		{ u"name_accent"_q, false },
 		{ u"inline_math"_q, true },
 		{ u"hide_send_as"_q, false },

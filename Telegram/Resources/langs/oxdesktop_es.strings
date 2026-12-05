@@ -418,6 +418,9 @@
 "lng_oxd_plugins_exported#other" = "Se exportaron {count} complementos.";
 "lng_oxd_quote_reply" = "Responder con cita";
 "lng_oxd_quote_reply_about" = "Una respuesta cita el texto del mensaje original.";
+"lng_oxd_quote_deleted_author" = "Incluir el nombre del autor original";
+"lng_oxd_quote_deleted_author_about" = "Añade el nombre del remitente antes del texto guardado localmente del mensaje eliminado.";
+"lng_oxd_quote_deleted_quoted" = "El texto eliminado se añadió como cita; no se envió ningún enlace al mensaje original.";
 "lng_oxd_hide_copy_toast" = "Ocultar notificación de copiado";
 "lng_oxd_name_accent" = "Color de acento para nombres";
 "lng_oxd_name_accent_about" = "El nombre del remitente utiliza el color de acento del tema en lugar de los colores del perfil.";

@@ -418,6 +418,9 @@
 "lng_oxd_plugins_exported#other" = "{count} plugins exported.";
 "lng_oxd_quote_reply" = "Reply with Quote";
 "lng_oxd_quote_reply_about" = "A reply quotes the text of the original message.";
+"lng_oxd_quote_deleted_author" = "Дадаваць імя аўтара";
+"lng_oxd_quote_deleted_author_about" = "Дадае імя адпраўніка перад лакальна захаваным тэкстам выдаленага паведамлення.";
+"lng_oxd_quote_deleted_quoted" = "Тэкст выдаленага паведамлення дададзены як цытата; спасылка на арыгінал не адпраўлена.";
 "lng_oxd_hide_copy_toast" = "Hide Copy Notification";
 "lng_oxd_name_accent" = "Accent Color for Names";
 "lng_oxd_name_accent_about" = "Sender names use the theme accent color instead of profile colors.";
