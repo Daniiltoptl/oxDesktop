@@ -1980,6 +1980,13 @@ void PartChats4(SectionBuilder &builder) {
 			true);
 		AddToggle(
 			builder,
+			u"quote_deleted_author"_q,
+			tr::lng_oxd_quote_deleted_author(),
+			{ u"quote"_q, u"reply"_q, u"author"_q },
+			tr::lng_oxd_quote_deleted_author_about(),
+			true);
+		AddToggle(
+			builder,
 			u"hide_copy_toast"_q,
 			tr::lng_oxd_hide_copy_toast());
 		AddToggle(

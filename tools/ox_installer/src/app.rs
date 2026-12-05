@@ -243,11 +243,12 @@ pub const CANCEL_BTN_W: i32 = 96;
 pub const INSTALL_BTN_W: i32 = 118;
 pub const ACTION_BTN_H: i32 = 40;
 
+pub const FINISH_CHK_Y: i32 = 250;
 pub const FINISH_CHK_H: i32 = 24;
 
 pub const FINISH_BTN_W: i32 = 160;
+pub const FINISH_BTN_Y: i32 = 296;
 pub const FINISH_BTN_H: i32 = 42;
-pub const FINISH_CONTENT_H: i32 = 234;
 
 pub struct Layout;
 
@@ -284,25 +285,15 @@ impl Layout {
     }
 
     #[inline]
-    fn finish_top(height: i32) -> i32 {
-        ((height - FINISH_CONTENT_H) / 2).max(24)
-    }
-
-    #[inline]
-    pub fn finish_chk_rect(width: i32, height: i32) -> Rect {
+    pub fn finish_chk_rect(width: i32) -> Rect {
         // The checkbox group is measured at paint time because translations have
         // different widths. Keep the hit area to the full centred row.
-        Rect::new(0, Self::finish_top(height) + 146, width, FINISH_CHK_H)
+        Rect::new(0, FINISH_CHK_Y, width, FINISH_CHK_H)
     }
 
     #[inline]
-    pub fn finish_btn_rect(width: i32, height: i32) -> Rect {
-        Rect::new(
-            (width - FINISH_BTN_W) / 2,
-            Self::finish_top(height) + 192,
-            FINISH_BTN_W,
-            FINISH_BTN_H,
-        )
+    pub fn finish_btn_rect(width: i32) -> Rect {
+        Rect::new((width - FINISH_BTN_W) / 2, FINISH_BTN_Y, FINISH_BTN_W, FINISH_BTN_H)
     }
 
     #[inline]
@@ -430,6 +421,7 @@ impl InstallerApp {
         graphics.fill_rect(0, 0, width, banner_dst_h, COLOR_SURFACE);
         graphics.fill_rounded_rect(width - 172, -62, 208, 208, 104, 0x33273A50);
         graphics.fill_rounded_rect(width - 126, -16, 116, 116, 58, 0x44273A50);
+        graphics.fill_rect(0, banner_dst_h - 2, width, 2, COLOR_ACCENT);
         if let Some(logo) = &self.logo_img {
             logo.draw(graphics.raw(), 32, 30, 76, 76);
         }
@@ -612,12 +604,10 @@ impl InstallerApp {
         );
     }
 
-    fn render_installing(&self, hdc: HDC, graphics: &GdiGraphics, width: i32, height: i32) {
+    fn render_installing(&self, hdc: HDC, graphics: &GdiGraphics, width: i32, _height: i32) {
         let logo_size = 72;
         let logo_x = (width - logo_size) / 2;
-        // Keep the whole progress block centred instead of pinning it to the top.
-        let content_height = logo_size + 90;
-        let logo_y = ((height - content_height) / 2).max(24);
+        let logo_y = 84;
 
         if let Some(logo) = &self.logo_img {
             logo.draw(graphics.raw(), logo_x, logo_y, logo_size, logo_size);
@@ -641,7 +631,7 @@ impl InstallerApp {
         let bar_w = 380;
         let bar_h = 6;
         let bar_x = (width - bar_w) / 2;
-        let bar_y = logo_y + logo_size + 86;
+        let bar_y = 242;
 
         graphics.fill_rounded_rect(bar_x, bar_y, bar_w, bar_h, 3, COLOR_SURFACE);
         graphics.draw_rounded_rect(bar_x, bar_y, bar_w, bar_h, 3, COLOR_BORDER, 1.0);
@@ -652,10 +642,10 @@ impl InstallerApp {
         }
     }
 
-    fn render_finished(&self, hdc: HDC, graphics: &GdiGraphics, width: i32, height: i32) {
+    fn render_finished(&self, hdc: HDC, graphics: &GdiGraphics, width: i32, _height: i32) {
         let logo_size = 72;
         let logo_x = (width - logo_size) / 2;
-        let logo_y = Layout::finish_top(height);
+        let logo_y = 108;
 
         if let Some(logo) = &self.logo_img {
             logo.draw(graphics.raw(), logo_x, logo_y, logo_size, logo_size);
@@ -690,7 +680,7 @@ impl InstallerApp {
             hdc,
             graphics,
             ButtonId::CheckLaunch,
-            Layout::finish_chk_rect(width, height),
+            Layout::finish_chk_rect(width),
             self.locale().launch_now,
             self.launch_after_install,
         );
@@ -699,7 +689,7 @@ impl InstallerApp {
             hdc,
             graphics,
             ButtonId::Finish,
-            Layout::finish_btn_rect(width, height),
+            Layout::finish_btn_rect(width),
             self.locale().finish,
             true,
         );
@@ -977,10 +967,10 @@ impl InstallerApp {
             }
             Screen::Installing => {}
             Screen::Finished => {
-                if Layout::finish_chk_rect(w, h).contains(x, y) {
+                if Layout::finish_chk_rect(w).contains(x, y) {
                     return Some(ButtonId::CheckLaunch);
                 }
-                if Layout::finish_btn_rect(w, h).contains(x, y) {
+                if Layout::finish_btn_rect(w).contains(x, y) {
                     return Some(ButtonId::Finish);
                 }
             }

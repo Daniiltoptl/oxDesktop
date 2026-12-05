@@ -1971,6 +1971,8 @@ PRIVATE
     extera/extera_shot.h
     extera/extera_plugins.cpp
     extera/extera_plugins.h
+    extera/extera_plugin_install_review.cpp
+    extera/extera_plugin_install_review.h
     extera/extera_plugins_ui.cpp
     extera/extera_plugins_ui.h
     extera/extera_views.cpp

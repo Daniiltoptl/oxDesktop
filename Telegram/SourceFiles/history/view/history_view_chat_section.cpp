@@ -6,6 +6,8 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/history_view_chat_section.h"
+#include "extera/extera_config.h"
+#include "ui/widgets/fields/input_field.h"
 
 #include "history/admin_log/history_admin_log_section.h"
 #include "history/view/controls/history_view_top_controls.h"
@@ -2276,7 +2278,8 @@ bool ChatWidget::showSendingFilesError(
 }
 
 Api::SendAction ChatWidget::prepareSendAction(
-		Api::SendOptions options) const {
+		Api::SendOptions options,
+		bool showDeletedReplyToast) const {
 	auto result = Api::SendAction(_history, options);
 	result.replyTo = replyTo();
 	if (const auto item = result.replyTo.messageId
@@ -2292,7 +2295,9 @@ Api::SendAction ChatWidget::prepareSendAction(
 		result.replyTo.quoteOffset = 0;
 		result.replyTo.todoItemId = 0;
 		result.replyTo.pollOption = {};
-		controller()->showToast(tr::lng_oxd_quote_deleted_sent(tr::now));
+		if (showDeletedReplyToast) {
+			controller()->showToast(tr::lng_oxd_quote_deleted_sent(tr::now));
+		}
 	}
 
 	if (mode() == Mode::History) {
@@ -2588,8 +2593,71 @@ void ChatWidget::sendTextWithTags(
 	if (!options.scheduled) {
 		_cornerButtons.clearReplyReturns();
 	}
+	const auto originalReplyTo = replyTo();
+	const auto deletedReply = originalReplyTo.messageId
+		? session().data().message(originalReplyTo.messageId)
+		: nullptr;
+	auto quotedDeletedText = false;
+	if (deletedReply
+		&& deletedReply->isDeleted()
+		&& Extera::Bool(u"quote_reply"_q)) {
+		const auto original = deletedReply->originalText();
+		auto quote = original.text.left(128);
+		if (!quote.isEmpty() && quote.back().isHighSurrogate()) {
+			quote.chop(1);
+		}
+		if (!quote.isEmpty()) {
+			auto prefix = QString();
+			if (Extera::Bool(u"quote_deleted_author"_q)) {
+				const auto author = deletedReply->from()->name();
+				if (!author.isEmpty()) {
+					prefix = author + u":\n"_q;
+				}
+			}
+			const auto quoteOffset = int(prefix.size());
+			const auto quoteLength = int(quote.size());
+			const auto alreadyQuoted = ranges::any_of(
+				textWithTags.tags,
+				[&](const TextWithTags::Tag &tag) {
+					return tag.id == Ui::InputField::kTagBlockquote
+						&& tag.offset == quoteOffset
+						&& tag.length == quoteLength
+						&& textWithTags.text.mid(tag.offset, tag.length) == quote;
+				});
+			if (alreadyQuoted) {
+				quotedDeletedText = true;
+			} else {
+				const auto bodyPrefix = prefix + quote + u"\n\n"_q;
+				const auto bodyPrefixSize = int(bodyPrefix.size());
+				auto combined = TextWithTags();
+				combined.text = bodyPrefix + textWithTags.text;
+				for (auto tag : TextUtilities::ConvertEntitiesToTextTags(
+						original.entities)) {
+					if (tag.offset >= quoteLength) {
+						continue;
+					}
+					tag.length = std::min(tag.length, quoteLength - tag.offset);
+					if (tag.length > 0) {
+						tag.offset += quoteOffset;
+						combined.tags.push_back(std::move(tag));
+					}
+				}
+				combined.tags.push_back({
+					quoteOffset,
+					quoteLength,
+					Ui::InputField::kTagBlockquote,
+				});
+				for (auto tag : textWithTags.tags) {
+					tag.offset += bodyPrefixSize;
+					combined.tags.push_back(std::move(tag));
+				}
+				textWithTags = std::move(combined);
+				quotedDeletedText = true;
+			}
+		}
+	}
 
-	auto message = Api::MessageToSend(prepareSendAction(options));
+	auto message = Api::MessageToSend(prepareSendAction(options, false));
 	message.textWithTags = textWithTags;
 	if (useCurrentWebPageDraft) {
 		message.webPage = _composeControls->webPageDraft();
@@ -2655,6 +2723,11 @@ void ChatWidget::sendTextWithTags(
 	_justMarkingAsRead = justMarkingAsRead;
 	session().api().sendMessage(std::move(message), nextLocalMessageId);
 	_justMarkingAsRead = false;
+	if (deletedReply && deletedReply->isDeleted()) {
+		controller()->showToast(quotedDeletedText
+			? tr::lng_oxd_quote_deleted_quoted(tr::now)
+			: tr::lng_oxd_quote_deleted_sent(tr::now));
+	}
 
 	_composeControls->clear(justMarkingAsRead);
 	session().sendProgressManager().update(

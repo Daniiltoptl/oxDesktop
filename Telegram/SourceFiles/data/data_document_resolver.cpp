@@ -10,7 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "extera/extera_pdf_viewer.h"
 
 #include "extera/extera_plugins.h"
-#include "extera/extera_plugins_ui.h"
+#include "extera/extera_plugin_install_review.h"
 
 #include "base/platform/base_platform_info.h"
 #include "boxes/abstract_box.h" // Ui::show().
@@ -311,7 +311,10 @@ void ResolveDocument(
 					&& item->history()->peer
 					&& Extera::Plugins::IsTrustedSource(item->history()->peer);
 				if (Extera::Plugins::Started()) {
-					Extera::Plugins::ShowInstallBox(controller, path, trusted);
+					Extera::Plugins::ShowPluginInstallReview(
+						controller,
+						path,
+						trusted);
 					return;
 				} else {
 					controller->showToast(tr::lng_extera_plugins(tr::now) + u": disabled"_q);

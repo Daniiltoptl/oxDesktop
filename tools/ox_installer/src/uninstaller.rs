@@ -48,9 +48,23 @@ pub fn run_uninstaller(args: &[String]) {
         }
     }
 
-    // Never recurse into a drive root or a top-level user directory by mistake.
+    // Never recurse into a drive root, a top-level directory, or the user's
+    // profile by mistake. A shared install path may contain unrelated files.
     let component_count = install_dir.components().count();
-    if component_count < 3 {
+    let profile_dir = std::env::var_os("USERPROFILE").map(PathBuf::from);
+    let normalize_for_compare = |path: &Path| {
+        path.canonicalize()
+            .unwrap_or_else(|_| path.to_path_buf())
+            .to_string_lossy()
+            .trim_end_matches(|c| c == '\\' || c == '/')
+            .to_lowercase()
+    };
+    let is_user_profile = profile_dir
+        .as_deref()
+        .map_or(false, |profile| {
+            normalize_for_compare(&install_dir) == normalize_for_compare(profile)
+        });
+    if component_count < 4 || is_user_profile {
         if !is_silent {
             let title = wide(texts().title);
             let msg = wide(texts().unsafe_path);

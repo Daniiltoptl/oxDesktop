@@ -418,6 +418,9 @@
 "lng_oxd_plugins_exported#other" = "{count} plugins exported.";
 "lng_oxd_quote_reply" = "Reply with Quote";
 "lng_oxd_quote_reply_about" = "A reply quotes the text of the original message.";
+"lng_oxd_quote_deleted_author" = "Include the original author's name";
+"lng_oxd_quote_deleted_author_about" = "Adds the sender's name before locally saved text from a deleted message.";
+"lng_oxd_quote_deleted_quoted" = "The deleted text was added as a quote; no link to the original message was sent.";
 "lng_oxd_hide_copy_toast" = "Hide Copy Notification";
 "lng_oxd_name_accent" = "Accent Color for Names";
 "lng_oxd_name_accent_about" = "Sender names use the theme accent color instead of profile colors.";
@@ -754,3 +757,10 @@
 "lng_oxd_project_information_about" = "oxDesktop is an open-source Telegram desktop client. It brings community client features to the desktop: interface settings, plugins, translation, OCR and connection tools. The source code and project links are below.";
 
 "lng_oxd_ai_key_custom_help" = "Enter an API key from your provider, its compatible API endpoint and the model name listed in its documentation.";
+"lng_oxd_plugins_sort" = "Sort plugins";
+"lng_oxd_plugins_sort_pinned" = "Pinned first";
+"lng_oxd_plugins_sort_name" = "Name (A–Z)";
+"lng_oxd_plugins_sort_enabled" = "Enabled first";
+"lng_oxd_plugin_unsupported_title" = "Some plugin APIs are unsupported";
+"lng_oxd_plugin_unsupported" = "These API calls are not implemented in the desktop version of oxDesktop:";
+"lng_oxd_plugin_dependencies" = "Installed when you enable the plugin:";

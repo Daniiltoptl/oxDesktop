@@ -35,20 +35,161 @@ def _normalize(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
-def _installed(name: str) -> bool:
+def _requirement_parts(spec: str):
+    match = _NAME_RE.match(spec or "")
+    if not match:
+        return "", ""
+    name = match.group(1)
+    tail = (spec[match.end():].split(";", 1)[0].strip())
+    if tail.startswith("["):
+        end = tail.find("]")
+        tail = tail[end + 1:].strip() if end >= 0 else ""
+    return name, tail
+
+
+def _version_key(version: str):
+    """Small stdlib-only PEP 440 ordering subset for common release versions."""
+    value = str(version or "").strip().lower().lstrip("v")
+    epoch = 0
+    if "!" in value:
+        raw_epoch, value = value.split("!", 1)
+        if not raw_epoch.isdigit():
+            raise ValueError(f"invalid version: {version}")
+        epoch = int(raw_epoch)
+    release_text = re.match(r"\d+(?:\.\d+)*", value)
+    if not release_text:
+        raise ValueError(f"invalid version: {version}")
+    release = [int(part) for part in release_text.group(0).split(".")]
+    while len(release) > 1 and release[-1] == 0:
+        release.pop()
+    suffix = value[release_text.end():].replace("-", ".").replace("_", ".")
+    pre = re.search(r"(?:^|\.)(a|alpha|b|beta|c|rc|pre|preview)(\d*)", suffix)
+    post = re.search(r"(?:^|\.)(?:post|rev|r)(\d*)", suffix)
+    dev = re.search(r"(?:^|\.)(?:dev)(\d*)", suffix)
+    stage = {"a": 0, "alpha": 0, "b": 1, "beta": 1,
+             "c": 2, "rc": 2, "pre": 2, "preview": 2}
+    if pre:
+        pre_key = (0, stage[pre.group(1)], int(pre.group(2) or 0))
+    elif dev and not post:
+        pre_key = (-1, 0, 0)
+    else:
+        pre_key = (1, 0, 0)
+    post_key = (1, int(post.group(1) or 0)) if post else (0, 0)
+    dev_key = (0, int(dev.group(1) or 0)) if dev else (1, 0)
+    local = suffix.split("+", 1)[1] if "+" in suffix else ""
+    local_key = tuple((0, int(part)) if part.isdigit() else (1, part)
+                      for part in re.split(r"[._-]", local) if part)
+    return epoch, tuple(release), pre_key, post_key, dev_key, local_key
+
+
+def _specifier_satisfied(version: str, specifier: str) -> bool:
+    if not specifier:
+        return True
+    try:
+        actual = _version_key(version)
+    except ValueError:
+        return False
+    for raw in specifier.split(","):
+        clause = raw.strip()
+        if not clause:
+            continue
+        match = re.match(r"(===|~=|==|!=|<=|>=|<|>)(.*)$", clause)
+        if not match:
+            return False
+        operator, expected = match.groups()
+        expected = expected.strip()
+        if operator == "===":
+            if version.lower() != expected.lower():
+                return False
+            continue
+        if operator in ("==", "!=") and expected.endswith(".*"):
+            prefix = expected[:-2].lower().lstrip("v")
+            matches = version.lower().lstrip("v").startswith(prefix + ".") \
+                or version.lower().lstrip("v") == prefix
+            if matches == (operator == "!="):
+                return False
+            continue
+        try:
+            required = _version_key(expected)
+        except ValueError:
+            return False
+        comparison_actual = actual
+        if operator in ("==", "!=") and "+" not in expected and "+" in version:
+            try:
+                comparison_actual = _version_key(version.split("+", 1)[0])
+            except ValueError:
+                return False
+        if operator == "==" and comparison_actual != required:
+            return False
+        if operator == "!=" and comparison_actual == required:
+            return False
+        if operator == ">=" and actual < required:
+            return False
+        if operator == ">" and actual <= required:
+            return False
+        if operator == "<=" and actual > required:
+            return False
+        if operator == "<" and actual >= required:
+            return False
+        if operator == "~=":
+            if actual < required:
+                return False
+            release = [int(part) for part in re.match(r"\d+(?:\.\d+)*", expected).group(0).split(".")]
+            upper = release[:-1] or release
+            upper[-1] += 1
+            upper_key = _version_key(".".join(map(str, upper)))
+            if actual >= upper_key:
+                return False
+    return True
+
+
+def _version_satisfies(version: str, specifier: str) -> bool:
+    if not specifier:
+        return True
+    try:
+        return _specifier_satisfied(version, specifier)
+    except Exception:
+        return False
+
+
+def _installed_version(name: str):
     try:
         from importlib import metadata
-        metadata.distribution(name)
-        return True
+        return metadata.distribution(name).version
     except Exception:
         pass
     norm = _normalize(name).replace("-", "_")
     if _target and os.path.isdir(_target):
+        try:
+            from importlib import metadata
+            for distribution in metadata.distributions(path=[_target]):
+                if _normalize(distribution.metadata.get("Name", "")) == _normalize(name):
+                    return distribution.version
+        except Exception:
+            pass
         for entry in os.listdir(_target):
-            if entry.lower().endswith(".dist-info"):
-                if _normalize(entry.rsplit("-", 1)[0]).replace("-", "_") == norm:
-                    return True
-    return False
+            if not entry.lower().endswith(".dist-info"):
+                continue
+            metadata_file = os.path.join(_target, entry, "METADATA")
+            try:
+                with open(metadata_file, encoding="utf-8", errors="replace") as handle:
+                    headers = {}
+                    for line in handle:
+                        if not line.strip():
+                            break
+                        key, separator, value = line.partition(":")
+                        if separator:
+                            headers[key.strip().lower()] = value.strip()
+                if _normalize(headers.get("name", "")) == _normalize(name):
+                    return headers.get("version")
+            except OSError:
+                continue
+    return None
+
+
+def _installed(name: str, spec: str = "") -> bool:
+    version = _installed_version(name)
+    return version is not None and _version_satisfies(version, spec)
 
 
 def _wheel_score(filename: str) -> int:
@@ -120,11 +261,19 @@ def _discard(paths):
 
 
 def _install_one(spec: str, depth: int = 0):
-    match = _NAME_RE.match(spec or "")
-    if not match:
+    name, specifier = _requirement_parts(spec or "")
+    if not name:
         return
-    name = match.group(1)
-    if _installed(name) or depth > 6:
+    installed = _installed_version(name)
+    if installed is not None:
+        if _version_satisfies(installed, specifier):
+            return
+        if specifier:
+            raise RuntimeError(
+                f"shared package conflict: {name} {installed or '(version unknown)'} "
+                f"is installed, but {specifier} is required")
+        return
+    if depth > 6:
         return
     if name in _failed:
         raise RuntimeError(_failed[name])
@@ -132,6 +281,29 @@ def _install_one(spec: str, depth: int = 0):
     request = urllib.request.Request(url, headers={"User-Agent": _get_user_agent()})
     with urllib.request.urlopen(request, timeout=20) as response:
         info = json.load(response)
+    if specifier:
+        try:
+            versions = sorted(
+                (version for version in (info.get("releases") or {})
+                 if _specifier_satisfied(version, specifier)),
+                key=_version_key,
+                reverse=True)
+        except Exception as e:
+            raise RuntimeError(f"cannot resolve version constraint {specifier}: {e}")
+        selected = None
+        for version in versions:
+            version_url = f"https://pypi.org/pypi/{name}/{version}/json"
+            version_request = urllib.request.Request(
+                version_url, headers={"User-Agent": _get_user_agent()})
+            with urllib.request.urlopen(version_request, timeout=20) as response:
+                candidate = json.load(response)
+            if any(_wheel_score(item.get("filename", "")) >= 0
+                   for item in (candidate.get("urls") or [])):
+                selected = candidate
+                break
+        if selected is None:
+            raise RuntimeError(f"no compatible wheel for {name}{specifier}")
+        info = selected
     files = sorted(
         info.get("urls") or [],
         key=lambda f: _wheel_score(f.get("filename", "")),
@@ -148,13 +320,18 @@ def _install_one(spec: str, depth: int = 0):
     created = []
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            root = os.path.abspath(_target)
             for member in archive.namelist():
-                path = os.path.normpath(os.path.join(_target, member))
-                if not path.startswith(os.path.normpath(_target)):
+                path = os.path.abspath(os.path.join(root, member))
+                try:
+                    inside_target = os.path.commonpath((root, path)) == root
+                except ValueError:
+                    inside_target = False
+                if not inside_target:
                     continue
                 if not os.path.exists(path):
                     created.append(path)
-                archive.extract(member, _target)
+                archive.extract(member, root)
         for requirement in info.get("info", {}).get("requires_dist") or []:
             spec_part, _, marker = requirement.partition(";")
             if _marker_ok(marker.strip()):
@@ -169,8 +346,8 @@ def missing(requirements) -> list:
         return []
     result = []
     for spec in requirements:
-        match = _NAME_RE.match(str(spec or ""))
-        if match and not _installed(match.group(1)):
+        name, specifier = _requirement_parts(str(spec or ""))
+        if name and not _installed(name, specifier):
             result.append(str(spec))
     return result
 

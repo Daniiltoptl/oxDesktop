@@ -203,6 +203,23 @@ bool ApplyProfiles(const QByteArray &bytes, bool incremental) {
 					const auto obj = entry.toObject();
 					const auto id = ReadId(obj.value(u"id"_q));
 					if (!id) continue;
+					const auto incomingType = obj.value(u"type"_q)
+						.toString().toUpper();
+					if (const auto i = state.items.find(id);
+						i != state.items.end()
+						&& (incomingType == u"USER"_q
+							|| incomingType == u"CHAT"_q)
+						&& !i->second.type.isEmpty()
+						&& i->second.type.compare(
+							u"USER"_q,
+							Qt::CaseInsensitive) != 0
+						&& i->second.type.compare(
+							u"CHAT"_q,
+							Qt::CaseInsensitive) != 0) {
+						// The ExteraGram registry also lists users/chats that have an
+						// oxDesktop role. Do not let its generic entry replace ours.
+						continue;
+					}
 					Profile p;
 					p.id = id;
 					p.type = obj.value(u"type"_q).toString();

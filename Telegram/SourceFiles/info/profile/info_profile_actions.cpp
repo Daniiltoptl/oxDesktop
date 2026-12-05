@@ -1989,6 +1989,9 @@ Section DetailsFiller::makeInfo() {
 			rpl::single(PeerDcText(peer)),
 			rpl::single(TextWithEntities{ id }),
 			id);
+		const auto idHint = tr::lng_extera_show_id_about(tr::now);
+		line.text->setToolTip(idHint);
+		line.subtext->setToolTip(idHint);
 		const auto copy = [=] {
 			QGuiApplication::clipboard()->setText(id);
 			controller->showToast(tr::lng_text_copied(tr::now));

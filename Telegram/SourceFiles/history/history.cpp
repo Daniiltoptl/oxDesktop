@@ -274,7 +274,11 @@ void History::itemVanished(not_null<HistoryItem*> item) {
 	if ((!item->out() || item->isPost())
 		&& item->unread(this)
 		&& unreadCount() > 0) {
-		setUnreadCount(unreadCount() - 1);
+		if (folderKnown()) {
+			setUnreadCount(unreadCount() - 1);
+		} else {
+			owner().histories().requestDialogEntry(this);
+		}
 	}
 	if (const auto media = item->media()) {
 		if (media->gift()) {
@@ -1699,7 +1703,7 @@ void History::newItemAdded(not_null<HistoryItem*> item, NewAddType type) {
 		|| (item->from() && item->from()->id == session().user()->id);
 	if (isMyMessage) {
 		if (item->isFromScheduled() && unreadCountRefreshNeeded(item->id)) {
-			if (unreadCountKnown()) {
+			if (unreadCountKnown() && folderKnown()) {
 				setUnreadCount(unreadCount() + 1);
 			} else if (!isForum()) {
 				owner().histories().requestDialogEntry(this);
@@ -1718,7 +1722,7 @@ void History::newItemAdded(not_null<HistoryItem*> item, NewAddType type) {
 		}
 	} else {
 		if (item->unread(this)) {
-			if (unreadCountKnown()) {
+			if (unreadCountKnown() && folderKnown()) {
 				setUnreadCount(unreadCount() + 1);
 			} else if (!isForum()) {
 				owner().histories().requestDialogEntry(this);
@@ -3691,7 +3695,9 @@ void History::applyDialogTopMessage(MsgId topMessageId) {
 		setLastServerMessage(nullptr);
 	}
 	if (clearUnreadOnClientSide()) {
-		setUnreadCount(0);
+		if (folderKnown()) {
+			setUnreadCount(0);
+		}
 		if (const auto last = lastMessage()) {
 			setInboxReadTill(last->id);
 		}
@@ -4467,8 +4473,10 @@ void History::clear(ClearType type, bool markEmpty) {
 		}
 		clearNotifications();
 		owner().notifyHistoryCleared(this);
-		if (unreadCountKnown()) {
+		if (unreadCountKnown() && folderKnown()) {
 			setUnreadCount(0);
+		} else if (unreadCountKnown()) {
+			owner().histories().requestDialogEntry(this);
 		}
 		if (type == ClearType::DeleteChat) {
 			setLastServerMessage(nullptr);

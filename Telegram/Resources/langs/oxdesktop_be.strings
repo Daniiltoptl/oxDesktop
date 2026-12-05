@@ -418,6 +418,9 @@
 "lng_oxd_plugins_exported#other" = "{count} plugins exported.";
 "lng_oxd_quote_reply" = "Reply with Quote";
 "lng_oxd_quote_reply_about" = "A reply quotes the text of the original message.";
+"lng_oxd_quote_deleted_author" = "Дадаваць імя аўтара";
+"lng_oxd_quote_deleted_author_about" = "Дадае імя адпраўніка перад лакальна захаваным тэкстам выдаленага паведамлення.";
+"lng_oxd_quote_deleted_quoted" = "Тэкст выдаленага паведамлення дададзены як цытата; спасылка на арыгінал не адпраўлена.";
 "lng_oxd_hide_copy_toast" = "Hide Copy Notification";
 "lng_oxd_name_accent" = "Accent Color for Names";
 "lng_oxd_name_accent_about" = "Sender names use the theme accent color instead of profile colors.";
@@ -738,3 +741,10 @@
 "lng_oxd_ocr_invalid_image_error" = "Не ўдалося падрыхтаваць выяву.";
 "lng_oxd_ocr_bad_translator_reply" = "Няправільны адказ перакладчыка";
 "lng_oxd_ocr_translate_failed" = "Не ўдалося перакласці тэкст";
+"lng_oxd_plugins_sort" = "Сартаванне плагінаў";
+"lng_oxd_plugins_sort_pinned" = "Спачатку замацаваныя";
+"lng_oxd_plugins_sort_name" = "Па назве (А–Я)";
+"lng_oxd_plugins_sort_enabled" = "Спачатку ўключаныя";
+"lng_oxd_plugin_unsupported_title" = "Некаторыя API плагінаў не падтрымліваюцца";
+"lng_oxd_plugin_unsupported" = "Гэтыя выклікі API не рэалізаваныя ў настольнай версіі oxDesktop:";
+"lng_oxd_plugin_dependencies" = "Будуць усталяваныя пры ўключэнні плагіна:";

@@ -296,7 +296,7 @@ void Histories::readInboxTill(
 	const auto syncGuard = gsl::finally([&] {
 		DEBUG_LOG(("Reading: in guard, unread %1."
 			).arg(history->unreadCount()));
-		if (history->unreadCount() > 0) {
+		if (history->folderKnown() && history->unreadCount() > 0) {
 			if (const auto last = history->lastServerMessage()) {
 				DEBUG_LOG(("Reading: checking last %1 and %2."
 					).arg(last->id.bare
@@ -412,8 +412,10 @@ void Histories::readClientSideMessage(not_null<HistoryItem*> item) {
 	}
 	const auto history = item->history();
 	item->markClientSideAsRead();
-	if (const auto unread = history->unreadCount()) {
-		history->setUnreadCount(unread - 1);
+	if (history->folderKnown()) {
+		if (const auto unread = history->unreadCount()) {
+			history->setUnreadCount(unread - 1);
+		}
 	}
 }
 

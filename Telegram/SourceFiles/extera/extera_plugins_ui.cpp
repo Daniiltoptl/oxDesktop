@@ -6,6 +6,7 @@
 #include "data/data_document_media.h"
 #include "data/data_file_origin.h"
 #include "data/data_session.h"
+#include "data/stickers/data_custom_emoji.h"
 #include "data/stickers/data_stickers.h"
 #include "data/stickers/data_stickers_set.h"
 #include "main/main_session.h"
@@ -22,6 +23,7 @@
 #include "ui/effects/animations.h"
 #include "core/ui_integration.h"
 #include "core/file_utilities.h"
+#include "extera/extera_plugin_install_review.h"
 #include "extera/extera_plugins.h"
 #include "ui/painter.h"
 #include "extera/extera_config.h"
@@ -58,6 +60,7 @@
 
 #include <QtCore/QJsonArray>
 #include <QtCore/QFile>
+#include <QtCore/QStringList>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QClipboard>
 #include <QtGui/QCursor>
@@ -425,33 +428,20 @@ void SharePluginFile(
 	});
 }
 
-void ShowPluginCode(
+void ShowPluginError(
 		not_null<Window::SessionController*> controller,
 		const QString &name,
-		const QString &path) {
-	auto file = QFile(path);
-	if (!file.open(QIODevice::ReadOnly)) {
-		controller->showToast(tr::lng_extera_plugins_bad_file(tr::now));
-		return;
-	}
-	constexpr auto kMaxCodeSize = 512 * 1024;
-	const auto bytes = file.read(kMaxCodeSize);
-	auto code = QString::fromUtf8(bytes);
-	if (!file.atEnd()) {
-		code += u"\n\n# ... [truncated]"_q;
-	}
+		const QString &error) {
+	const auto log = error.left(128 * 1024);
 	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
 		box->setTitle(rpl::single(name));
 		box->setWidth(st::exteraPluginCodeWidth);
-		auto text = TextWithEntities{ code };
-		text.entities.push_back(
-			EntityInText(EntityType::Pre, 0, code.size(), u"python"_q));
 		const auto label = box->addRow(
 			object_ptr<Ui::FlatLabel>(box, st::exteraPluginCode));
-		label->setMarkedText(text);
+		label->setText(log);
 		label->setSelectable(true);
 		box->addButton(tr::lng_extera_plugins_copy_code(), [=] {
-			QGuiApplication::clipboard()->setText(code);
+			QGuiApplication::clipboard()->setText(log);
 			controller->showToast(tr::lng_text_copied(tr::now));
 		});
 		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
@@ -510,7 +500,9 @@ void SetupPluginIcon(
 	widget->resize(size, size + badge / 3);
 	const auto state = widget->lifetime().make_state<State>();
 	const auto slash = icon.lastIndexOf('/');
-	state->failed = (slash <= 0);
+	const auto emojiId = icon.toLongLong();
+	const auto directEmoji = slash < 0 && emojiId > 0;
+	state->failed = (slash <= 0 && !directEmoji);
 	const auto ready = [=] {
 		if (!state->image.isNull() || !state->media) {
 			return;
@@ -619,6 +611,41 @@ void SetupPluginIcon(
 	if (state->failed) {
 		return;
 	}
+	if (directEmoji) {
+		const auto session = &controller->session();
+		const auto weak = base::make_weak(widget);
+		session->data().customEmojiManager().resolve(DocumentId(emojiId))
+		| rpl::on_next_error([=](not_null<DocumentData*> document) {
+			if (!weak) {
+				return;
+			}
+			if (const auto sticker = document->sticker()) {
+				state->set = sticker->set;
+				state->type = sticker->setType;
+			}
+			state->media = document->createMediaView();
+			state->media->checkStickerLarge();
+			state->media->goodThumbnailWanted();
+			if (!state->media->loaded()) {
+				document->save(document->stickerOrGifOrigin(), QString());
+			}
+			ready();
+			session->downloaderTaskFinished(
+			) | rpl::filter([=] {
+				return state->image.isNull();
+			}) | rpl::on_next([=] {
+				state->media->checkStickerLarge();
+				state->media->goodThumbnailWanted();
+				ready();
+			}, widget->lifetime());
+		}, [=](rpl::empty_error) {
+			if (weak) {
+				state->failed = true;
+				widget->update();
+			}
+		}, widget->lifetime());
+		return;
+	}
 	const auto name = icon.left(slash);
 	const auto index = icon.mid(slash + 1).toInt();
 	const auto session = &controller->session();
@@ -720,18 +747,67 @@ void FillPluginsList(
 		container->clear();
 		auto list = Call(u"list"_q).toArray().toVariantList();
 		const auto pinned = PinnedPlugins();
+		const auto sortMode = std::clamp(
+			Extera::Config::Instance().intValue(u"plugins_sort_mode"_q),
+			0,
+			2);
 		std::stable_sort(list.begin(), list.end(), [&](
 				const QVariant &a,
 				const QVariant &b) {
-			const auto idA = a.toMap().value(u"id"_q).toString();
-			const auto idB = b.toMap().value(u"id"_q).toString();
-			const auto indexA = pinned.indexOf(idA);
-			const auto indexB = pinned.indexOf(idB);
-			if (indexA >= 0 && indexB >= 0) {
-				return indexA < indexB;
+			const auto infoA = a.toMap();
+			const auto infoB = b.toMap();
+			if (sortMode == 1) {
+				const auto comparison = QString::localeAwareCompare(
+					infoA.value(u"name"_q).toString(),
+					infoB.value(u"name"_q).toString());
+				return (comparison == 0)
+					? (infoA.value(u"id"_q).toString()
+						< infoB.value(u"id"_q).toString())
+					: (comparison < 0);
 			}
-			return (indexA >= 0) && (indexB < 0);
+			if (sortMode == 2) {
+				return infoA.value(u"enabled"_q).toBool()
+					&& !infoB.value(u"enabled"_q).toBool();
+			}
+			const auto indexA = pinned.indexOf(
+				infoA.value(u"id"_q).toString());
+			const auto indexB = pinned.indexOf(
+				infoB.value(u"id"_q).toString());
+			return (indexA >= 0)
+				&& ((indexB < 0) || (indexA < indexB));
 		});
+		if (list.size() >= 3) {
+			const auto options = std::vector<QString>{
+				tr::lng_oxd_plugins_sort_pinned(tr::now),
+				tr::lng_oxd_plugins_sort_name(tr::now),
+				tr::lng_oxd_plugins_sort_enabled(tr::now),
+			};
+			const auto currentLabel = Extera::Config::Instance().intChanges(
+				u"plugins_sort_mode"_q
+			) | rpl::map([=](int value) {
+				return options[std::clamp(value, 0, int(options.size()) - 1)];
+			});
+			const auto sortButton = Settings::AddButtonWithLabel(
+				container,
+				tr::lng_oxd_plugins_sort(),
+				currentLabel,
+				st::settingsButtonNoIcon);
+			sortButton->setClickedCallback([=] {
+				controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+					SingleChoiceBox(box, {
+						.title = tr::lng_oxd_plugins_sort(),
+						.options = options,
+						.initialSelection = sortMode,
+						.callback = [](int value) {
+							Extera::Config::Instance().setInt(
+								u"plugins_sort_mode"_q,
+								std::clamp(value, 0, 2));
+						},
+					});
+				}));
+			});
+			Ui::AddSkip(container, st::exteraPluginCardSkip);
+		}
 		if (list.isEmpty()) {
 			container->add(
 				object_ptr<Ui::FlatLabel>(
@@ -831,16 +907,39 @@ void FillPluginsList(
 					st::exteraPluginDescriptionPadding);
 			}
 			const auto error = info.value(u"error"_q).toString();
+			const auto name = info.value(u"name"_q).toString();
 			if (!error.isEmpty()) {
-				card->add(
-					object_ptr<Ui::FlatLabel>(
+				const auto errorLink = card->add(
+					object_ptr<Ui::LinkButton>(
 						card,
-						rpl::single(error.trimmed().split('\n').last()),
-						st::exteraAbout),
+					rpl::single(error.trimmed().split('\n').last())),
 					st::exteraPluginDescriptionPadding);
+				errorLink->setClickedCallback([=] {
+					ShowPluginError(controller, name, error);
+				});
+			}
+			const auto unsupported = info.value(u"unsupported"_q).toArray();
+			if (!unsupported.isEmpty()) {
+				auto details = QStringList();
+				for (const auto &entry : unsupported) {
+					const auto method = entry.toString().trimmed();
+					if (!method.isEmpty()) {
+						details.push_back(method);
+					}
+				}
+				if (!details.isEmpty()) {
+					const auto text = tr::lng_oxd_plugin_unsupported(
+						tr::now) + u"\n\n• "_q + details.join(u"\n• "_q);
+					const auto warning = card->add(
+						object_ptr<Ui::LinkButton>(card, rpl::single(
+							tr::lng_oxd_plugin_unsupported_title(tr::now))),
+						st::exteraPluginDescriptionPadding);
+					warning->setClickedCallback([=] {
+						ShowPluginError(controller, name, text);
+					});
+				}
 			}
 			const auto path = info.value(u"path"_q).toString();
-			const auto name = info.value(u"name"_q).toString();
 			const auto actions = card->add(
 				object_ptr<Ui::FixedHeightWidget>(
 					card,
@@ -883,9 +982,6 @@ void FillPluginsList(
 				raw->addAction(tr::lng_oxd_plugin_share(tr::now), [=] {
 					SharePluginFile(controller, path);
 				}, &st::menuIconShare);
-				raw->addAction(tr::lng_oxd_plugin_view_code(tr::now), [=] {
-					ShowPluginCode(controller, name, path);
-				}, &st::exteraIconOpenCode);
 				raw->addAction(tr::lng_oxd_plugin_show_file(tr::now), [=] {
 					if (QFileInfo::exists(path)) {
 						File::ShowInFolder(path);
@@ -954,6 +1050,12 @@ void FillPluginsList(
 	) | rpl::on_next([=] {
 		// Pin and unpin are triggered by a button inside a card. Rebuilding the
 		// list synchronously destroys that button before its click returns.
+		QTimer::singleShot(0, container.get(), fill);
+	}, container->lifetime());
+	Extera::Config::Instance().intChanges(u"plugins_sort_mode"_q
+	) | rpl::skip(1) | rpl::on_next([=](int) {
+		// Rebuild after the choice dialog closes so widgets are not deleted
+		// from inside the selection callback.
 		QTimer::singleShot(0, container.get(), fill);
 	}, container->lifetime());
 }
@@ -1827,7 +1929,8 @@ void AddSourcePill(
 void ShowInstallBoxResolved(
 		not_null<Window::SessionController*> controller,
 		const QString &path,
-		bool trusted) {
+		bool trusted,
+		bool trustOnInstall = false) {
 	const auto meta = Call(u"metadata"_q, QJsonObject{
 		{ u"path"_q, path },
 	}).toObject();
@@ -1896,6 +1999,25 @@ void ShowInstallBoxResolved(
 		if (!description.isEmpty()) {
 			AddDescription(box, WithLinks(description), context);
 		}
+		const auto requirements = meta.value(u"requirements"_q).toArray();
+		if (!requirements.isEmpty()) {
+			auto names = QStringList();
+			for (const auto &requirement : requirements) {
+				const auto name = requirement.toString().trimmed();
+				if (!name.isEmpty()) {
+					names.push_back(name);
+				}
+			}
+			if (!names.isEmpty()) {
+				box->addRow(
+					object_ptr<Ui::FlatLabel>(
+						box,
+						rpl::single(tr::lng_oxd_plugin_dependencies(
+							tr::now) + u"\n"_q + names.join(u", "_q)),
+						st::exteraAbout),
+					st::exteraAboutPadding);
+			}
+		}
 		AddThreatsSummary(
 			box,
 			controller,
@@ -1938,6 +2060,11 @@ void ShowInstallBoxResolved(
 		cancel->setClickedCallback([=] { box->closeBox(); });
 		install->setClickedCallback([=] {
 			const auto name = meta.value(u"name"_q).toString();
+			if (trustOnInstall) {
+				Call(u"trust"_q, QJsonObject{
+					{ u"path"_q, path },
+				});
+			}
 			const auto info = Call(u"install"_q, QJsonObject{
 				{ u"path"_q, path },
 			}).toObject();
@@ -2103,19 +2230,8 @@ void ShowForceConfirmBox(
 					: tr::lng_oxd_force_install(tr::now);
 			},
 			[=] {
-				const auto info = Call(u"force_install"_q, QJsonObject{
-					{ u"path"_q, path },
-				}).toObject();
 				box->closeBox();
-				notifyListChanged();
-				const auto name = meta.value(u"name"_q).toString();
-				controller->showToast(
-					info.value(u"error"_q).toString().isEmpty()
-						? tr::lng_extera_plugins_installed_name(
-							tr::now,
-							lt_name,
-							name)
-						: tr::lng_extera_plugins_install_failed(tr::now));
+				ShowInstallBoxResolved(controller, path, false, true);
 			});
 		const auto cancel = box->addRow(
 			object_ptr<Ui::RoundButton>(
@@ -2362,8 +2478,7 @@ void ShowInstallBox(
 		return;
 	}
 	if (trusted) {
-		Call(u"trust"_q, QJsonObject{ { u"path"_q, path } });
-		ShowInstallBoxResolved(controller, path, true);
+		ShowInstallBoxResolved(controller, path, true, true);
 		return;
 	}
 	if (Call(u"is_trusted"_q, QJsonObject{ { u"path"_q, path } }).toBool()) {
@@ -2378,8 +2493,7 @@ void ShowInstallBox(
 			return;
 		}
 		if (ok) {
-			Call(u"trust"_q, QJsonObject{ { u"path"_q, path } });
-			ShowInstallBoxResolved(strong, path, true);
+			ShowInstallBoxResolved(strong, path, true, true);
 		} else if (Extera::Bool(u"plugins_unknown_sources"_q)) {
 			ShowInstallBoxResolved(strong, path, false);
 		} else {
@@ -2392,10 +2506,13 @@ void ChooseAndInstall(not_null<Window::SessionController*> controller) {
 	FileDialog::GetOpenPath(
 		Core::App().getFileDialogParent(),
 		tr::lng_extera_plugins_install(tr::now),
-		u"oxDesktop Plugin (*.plugin *.elyx *.eaf);;Python (*.py);;All Files (*.*)"_q,
+		u"oxDesktop Plugin (*.plugin *.elyx *.eaf *.elyx.zip *.eaf.zip);;Python (*.py);;All Files (*.*)"_q,
 		[=](FileDialog::OpenResult &&result) {
 			if (!result.paths.isEmpty()) {
-				ShowInstallBox(controller, result.paths.front(), false);
+				ShowPluginInstallReview(
+					controller,
+					result.paths.front(),
+					false);
 			}
 		});
 }
