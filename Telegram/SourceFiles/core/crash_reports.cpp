@@ -62,6 +62,12 @@ Annotations ProcessAnnotations;
 AnnotationRefs ProcessAnnotationRefs;
 QString ReportPath;
 
+#ifdef TDESKTOP_DISABLE_CRASH_REPORTS
+// In marker-only builds, Finish() may run on startup paths that never called
+// Start(). Remove the working marker only when this process created it.
+bool ReportMarkerOwned = false;
+#endif // TDESKTOP_DISABLE_CRASH_REPORTS
+
 #ifndef TDESKTOP_DISABLE_CRASH_REPORTS
 
 FILE *ReportFile = nullptr;
@@ -403,6 +409,9 @@ void FinishCatching() {
 
 StartResult Start() {
 	ReportPath = cWorkingDir() + u"tdata/working"_q;
+#ifdef TDESKTOP_DISABLE_CRASH_REPORTS
+	ReportMarkerOwned = false;
+#endif // TDESKTOP_DISABLE_CRASH_REPORTS
 #ifndef TDESKTOP_DISABLE_CRASH_REPORTS
 #ifdef Q_OS_WIN
 	FILE *f = nullptr;
@@ -492,6 +501,7 @@ Status Restart() {
 		return CantOpen;
 	}
 	marker.close();
+	ReportMarkerOwned = true;
 	return Started;
 #endif // else for !TDESKTOP_DISABLE_CRASH_REPORTS
 }
@@ -511,7 +521,10 @@ void Finish() {
 #endif // else for Q_OS_WIN
 	}
 #else // !TDESKTOP_DISABLE_CRASH_REPORTS
-	QFile::remove(ReportPath);
+	if (ReportMarkerOwned) {
+		QFile::remove(ReportPath);
+		ReportMarkerOwned = false;
+	}
 #endif // !TDESKTOP_DISABLE_CRASH_REPORTS
 }
 
