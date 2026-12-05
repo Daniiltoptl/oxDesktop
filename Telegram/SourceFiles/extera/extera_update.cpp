@@ -533,7 +533,7 @@ void ShowUpdateBox(not_null<Window::SessionController*> controller) {
 				Install();
 			} else {
 				statusLabel->setText(tr::lng_settings_update_checking(tr::now));
-				actionBtn->setText(rpl::single(tr::lng_settings_update_checking(tr::now)));
+				actionBtn->setText(tr::lng_settings_update_checking());
 				CheckNow([=](CheckResult res) {
 					if (res == CheckResult::Available) {
 						statusLabel->setText(tr::lng_settings_update_ready(tr::now) + u" "_q + Instance().version);
