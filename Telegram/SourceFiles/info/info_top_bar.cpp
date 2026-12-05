@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "info/info_controller.h"
 #include "info/profile/info_profile_values.h"
 #include "extera/extera_icon_pack.h"
+#include "extera/extera_icon_button.h"
 #include "storage/storage_shared_media.h"
 #include "boxes/delete_messages_box.h"
 #include "boxes/peer_list_controllers.h"
@@ -36,15 +37,9 @@ namespace {
 void SetIconPackPainter(
 		Ui::IconButton *button,
 		Fn<QString()> resourceName) {
-	button->setIconPainter([resourceName = std::move(resourceName)](
-			QPainter &p,
-			QRect rect,
-			QColor) {
-		return Extera::IconPacks::Paint(p, resourceName(), rect);
-	});
-	Extera::IconPacks::Changes() | rpl::on_next([=] {
-		button->update();
-	}, button->lifetime());
+	if (const auto packButton = dynamic_cast<Extera::IconPackButton*>(button)) {
+		packButton->setPackIcon(std::move(resourceName));
+	}
 }
 
 void SetIconPackPainter(Ui::IconButton *button, QString resourceName) {
@@ -178,7 +173,7 @@ void TopBar::enableBackButton() {
 	}
 	_back = Ui::CreateChild<Ui::FadeWrap<Ui::IconButton>>(
 		this,
-		object_ptr<Ui::IconButton>(this, _st.back),
+		object_ptr<Extera::IconPackButton>(this, _st.back),
 		st::infoTopBarScale);
 	SetIconPackPainter(_back->entity(), u"ic_ab_back"_q);
 	_back->setDuration(st::infoTopBarDuration);
@@ -773,7 +768,7 @@ void TopBar::createSelectionControls() {
 
 	_forward = wrap(Ui::CreateChild<Ui::FadeWrap<Ui::IconButton>>(
 		this,
-		object_ptr<Ui::IconButton>(this, _st.mediaForward),
+		object_ptr<Extera::IconPackButton>(this, _st.mediaForward),
 		st::infoTopBarScale));
 	SetIconPackPainter(_forward->entity(), u"msg_forward"_q);
 	registerToggleControlCallback(
@@ -792,7 +787,7 @@ void TopBar::createSelectionControls() {
 
 	_delete = wrap(Ui::CreateChild<Ui::FadeWrap<Ui::IconButton>>(
 		this,
-		object_ptr<Ui::IconButton>(this, _st.mediaDelete),
+		object_ptr<Extera::IconPackButton>(this, _st.mediaDelete),
 		st::infoTopBarScale));
 	SetIconPackPainter(_delete->entity(), u"msg_delete"_q);
 	registerToggleControlCallback(
@@ -812,7 +807,7 @@ void TopBar::createSelectionControls() {
 	_toggleStoryInProfile = wrap(
 		Ui::CreateChild<Ui::FadeWrap<Ui::IconButton>>(
 			this,
-			object_ptr<Ui::IconButton>(
+			object_ptr<Extera::IconPackButton>(
 				this,
 				_allStoriesInProfile ? _st.storiesArchive : _st.storiesSave),
 			st::infoTopBarScale));
@@ -841,7 +836,7 @@ void TopBar::createSelectionControls() {
 	_toggleStoryPin = wrap(
 		Ui::CreateChild<Ui::FadeWrap<Ui::IconButton>>(
 			this,
-			object_ptr<Ui::IconButton>(
+			object_ptr<Extera::IconPackButton>(
 				this,
 				_st.storiesPin),
 			st::infoTopBarScale));

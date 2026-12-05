@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "settings/sections/settings_extera.h"
 #include "extera/extera_config.h"
+#include "extera/extera_icon_button.h"
 #include "extera/extera_icon_pack.h"
 #include "extera/extera_streamer.h"
 
@@ -137,7 +138,7 @@ private:
 	object_ptr<Ui::FlatLabel> _phone = { nullptr };
 	QString _phoneText;
 	object_ptr<Ui::FlatLabel> _username = { nullptr };
-	object_ptr<Ui::IconButton> _qrButton = { nullptr };
+	object_ptr<Extera::IconPackButton> _qrButton = { nullptr };
 
 };
 
@@ -231,12 +232,7 @@ Cover::Cover(
 	}, _name->lifetime());
 
 	_qrButton.create(this, st::infoProfileLabeledButtonQr);
-	_qrButton->setIconPainter([](QPainter &p, QRect rect, QColor) {
-		return Extera::IconPacks::Paint(p, u"header_qr_24"_q, rect);
-	});
-	Extera::IconPacks::Changes() | rpl::on_next([=] {
-		_qrButton->update();
-	}, _qrButton->lifetime());
+	_qrButton->setPackIcon([] { return u"header_qr_24"_q; });
 	_qrButton->setAccessibleName(tr::lng_group_invite_context_qr(tr::now));
 	_qrButton->setClickedCallback([=, show = controller->uiShow()] {
 		Ui::DefaultShowFillPeerQrBoxCallback(show, _user);

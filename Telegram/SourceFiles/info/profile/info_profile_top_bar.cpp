@@ -11,6 +11,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "extera/extera_badges.h"
 #include "extera/extera_icon_pack.h"
+#include "extera/extera_icon_button.h"
 #include "extera/extera_arrow_3d.h"
 #include "extera/extera_plugin_trust.h"
 
@@ -178,9 +179,9 @@ using AnimatedPatternPoint = TopBar::AnimatedPatternPoint;
 		: st::groupCallMembersFg->c;
 }
 
-class BackdropIconButton final : public Ui::IconButton {
+class BackdropIconButton final : public Extera::IconPackButton {
 public:
-	using Ui::IconButton::IconButton;
+	using Extera::IconPackButton::IconPackButton;
 
 	void setBackdropColor(std::optional<QColor> color);
 
@@ -221,13 +222,13 @@ void BackdropIconButton::paintEvent(QPaintEvent *e) {
 			st().rippleAreaPosition,
 			QSize(st().rippleAreaSize, st().rippleAreaSize)));
 	}
-	Ui::IconButton::paintEvent(e);
+	Extera::IconPackButton::paintEvent(e);
 }
 
 void BackdropIconButton::onStateChanged(
 		State was,
 		StateChangeSource source) {
-	Ui::IconButton::onStateChanged(was, source);
+	Extera::IconPackButton::onStateChanged(was, source);
 
 	const auto over = isOver();
 	if (over != ((was & StateFlag::Over) != 0)) {
@@ -250,15 +251,9 @@ void SetIconPackPainter(
 	if (!button) {
 		return;
 	}
-	button->setIconPainter([resourceName = std::move(resourceName)](
-			QPainter &p,
-			QRect rect,
-			QColor) {
-		return Extera::IconPacks::Paint(p, resourceName(), rect);
-	});
-	Extera::IconPacks::Changes() | rpl::on_next([=] {
-		button->update();
-	}, button->lifetime());
+	if (const auto packButton = dynamic_cast<Extera::IconPackButton*>(button)) {
+		packButton->setPackIcon(std::move(resourceName));
+	}
 }
 
 void SetIconPackPainter(Ui::IconButton *button, QString resourceName) {
@@ -2621,7 +2616,7 @@ void TopBar::createTabSelectionBar() {
 		Ui::StringWithNumbers());
 	_tabSelectionText->resize(0, QWidget::minimumHeight());
 
-	_tabSelectionForward = Ui::CreateChild<Ui::IconButton>(
+	_tabSelectionForward = Ui::CreateChild<Extera::IconPackButton>(
 		inner,
 		_st.mediaForward);
 	SetIconPackPainter(_tabSelectionForward, u"msg_forward"_q);
@@ -2632,7 +2627,7 @@ void TopBar::createTabSelectionBar() {
 		forwardAction(SelectionAction::Forward);
 	}, _tabSelectionForward->lifetime());
 
-	_tabSelectionDelete = Ui::CreateChild<Ui::IconButton>(
+	_tabSelectionDelete = Ui::CreateChild<Extera::IconPackButton>(
 		inner,
 		_st.mediaDelete);
 	SetIconPackPainter(_tabSelectionDelete, u"msg_delete"_q);
@@ -2643,7 +2638,7 @@ void TopBar::createTabSelectionBar() {
 		forwardAction(SelectionAction::Delete);
 	}, _tabSelectionDelete->lifetime());
 
-	_tabSelectionStoryInProfile = Ui::CreateChild<Ui::IconButton>(
+	_tabSelectionStoryInProfile = Ui::CreateChild<Extera::IconPackButton>(
 		inner,
 		_st.storiesSave);
 	SetIconPackPainter(_tabSelectionStoryInProfile, [=] {
@@ -2664,7 +2659,7 @@ void TopBar::createTabSelectionBar() {
 			: SelectionAction::ToggleStoryToProfile);
 	}, _tabSelectionStoryInProfile->lifetime());
 
-	_tabSelectionStoryPin = Ui::CreateChild<Ui::IconButton>(
+	_tabSelectionStoryPin = Ui::CreateChild<Extera::IconPackButton>(
 		inner,
 		_st.storiesPin);
 	SetIconPackPainter(_tabSelectionStoryPin, [=] {
