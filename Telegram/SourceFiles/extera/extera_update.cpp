@@ -519,9 +519,9 @@ void ShowUpdateBox(not_null<Window::SessionController*> controller) {
 		const auto actionBtn = content->add(
 			object_ptr<Ui::RoundButton>(
 				content,
-				rpl::single(Instance().available.current()
+				Instance().available.current()
 					? tr::lng_update_telegram()
-					: tr::lng_settings_check_now()),
+					: tr::lng_settings_check_now(),
 				st::exteraInstallButton),
 			style::margins(20, 0, 20, 20));
 		actionBtn->setFullRadius(true);

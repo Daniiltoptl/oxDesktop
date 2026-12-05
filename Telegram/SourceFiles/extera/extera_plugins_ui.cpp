@@ -951,8 +951,9 @@ void FillPluginsList(
 					const auto text = tr::lng_oxd_plugin_unsupported(
 						tr::now) + u"\n\n• "_q + details.join(u"\n• "_q);
 					const auto warning = card->add(
-						object_ptr<Ui::LinkButton>(card, rpl::single(
-							tr::lng_oxd_plugin_unsupported_title(tr::now))),
+						object_ptr<Ui::LinkButton>(
+							card,
+							tr::lng_oxd_plugin_unsupported_title()),
 						st::exteraPluginDescriptionPadding);
 					warning->setClickedCallback([=] {
 						ShowPluginError(controller, name, text);

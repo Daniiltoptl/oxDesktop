@@ -138,7 +138,7 @@ void ShowBox(
 			} else if (!result.plain.isEmpty()) {
 				contentText = result.plain;
 			} else {
-				contentText = tr::lng_oxd_player_lyrics_none();
+				contentText = tr::lng_oxd_player_lyrics_none(tr::now);
 			}
 
 			const auto label = box->addRow(object_ptr<Ui::FlatLabel>(
