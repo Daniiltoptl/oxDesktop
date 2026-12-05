@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "extera/extera_update.h"
 
 #include "extera/extera_config.h"
+#include "extera/extera_icon_button.h"
 #include "extera/extera_icon_pack.h"
 
 #include "base/call_delayed.h"
@@ -138,15 +139,7 @@ constexpr auto kStoriesExpandDuration = crl::time(200);
 constexpr auto kSearchRequestDelay = crl::time(900);
 
 void SetIconPackPainter(Ui::IconButton *button, QString resourceName) {
-	button->setIconPainter([resourceName = std::move(resourceName)](
-			QPainter &p,
-			QRect rect,
-			QColor) {
-		return Extera::IconPacks::Paint(p, resourceName, rect);
-	});
-	Extera::IconPacks::Changes() | rpl::on_next([=] {
-		button->update();
-	}, button->lifetime());
+	Extera::SetPackIcon(button, std::move(resourceName));
 }
 
 base::options::toggle OptionForumHideChatsList({
@@ -446,13 +439,13 @@ Widget::Widget(
 , _search(_searchControls, st::dialogsFilter, tr::lng_dlg_filter())
 , _chooseFromUser(
 	_searchControls,
-	object_ptr<Ui::IconButton>(this, st::dialogsSearchFrom))
+	object_ptr<Extera::IconPackButton>(this, st::dialogsSearchFrom))
 , _oxdMediaFilter(
 	_searchControls,
-	object_ptr<Ui::IconButton>(this, st::oxdDialogsSearchMedia))
+	object_ptr<Extera::IconPackButton>(this, st::oxdDialogsSearchMedia))
 , _jumpToDate(
 	_searchControls,
-	object_ptr<Ui::IconButton>(this, st::dialogsCalendar))
+	object_ptr<Extera::IconPackButton>(this, st::dialogsCalendar))
 , _cancelSearch(_searchControls, st::dialogsCancelSearch)
 , _lockUnlock(
 	_searchControls,

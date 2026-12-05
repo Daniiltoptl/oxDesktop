@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/controls/history_view_compose_controls.h"
 
 #include "extera/extera_config.h"
+#include "extera/extera_icon_button.h"
 #include "extera/extera_icon_pack.h"
 
 #include "history/view/controls/history_view_bot_menu_button.h"
@@ -1252,7 +1253,7 @@ ComposeControls::ComposeControls(
 	_wrap.get(),
 	st::historyAiComposeButton))
 , _sendAsFile(_features.attachments
-	? Ui::CreateChild<Ui::IconButton>(
+	? Ui::CreateChild<Extera::IconPackButton>(
 		_wrap.get(),
 		st::historySendAsFileButton)
 	: nullptr)
@@ -1267,7 +1268,7 @@ ComposeControls::ComposeControls(
 	: nullptr)
 , _chosenStarsCount(_features.editMessageStars ? 0 : std::optional<int>())
 , _attachToggle(_features.attachments
-	? Ui::CreateChild<Ui::IconButton>(_wrap.get(), _st.attach)
+	? Ui::CreateChild<Extera::IconPackButton>(_wrap.get(), _st.attach)
 	: nullptr)
 , _tabbedSelectorToggle(Ui::CreateChild<Ui::EmojiButton>(
 	_wrap.get(),
@@ -1337,10 +1338,14 @@ ComposeControls::ComposeControls(
 		};
 	};
 	if (_attachToggle) {
-		_attachToggle->setIconPainter(packPainter(u"input_attach"_q));
+		Extera::SetIconPainter(
+			_attachToggle,
+			packPainter(u"input_attach"_q));
 	}
 	if (_sendAsFile) {
-		_sendAsFile->setIconPainter(packPainter(u"input_forward"_q));
+		Extera::SetIconPainter(
+			_sendAsFile,
+			packPainter(u"input_forward"_q));
 	}
 	_tabbedSelectorToggle->setIconPainter(packPainter(u"input_smile"_q));
 	Extera::IconPacks::Changes() | rpl::on_next([=] {
@@ -1439,7 +1444,7 @@ ComposeControls::ComposeControls(
 			descriptor.botKeyboardShownToggleShown
 		) | rpl::on_next([=](bool has) {
 			if (!_botKeyboardShow && has) {
-				_botKeyboardShow = base::make_unique_q<Ui::IconButton>(
+				_botKeyboardShow = base::make_unique_q<Extera::IconPackButton>(
 					_wrap.get(),
 					st::historyBotKeyboardShow);
 				_botKeyboardShow->setIconPainter(packPainter(u"input_keyboard"_q));
@@ -1466,7 +1471,7 @@ ComposeControls::ComposeControls(
 			descriptor.botKeyboardHideToggleShown
 		) | rpl::on_next([=](bool has) {
 			if (!_botKeyboardHide && has) {
-				_botKeyboardHide = base::make_unique_q<Ui::IconButton>(
+				_botKeyboardHide = base::make_unique_q<Extera::IconPackButton>(
 					_wrap.get(),
 					st::historyBotKeyboardHide);
 				_botKeyboardHide->setIconPainter(packPainter(u"input_keyboard"_q));
@@ -1739,7 +1744,7 @@ void ComposeControls::updateFeatures(ChatHelpers::ComposeFeatures features) {
 		if (!features.attachments) {
 			delete base::take(_attachToggle);
 		} else {
-			_attachToggle = Ui::CreateChild<Ui::IconButton>(
+			_attachToggle = Ui::CreateChild<Extera::IconPackButton>(
 				_wrap.get(),
 				_st.attach);
 			updateControlsVisibility();
@@ -5693,7 +5698,7 @@ void ComposeControls::refreshSendGiftToggle() {
 			|| Data::IsBirthdayToday(user->birthday()))
 		&& ((disallowed & all) != all);
 	if (!_giftToUser && has) {
-		_giftToUser = base::make_unique_q<Ui::IconButton>(
+		_giftToUser = base::make_unique_q<Extera::IconPackButton>(
 			_wrap.get(),
 			st::historyGiftToUser);
 		_giftToUser->setIconPainter([](QPainter &p, QRect rect, QColor) {

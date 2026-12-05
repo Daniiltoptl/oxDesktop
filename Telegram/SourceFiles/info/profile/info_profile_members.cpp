@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "info/profile/info_profile_members.h"
 
 #include "extera/extera_icon_pack.h"
+#include "extera/extera_icon_button.h"
 
 #include <rpl/combine.h>
 #include "info/profile/info_profile_widget.h"
@@ -157,27 +158,19 @@ void Members::setupHeader() {
 
 	_titleWrap = Ui::CreateChild<Ui::RpWidget>(parent);
 	_title = setupTitle();
-	_addMember = Ui::CreateChild<Ui::IconButton>(
+	_addMember = Ui::CreateChild<Extera::IconPackButton>(
 		_openMembers,
 		st::infoMembersAddMember);
 	_addMember->setAccessibleName(tr::lng_channel_add_members(tr::now));
 	//_searchField = _controller->searchFieldController()->createField(
 	//	parent,
 	//	st::infoMembersSearchField);
-	_search = Ui::CreateChild<Ui::IconButton>(
+	_search = Ui::CreateChild<Extera::IconPackButton>(
 		_openMembers,
 		st::infoMembersSearch);
 	_search->setAccessibleName(tr::lng_participant_filter(tr::now));
 	const auto setPackPainter = [](Ui::IconButton *button, QString resource) {
-		button->setIconPainter([resource = std::move(resource)](
-				QPainter &p,
-				QRect rect,
-				QColor) {
-			return Extera::IconPacks::Paint(p, resource, rect);
-		});
-		Extera::IconPacks::Changes() | rpl::on_next([=] {
-			button->update();
-		}, button->lifetime());
+		Extera::SetPackIcon(button, std::move(resource));
 	};
 	setPackPainter(_addMember.get(), u"msg_addcontact"_q);
 	setPackPainter(_search.get(), u"outline_header_search"_q);

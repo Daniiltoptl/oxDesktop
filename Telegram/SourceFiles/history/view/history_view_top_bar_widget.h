@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #pragma once
 
 #include "ui/rp_widget.h"
+#include "extera/extera_icon_button.h"
 #include "ui/unread_badge.h"
 #include "ui/effects/animations.h"
 #include "base/timer.h"
@@ -256,11 +257,11 @@ private:
 	object_ptr<Ui::UnreadBadge> _unreadBadge = { nullptr };
 	object_ptr<Ui::AbstractButton> _info = { nullptr };
 
-	object_ptr<Ui::IconButton> _call;
-	object_ptr<Ui::IconButton> _groupCall;
-	object_ptr<Ui::IconButton> _search;
-	object_ptr<Ui::IconButton> _infoToggle;
-	object_ptr<Ui::IconButton> _menuToggle;
+	object_ptr<Extera::IconPackButton> _call;
+	object_ptr<Extera::IconPackButton> _groupCall;
+	object_ptr<Extera::IconPackButton> _search;
+	object_ptr<Extera::IconPackButton> _infoToggle;
+	object_ptr<Extera::IconPackButton> _menuToggle;
 	base::unique_qptr<Ui::PopupMenu> _menu;
 	base::weak_qptr<Ui::IconButton> _menuButton;
 

@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "info/profile/info_profile_actions.h"
 
 #include "extera/extera_config.h"
+#include "extera/extera_icon_button.h"
 #include "extera/extera_icon_pack.h"
 #include "extera/extera_regdate.h"
 #include "extera/extera_streamer.h"
@@ -128,15 +129,12 @@ namespace Profile {
 namespace {
 
 void SetIconPackPainter(Ui::IconButton *button, QString resourceName) {
-	button->setIconPainter([resourceName = std::move(resourceName)](
+	Extera::SetIconPainter(button, [resourceName = std::move(resourceName)](
 			QPainter &p,
 			QRect rect,
 			QColor) {
 		return Extera::IconPacks::Paint(p, resourceName, rect);
 	});
-	Extera::IconPacks::Changes() | rpl::on_next([=] {
-		button->update();
-	}, button->lifetime());
 }
 
 constexpr auto kDay = Data::WorkingInterval::kDay;
@@ -1842,7 +1840,7 @@ Section DetailsFiller::makeInfo() {
 				user->session().createInternalLinkFull(username)));
 		}, usernameLine.text->lifetime());
 
-		const auto qrButton = Ui::CreateChild<Ui::IconButton>(
+		const auto qrButton = Ui::CreateChild<Extera::IconPackButton>(
 			usernameLine.text->parentWidget(),
 			st::infoProfileLabeledButtonQr);
 		SetIconPackPainter(qrButton.get(), u"header_qr_24"_q);
@@ -1853,7 +1851,7 @@ Section DetailsFiller::makeInfo() {
 			return false;
 		};
 		if (user->isSelf()) {
-			const auto phoneQr = Ui::CreateChild<Ui::IconButton>(
+			const auto phoneQr = Ui::CreateChild<Extera::IconPackButton>(
 				phoneLine.text->parentWidget(),
 				st::infoProfileLabeledButtonQr);
 			SetIconPackPainter(phoneQr.get(), u"header_qr_24"_q);
@@ -1955,7 +1953,7 @@ Section DetailsFiller::makeInfo() {
 				link.text + addToLink));
 		}, linkLine.text->lifetime());
 		if (!topicRootId || !_peer->username().isEmpty()) {
-			const auto qr = Ui::CreateChild<Ui::IconButton>(
+			const auto qr = Ui::CreateChild<Extera::IconPackButton>(
 				linkLine.text->parentWidget(),
 				st::infoProfileLabeledButtonQr);
 			SetIconPackPainter(qr.get(), u"header_qr_24"_q);
@@ -2013,7 +2011,7 @@ Section DetailsFiller::makeInfo() {
 			controller->showToast(tr::lng_text_copied(tr::now));
 		};
 		if (const auto user = peer->asUser()) {
-			const auto calendar = Ui::CreateChild<Ui::IconButton>(
+			const auto calendar = Ui::CreateChild<Extera::IconPackButton>(
 				line.text->parentWidget(),
 				st::infoProfileLabeledButtonCalendar);
 			SetIconPackPainter(calendar.get(), u"msg_calendar"_q);
@@ -3426,7 +3424,7 @@ void SetupAddChannelMember(
 		not_null<Window::SessionNavigation*> navigation,
 		not_null<Ui::RpWidget*> parent,
 		not_null<ChannelData*> channel) {
-	auto add = Ui::CreateChild<Ui::IconButton>(
+	auto add = Ui::CreateChild<Extera::IconPackButton>(
 		parent.get(),
 		st::infoMembersAddMember);
 	SetIconPackPainter(add.get(), u"msg_addcontact"_q);

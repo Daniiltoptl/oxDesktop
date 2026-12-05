@@ -14,17 +14,26 @@ class IconPackButton : public Ui::IconButton {
 public:
 	using Ui::IconButton::IconButton;
 
-	void setPackIcon(Fn<QString()> resourceName) {
-		_resourceName = std::move(resourceName);
+	void setIconPainter(Fn<bool(QPainter &, QRect, QColor)> painter) {
+		_iconPainter = std::move(painter);
 		IconPacks::Changes() | rpl::on_next([=] {
 			update();
 		}, lifetime());
 		update();
 	}
 
+	void setPackIcon(Fn<QString()> resourceName) {
+		setIconPainter([resourceName = std::move(resourceName)](
+				QPainter &painter,
+				QRect rect,
+				QColor) {
+			return IconPacks::Paint(painter, resourceName(), rect);
+		});
+	}
+
 protected:
 	void paintEvent(QPaintEvent *event) override {
-		if (!_resourceName) {
+		if (!_iconPainter) {
 			Ui::IconButton::paintEvent(event);
 			return;
 		}
@@ -41,12 +50,20 @@ protected:
 			position,
 			QSize(icon.width(), icon.height()));
 		const auto dpr = devicePixelRatioF();
-		const auto image = IconPacks::Resolve(
-			_resourceName(),
+		auto image = QImage(
 			QSize(
 				qMax(1, qRound(target.width() * dpr)),
-				qMax(1, qRound(target.height() * dpr))));
-		if (image.isNull()) {
+				qMax(1, qRound(target.height() * dpr))),
+			QImage::Format_ARGB32_Premultiplied);
+		image.setDevicePixelRatio(dpr);
+		image.fill(Qt::transparent);
+		auto overridePainter = QPainter(&image);
+		const auto painted = _iconPainter(
+				overridePainter,
+				QRect(QPoint(), target.size()),
+				QColor());
+		overridePainter.end();
+		if (!painted) {
 			Ui::IconButton::paintEvent(event);
 			return;
 		}
@@ -56,8 +73,30 @@ protected:
 	}
 
 private:
-	Fn<QString()> _resourceName;
+	Fn<bool(QPainter &, QRect, QColor)> _iconPainter;
 
 };
+
+inline void SetIconPainter(
+		Ui::IconButton *button,
+		Fn<bool(QPainter &, QRect, QColor)> painter) {
+	if (const auto packButton = dynamic_cast<IconPackButton*>(button)) {
+		packButton->setIconPainter(std::move(painter));
+	}
+}
+
+inline void SetPackIcon(
+		Ui::IconButton *button,
+		Fn<QString()> resourceName) {
+	if (const auto packButton = dynamic_cast<IconPackButton*>(button)) {
+		packButton->setPackIcon(std::move(resourceName));
+	}
+}
+
+inline void SetPackIcon(Ui::IconButton *button, QString resourceName) {
+	SetPackIcon(button, [resourceName = std::move(resourceName)] {
+		return resourceName;
+	});
+}
 
 } // namespace Extera

@@ -7,7 +7,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "window/window_filters_menu.h"
 #include "extera/extera_config.h"
-#include "extera/extera_icon_pack.h"
 
 #include "menu/menu_mark_as_read.h"
 #include "mainwindow.h"
@@ -744,6 +743,7 @@ base::unique_qptr<Ui::SideBarButton> FiltersMenu::prepareButton(
 		bool locked,
 		bool toBeginning,
 		const Ui::FilterTitleIcon *titleIcon) {
+	Q_UNUSED(titleIcon);
 	const auto isStatic = title.isStatic;
 	const auto paused = [=] {
 		return On(PowerSaving::kEmojiChat)
@@ -760,8 +760,6 @@ base::unique_qptr<Ui::SideBarButton> FiltersMenu::prepareButton(
 		container,
 		!id
 			? tr::marked(tr::lng_filters_all(tr::now))
-			: titleIcon
-			? Ui::FilterTitleWithoutIcon(title.text, *titleIcon)
 			: title.text,
 		buttonStyle(),
 		Core::TextContext({
@@ -785,23 +783,6 @@ base::unique_qptr<Ui::SideBarButton> FiltersMenu::prepareButton(
 		? icon
 		: Ui::FilterIcon::All);
 	raw->setIconOverride(icons.normal, icons.active);
-	const auto paintEmoji = (titleIcon && titleIcon->document)
-		? Ui::MakeFilterEmojiIcon(
-			raw,
-			*titleIcon,
-			isStatic,
-			paused)
-		: Ui::FilterEmojiIconPaint();
-	const auto paintPack = Ui::MakeFilterIconPackPainter(id
-		? icon
-		: Ui::FilterIcon::All);
-	raw->setIconPainter([=](QPainter &p, QRect rect, QColor color) {
-		return (paintEmoji && paintEmoji(p, rect, color))
-			|| (paintPack && paintPack(p, rect, color));
-	});
-	Extera::IconPacks::Changes() | rpl::on_next([=] {
-		raw->update();
-	}, raw->lifetime());
 	if (id >= 0) {
 		if (locked) {
 			// Surface a locked folder's premium-gated status and what pressing

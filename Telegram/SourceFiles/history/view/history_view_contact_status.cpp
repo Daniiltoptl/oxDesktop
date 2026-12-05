@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/history_view_contact_status.h"
 
 #include "extera/extera_config.h"
+#include "extera/extera_icon_button.h"
 #include "extera/extera_icon_pack.h"
 #include "extera/extera_streamer.h"
 #include "lang/lang_keys.h"
@@ -1128,7 +1129,7 @@ private:
 	object_ptr<Ui::FlatLabel> _name;
 	object_ptr<Ui::FlatLabel> _status;
 	object_ptr<Ui::RoundButton> _togglePaused;
-	object_ptr<Ui::IconButton> _settings;
+	object_ptr<Extera::IconPackButton> _settings;
 	rpl::event_stream<> _removeClicks;
 	rpl::event_stream<> _manageClicks;
 	base::unique_qptr<Ui::PopupMenu> _menu;
@@ -1264,7 +1265,7 @@ void BusinessBotStatus::Bar::paintEvent(QPaintEvent *e) {
 		double(style::ConvertScale(18)));
 	p.setRenderHint(QPainter::Antialiasing);
 	p.setPen(Qt::NoPen);
-	auto fill = st::historyContactStatusButton.bgColor;
+	auto fill = st::historyContactStatusButton.bgColor->c;
 	fill.setAlpha(176);
 	p.setBrush(fill);
 	p.drawRoundedRect(surface, radius, radius);

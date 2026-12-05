@@ -81,6 +81,10 @@ class ReactionFlyAnimation;
 class ChatStyle;
 } // namespace Ui
 
+namespace Extera {
+class IconPackButton;
+} // namespace Extera
+
 namespace Ui::Emoji {
 class SuggestionsController;
 } // namespace Ui::Emoji
@@ -598,11 +602,11 @@ private:
 	base::unique_qptr<Controls::CharactersLimitLabel> _charsLimitation;
 	FieldCharsCountManager _fieldCharsCountManager;
 	base::unique_qptr<Ui::IconButton> _scheduled;
-	base::unique_qptr<Ui::IconButton> _giftToUser;
+	base::unique_qptr<Extera::IconPackButton> _giftToUser;
 	base::unique_qptr<Ui::IconButton> _toggleSuggestPost;
 	bool _suggestPostActive = false;
-	base::unique_qptr<Ui::IconButton> _botKeyboardShow;
-	base::unique_qptr<Ui::IconButton> _botKeyboardHide;
+	base::unique_qptr<Extera::IconPackButton> _botKeyboardShow;
+	base::unique_qptr<Extera::IconPackButton> _botKeyboardHide;
 	rpl::variable<bool> _botCommandStartExtraGuard = true;
 
 	std::unique_ptr<InlineBots::Layout::Widget> _inlineResults;
