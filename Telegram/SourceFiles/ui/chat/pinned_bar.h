@@ -10,6 +10,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/wrap/slide_wrap.h"
 #include "base/object_ptr.h"
 
+class QPainter;
+class QWidget;
+
 namespace Ui {
 
 struct MessageBarContent;
@@ -22,10 +25,16 @@ class RpWidget;
 
 class PinnedBar final {
 public:
+	using BackdropPainter = Fn<void(
+		QPainter&,
+		not_null<QWidget*>,
+		QRect)>;
+
 	PinnedBar(
 		not_null<QWidget*> parent,
 		Fn<bool()> customEmojiPaused,
-		rpl::producer<> customEmojiPausedChanges);
+		rpl::producer<> customEmojiPausedChanges,
+		BackdropPainter backdrop = nullptr);
 	~PinnedBar();
 
 	void show();
@@ -67,6 +76,7 @@ private:
 
 	std::unique_ptr<Ui::PlainShadow> _shadow;
 	Fn<bool()> _customEmojiPaused;
+	BackdropPainter _backdrop;
 	rpl::event_stream<> _barClicks;
 	rpl::event_stream<> _barRightClicks;
 	rpl::event_stream<> _contextMenuRequested;

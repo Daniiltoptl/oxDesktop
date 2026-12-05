@@ -36,18 +36,22 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
 #include "main/main_session_settings.h"
+#include "mainwidget.h"
 #include "styles/style_chat.h"
 #include "styles/style_chat_helpers.h"
 #include "ui/chat/group_call_bar.h"
 #include "ui/chat/pinned_bar.h"
 #include "ui/chat/requests_bar.h"
 #include "ui/chat/sponsored_message_bar.h"
+#include "ui/chat/chat_theme.h"
 #include "ui/wrap/slide_wrap.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/elastic_scroll.h"
 #include "ui/widgets/popup_menu.h"
 #include "window/window_peer_menu.h"
 #include "window/window_session_controller.h"
+
+#include <QtGui/QPainter>
 
 namespace HistoryView {
 namespace {
@@ -74,6 +78,30 @@ rpl::producer<Ui::MessageBarContent> RootViewContent(
 			: sender->name();
 		return std::move(content);
 	});
+}
+
+Ui::PinnedBar::BackdropPainter PinnedBarBackdrop(
+		not_null<Window::SessionController*> controller) {
+	return [=](QPainter &p, not_null<QWidget*> widget, QRect target) {
+		const auto content = controller->content();
+		const auto fillSize = QSize(content->width(), content->height());
+		const auto &state = controller->currentChatTheme()
+			->backgroundState(fillSize);
+		const auto &background = (state.now.area == fillSize
+			&& !state.now.pixmap.isNull()) ? state.now : state.was;
+		if (background.area != fillSize || background.pixmap.isNull()) {
+			return;
+		}
+		const auto sourceOrigin = widget->mapTo(content, target.topLeft());
+		const auto source = QRect(sourceOrigin, target.size())
+			.translated(0, -content->backgroundFromY())
+			.translated(-background.x, -background.y);
+		Ui::PaintBlurredChatBackground(
+			p,
+			background,
+			target,
+			source);
+	};
 }
 
 } // namespace
@@ -364,7 +392,7 @@ rpl::producer<int> TopControls::heightValue() const {
 void TopControls::setupRootView() {
 	_repliesRootView = std::make_unique<Ui::PinnedBar>(_topBars.get(), [=] {
 		return _controller->isGifPausedAtLeastFor(Window::GifPauseReason::Any);
-	}, _controller->gifPauseLevelChanged());
+	}, _controller->gifPauseLevelChanged(), PinnedBarBackdrop(_controller));
 	_repliesRootView->setContent(rpl::combine(
 		RootViewContent(
 			_history,
@@ -822,7 +850,7 @@ void TopControls::checkPinnedBarState() {
 	_pinnedBar = std::make_unique<Ui::PinnedBar>(_topBars.get(), [=] {
 		return _controller->isGifPausedAtLeastFor(
 			Window::GifPauseReason::Any);
-	}, _controller->gifPauseLevelChanged());
+	}, _controller->gifPauseLevelChanged(), PinnedBarBackdrop(_controller));
 	auto pinnedRefreshed = Info::Profile::SharedMediaCountValue(
 		_history->peer,
 		topicRootId,

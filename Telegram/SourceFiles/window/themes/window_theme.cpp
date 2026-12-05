@@ -333,6 +333,45 @@ std::optional<QByteArray> ReadPaletteContent(
 	return schemeContent;
 }
 
+void ApplyLegacyBlueAccentRoles(
+		style::palette *palette,
+		const style::colorizer &paletteColorizer) {
+	if (!paletteColorizer) {
+		return;
+	}
+	// Some legacy Telegram palette roles still use blue even in the red
+	// Aero Delta theme. The normal hue-based accent pass only recognizes
+	// the theme's red source hue, so these active sidebar accents otherwise
+	// stay blue while the rest of the UI follows the selected system color.
+	const auto apply = [&](
+			QLatin1String key,
+			QColor source) {
+		auto roleColorizer = paletteColorizer;
+		source.getHsv(
+			&roleColorizer.was.hue,
+			&roleColorizer.was.saturation,
+			&roleColorizer.was.value);
+		roleColorizer.hueThreshold = 15;
+		const auto accent = style::colorize(source, roleColorizer);
+		if (!accent) {
+			return;
+		}
+		if (palette) {
+			palette->setColor(key, *accent);
+		} else {
+			style::main_palette::setColor(
+				key,
+				uchar(accent->red()),
+				uchar(accent->green()),
+				uchar(accent->blue()),
+				uchar(accent->alpha()));
+		}
+	};
+	apply(qstr("sideBarTextFgActive"), QColor(100, 185, 250));
+	apply(qstr("sideBarIconFgActive"), QColor(94, 181, 247));
+	apply(qstr("sideBarBadgeBg"), QColor(94, 181, 247));
+}
+
 bool LoadTheme(
 		const QByteArray &content,
 		const style::colorizer &colorizer,
@@ -412,6 +451,7 @@ bool LoadTheme(
 			out ? out->palette : *style::main_palette::get(),
 			*paletteContent);
 	}
+	ApplyLegacyBlueAccentRoles(out ? &out->palette : nullptr, paletteColorizer);
 	if (cache) {
 		if (out) {
 			cache->colors = out->palette.save();
@@ -426,7 +466,8 @@ bool LoadTheme(
 
 bool InitializeFromCache(
 		const QByteArray &content,
-		const Cached &cache) {
+		const Cached &cache,
+		const style::colorizer &colorizer) {
 	if (cache.paletteChecksum != style::palette::Checksum()) {
 		return false;
 	}
@@ -447,6 +488,7 @@ bool InitializeFromCache(
 	if (!style::main_palette::load(cache.colors)) {
 		return false;
 	}
+	ApplyLegacyBlueAccentRoles(nullptr, colorizer);
 	Background()->saveAdjustableColors();
 	if (!background.isNull()) {
 		applyBackground(std::move(background), cache.tiled, nullptr);
@@ -488,7 +530,10 @@ bool InitializeFromSaved(Saved &&saved) {
 
 	const auto editing = ReadEditingPalette();
 	GlobalBackground.createIfNull();
-	if (!editing && InitializeFromCache(saved.object.content, saved.cache)) {
+	if (!editing && InitializeFromCache(
+		saved.object.content,
+		saved.cache,
+		ColorizerForTheme(saved.object.pathAbsolute))) {
 		return true;
 	}
 

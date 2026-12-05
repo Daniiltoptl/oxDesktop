@@ -448,6 +448,75 @@ void ShowPluginError(
 	}));
 }
 
+[[nodiscard]] QString LocalizedPluginError(const QString &error) {
+	if (error == u"OBFUSCATED"_q) {
+		return tr::lng_oxd_plugin_danger_text(tr::now);
+	}
+	if (error == u"UNKNOWN_SOURCE"_q) {
+		return tr::lng_oxd_plugin_unknown_blocked(tr::now);
+	}
+	if (error.startsWith(u"CRITICAL_SECURITY_THREAT"_q)) {
+		return tr::lng_oxd_plugin_critical_threat(tr::now)
+			+ u"\n\n"_q
+			+ error.mid(u"CRITICAL_SECURITY_THREAT"_q.size()).trimmed();
+	}
+	if (error == u"OXD_PLUGIN_SAFE_MODE"_q
+		|| error == u"Installed, but plugins cannot run while safe mode is enabled."_q) {
+		return tr::lng_oxd_safe_mode_blocked(tr::now);
+	}
+	const auto requirementsCode = u"OXD_PLUGIN_REQUIREMENTS_FAILED:"_q;
+	const auto legacyRequirementsPrefix = u"Requirements installation failed:"_q;
+	if (error.startsWith(requirementsCode)) {
+		return tr::lng_oxd_plugin_requirements_failed(tr::now)
+			+ error.mid(requirementsCode.size());
+	} else if (error.startsWith(legacyRequirementsPrefix)) {
+		return tr::lng_oxd_plugin_requirements_failed(tr::now)
+			+ error.mid(legacyRequirementsPrefix.size());
+	}
+	const auto crashCode = u"OXD_PLUGIN_CRASHED:"_q;
+	if (error.startsWith(crashCode)) {
+		const auto detailsStart = error.indexOf(u"\n"_q, crashCode.size());
+		if (detailsStart > 0) {
+			return tr::lng_oxd_plugin_crashed(tr::now)
+				+ error.mid(detailsStart);
+		}
+		return tr::lng_oxd_plugin_crashed(tr::now);
+	}
+	const auto crashPrefix = u"Plugin disabled after a crash in "_q;
+	if (error.startsWith(crashPrefix)) {
+		const auto detailsStart = error.indexOf(u":\n"_q, crashPrefix.size());
+		if (detailsStart > 0) {
+			return tr::lng_oxd_plugin_crashed(tr::now)
+				+ error.mid(detailsStart + 1);
+		}
+		return tr::lng_oxd_plugin_crashed(tr::now) + u"\n"_q + error;
+	}
+	return error;
+}
+
+[[nodiscard]] QString PluginErrorLabel(const QString &error) {
+	if (error == u"OBFUSCATED"_q
+		|| error.startsWith(u"CRITICAL_SECURITY_THREAT"_q)) {
+		return tr::lng_oxd_plugin_danger_title(tr::now);
+	}
+	if (error == u"UNKNOWN_SOURCE"_q) {
+		return tr::lng_extera_plugins_unknown(tr::now);
+	}
+	if (error == u"OXD_PLUGIN_SAFE_MODE"_q
+		|| error == u"Installed, but plugins cannot run while safe mode is enabled."_q) {
+		return tr::lng_extera_plugins_safe(tr::now);
+	}
+	if (error.startsWith(u"OXD_PLUGIN_REQUIREMENTS_FAILED:"_q)
+		|| error.startsWith(u"Requirements installation failed:"_q)) {
+		return tr::lng_extera_plugins_install_failed(tr::now);
+	}
+	if (error.startsWith(u"OXD_PLUGIN_CRASHED:"_q)
+		|| error.startsWith(u"Plugin disabled after a crash in "_q)) {
+		return tr::lng_oxd_plugin_crashed(tr::now);
+	}
+	return error.trimmed().split('\n').last();
+}
+
 constexpr auto kPuzzleSvg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='#ffffff' d='M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z'/></svg>";
 
 [[nodiscard]] QImage PuzzleImage(int size, QColor color) {
@@ -926,13 +995,14 @@ void FillPluginsList(
 						st::boxLabel),
 					st::exteraPluginDescriptionPadding);
 			}
-			const auto error = info.value(u"error"_q).toString();
+			const auto rawError = info.value(u"error"_q).toString();
+			const auto error = LocalizedPluginError(rawError);
 			const auto name = info.value(u"name"_q).toString();
 			if (!error.isEmpty()) {
 				const auto errorLink = card->add(
 					object_ptr<Ui::LinkButton>(
 						card,
-						error.trimmed().split('\n').last()),
+						PluginErrorLabel(rawError)),
 					st::exteraPluginDescriptionPadding);
 				errorLink->setClickedCallback([=] {
 					ShowPluginError(controller, name, error);

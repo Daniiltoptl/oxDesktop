@@ -542,20 +542,48 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
 		: -st::topBarHeight;
 	const auto slidingTop = std::max(selectedButtonsTop, searchFieldTop);
 
-	p.fillRect(QRect(0, 0, width(), st::topBarHeight), st::topBarBg);
 	const auto topOverride = Extera::Plugins::GetUiOverride(u"chat.top_bar"_q);
-	if (topOverride || (Extera::Bool(u"material_design"_q) && Extera::Bool(u"ox_md3_chats"_q, true))) {
+	const auto materialChat = Extera::Bool(u"material_design"_q)
+		&& Extera::Bool(u"ox_md3_chats"_q, true);
+	if (materialChat && !topOverride) {
+		const auto theme = _controller->currentChatTheme();
+		const auto fillSize = QSize(
+			_controller->content()->width(),
+			_controller->content()->height());
+		const auto &state = theme->backgroundState(fillSize);
+		const auto &blur = (state.now.area == fillSize
+			&& !state.now.pixmap.isNull()) ? state.now : state.was;
+		if (blur.area == fillSize && !blur.pixmap.isNull()) {
+			const auto target = QRect(0, 0, width(), st::topBarHeight);
+			const auto sourceOrigin = mapTo(
+				_controller->content(),
+				target.topLeft());
+			const auto source = QRect(sourceOrigin, target.size())
+				.translated(0, -_controller->content()->backgroundFromY())
+				.translated(-blur.x, -blur.y);
+			p.save();
+			p.setClipRect(target);
+			Ui::PaintBlurredChatBackground(p, blur, target, source);
+			p.restore();
+		}
+	}
+	auto background = st::topBarBg->c;
+	if (materialChat && !topOverride) {
+		background.setAlpha(190);
+	}
+	p.fillRect(QRect(0, 0, width(), st::topBarHeight), background);
+	if (topOverride || materialChat) {
 		auto tint = (topOverride && topOverride->bgColor)
 			? *topOverride->bgColor
-			: st::windowSubTextFg->c;
+			: st::windowBgActive->c;
 		tint.setAlpha((topOverride && topOverride->alpha >= 0)
 			? topOverride->alpha
-			: (Extera::Bool(u"ox_md3_glow"_q, true) ? 12 : 6));
+			: (Extera::Bool(u"ox_md3_glow"_q, true) ? 8 : 4));
 		p.fillRect(QRect(0, 0, width(), st::topBarHeight), tint);
 		auto line = (topOverride && topOverride->borderColor)
 			? *topOverride->borderColor
-			: st::windowSubTextFg->c;
-		line.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 35 : 20);
+			: st::windowBgActive->c;
+		line.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 42 : 28);
 		p.fillRect(QRect(0, st::topBarHeight - 1, width(), 1), line);
 	}
 	if (slidingTop < 0) {

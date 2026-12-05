@@ -421,7 +421,6 @@ impl InstallerApp {
         graphics.fill_rect(0, 0, width, banner_dst_h, COLOR_SURFACE);
         graphics.fill_rounded_rect(width - 172, -62, 208, 208, 104, 0x33273A50);
         graphics.fill_rounded_rect(width - 126, -16, 116, 116, 58, 0x44273A50);
-        graphics.fill_rect(0, banner_dst_h - 2, width, 2, COLOR_ACCENT);
         if let Some(logo) = &self.logo_img {
             logo.draw(graphics.raw(), 32, 30, 76, 76);
         }
@@ -604,10 +603,14 @@ impl InstallerApp {
         );
     }
 
-    fn render_installing(&self, hdc: HDC, graphics: &GdiGraphics, width: i32, _height: i32) {
+    fn render_installing(&self, hdc: HDC, graphics: &GdiGraphics, width: i32, height: i32) {
         let logo_size = 72;
         let logo_x = (width - logo_size) / 2;
-        let logo_y = 84;
+        // Center the logo, localized labels, and progress track as one group.
+        // The previous fixed top offset left substantially more empty space
+        // below the progress bar than above the logo.
+        let content_height = 172;
+        let logo_y = ((height - content_height) / 2).max(28);
 
         if let Some(logo) = &self.logo_img {
             logo.draw(graphics.raw(), logo_x, logo_y, logo_size, logo_size);
@@ -628,17 +631,18 @@ impl InstallerApp {
             DrawTextW(hdc, sub_str.as_ptr(), -1, &mut r_sub, 0x00000001 | 0x00000020);
         }
 
-        let bar_w = 380;
-        let bar_h = 6;
+        let bar_w = 380.min((width - 72).max(200));
+        let bar_h = 8;
         let bar_x = (width - bar_w) / 2;
-        let bar_y = 242;
+        let bar_y = logo_y + 158;
 
-        graphics.fill_rounded_rect(bar_x, bar_y, bar_w, bar_h, 3, COLOR_SURFACE);
-        graphics.draw_rounded_rect(bar_x, bar_y, bar_w, bar_h, 3, COLOR_BORDER, 1.0);
+        graphics.fill_rounded_rect(bar_x, bar_y, bar_w, bar_h, 4, COLOR_SURFACE);
+        graphics.draw_rounded_rect(bar_x, bar_y, bar_w, bar_h, 4, COLOR_BORDER, 1.0);
 
         let fill_w = ((bar_w as f32) * (self.progress_percent as f32 / 100.0)) as i32;
-        if fill_w > 4 {
-            graphics.fill_rounded_rect(bar_x, bar_y, fill_w, bar_h, 3, COLOR_ACCENT);
+        if fill_w > 0 {
+            let fill_w = fill_w.max(bar_h).min(bar_w);
+            graphics.fill_rounded_rect(bar_x, bar_y, fill_w, bar_h, 4, COLOR_ACCENT);
         }
     }
 

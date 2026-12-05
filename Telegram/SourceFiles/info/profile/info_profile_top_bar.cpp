@@ -551,7 +551,12 @@ TopBar::TopBar(
 				}
 			});
 		} else {
-			_badge->setPremiumClickCallback([controller, peer = _peer] {
+			const auto weak = base::make_weak(controller);
+			_badge->setPremiumClickCallback([weak, peer = _peer] {
+				const auto controller = weak.get();
+				if (!controller) {
+					return;
+				}
 				if (peer->isSelf() && Extera::BadgeKindFor(peer) != Extera::BadgeKind::None) {
 					const auto custom = Extera::BadgeCustomText(peer);
 					if (!custom.isEmpty()) {

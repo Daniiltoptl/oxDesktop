@@ -22,7 +22,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/style/style_palette_colorizer.h"
 
 #include <crl/crl_async.h>
+#include <array>
+#include <cmath>
 #include <QtGui/QGuiApplication>
+#include <QtGui/QPainter>
 
 namespace Ui {
 namespace {
@@ -307,6 +310,94 @@ CachedBackground::CachedBackground(CacheBackgroundResult &&result)
 , giftArea(result.giftArea)
 , giftRotation(result.giftRotation)
 , waitingForNegativePattern(result.waitingForNegativePattern) {
+}
+
+QImage BlurredChatBackground(const CachedBackground &background) {
+	if (background.pixmap.isNull()) {
+		return {};
+	}
+	struct Entry {
+		qint64 key = 0;
+		QSize size;
+		qreal ratio = 1.;
+		QImage image;
+		quint64 used = 0;
+	};
+	static auto entries = std::array<Entry, 4>();
+	static auto clock = quint64(0);
+	const auto key = background.pixmap.cacheKey();
+	const auto size = background.pixmap.size();
+	const auto ratio = background.pixmap.devicePixelRatioF();
+	for (auto &entry : entries) {
+		if (entry.key == key
+			&& entry.size == size
+			&& entry.ratio == ratio
+			&& !entry.image.isNull()) {
+			entry.used = ++clock;
+			return entry.image;
+		}
+	}
+
+	// Blur a 1/4-size wallpaper once per source pixmap. This keeps the cache
+	// small and makes repainting while typing or scrolling a cheap image crop.
+	const auto target = QSize(
+		std::max(1, size.width() / 4),
+		std::max(1, size.height() / 4));
+	auto image = background.pixmap.toImage().convertToFormat(
+		QImage::Format_ARGB32_Premultiplied);
+	image.setDevicePixelRatio(1.);
+	image = image.scaled(
+		target,
+		Qt::IgnoreAspectRatio,
+		Qt::SmoothTransformation);
+	image = Images::BlurLargeImage(
+		std::move(image),
+		std::max(1, int(std::round(18. * ratio / 4.))));
+	image.setDevicePixelRatio(1.);
+
+	auto oldest = &entries.front();
+	for (auto &entry : entries) {
+		if (entry.image.isNull() || entry.used < oldest->used) {
+			oldest = &entry;
+		}
+	}
+	*oldest = Entry{
+		.key = key,
+		.size = size,
+		.ratio = ratio,
+		.image = image,
+		.used = ++clock,
+	};
+	return image;
+}
+
+void PaintBlurredChatBackground(
+		QPainter &p,
+		const CachedBackground &background,
+		QRect target,
+		QRect source) {
+	if (target.isEmpty() || source.isEmpty() || background.pixmap.isNull()) {
+		return;
+	}
+	const auto image = BlurredChatBackground(background);
+	if (image.isNull()) {
+		return;
+	}
+	const auto ratio = background.pixmap.devicePixelRatioF();
+	const auto logicalSize = QSize(
+		qRound(background.pixmap.width() / ratio),
+		qRound(background.pixmap.height() / ratio));
+	if (logicalSize.isEmpty()) {
+		return;
+	}
+	const auto sx = image.width() / float64(logicalSize.width());
+	const auto sy = image.height() / float64(logicalSize.height());
+	const auto sourceRect = QRectF(
+		source.x() * sx,
+		source.y() * sy,
+		source.width() * sx,
+		source.height() * sy);
+	p.drawImage(QRectF(target), image, sourceRect);
 }
 
 ChatTheme::ChatTheme() {

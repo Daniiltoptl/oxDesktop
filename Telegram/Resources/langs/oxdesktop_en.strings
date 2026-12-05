@@ -764,3 +764,7 @@
 "lng_oxd_plugin_unsupported_title" = "Some plugin APIs are unsupported";
 "lng_oxd_plugin_unsupported" = "These API calls are not implemented in the desktop version of oxDesktop:";
 "lng_oxd_plugin_dependencies" = "Installed when you enable the plugin:";
+
+"lng_oxd_plugin_critical_threat" = "A critical security threat was detected in this plugin. It has been blocked. Review the plugin source and its security report before enabling it.";
+"lng_oxd_plugin_crashed" = "Plugin disabled after a crash";
+"lng_oxd_plugin_requirements_failed" = "Could not install this plugin's dependencies:";

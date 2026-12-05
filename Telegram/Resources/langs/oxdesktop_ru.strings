@@ -768,3 +768,7 @@
 "lng_oxd_plugin_unsupported_title" = "Некоторые API плагина не поддерживаются";
 "lng_oxd_plugin_unsupported" = "Эти вызовы API не реализованы в десктопной версии oxDesktop:";
 "lng_oxd_plugin_dependencies" = "Будут установлены при включении плагина:";
+
+"lng_oxd_plugin_critical_threat" = "В плагине обнаружена критическая угроза безопасности. Плагин заблокирован. Проверьте его исходный код и отчёт безопасности перед включением.";
+"lng_oxd_plugin_crashed" = "Плагин отключён после сбоя";
+"lng_oxd_plugin_requirements_failed" = "Не удалось установить зависимости плагина:";

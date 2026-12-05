@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "ui/chat/pinned_bar.h"
 
+#include "extera/extera_config.h"
+
 #include "ui/chat/message_bar.h"
 #include "ui/effects/spoiler_mess.h"
 #include "ui/widgets/shadow.h"
@@ -16,16 +18,20 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/palette.h"
 
 #include <QtGui/QtEvents>
+#include <QtGui/QLinearGradient>
+#include <QtGui/QPainterPath>
 
 namespace Ui {
 
 PinnedBar::PinnedBar(
 	not_null<QWidget*> parent,
 	Fn<bool()> customEmojiPaused,
-	rpl::producer<> customEmojiPausedChanges)
+rpl::producer<> customEmojiPausedChanges,
+BackdropPainter backdrop)
 : _wrap(parent, object_ptr<RpWidget>(parent))
 , _shadow(std::make_unique<PlainShadow>(_wrap.parentWidget()))
-, _customEmojiPaused(std::move(customEmojiPaused)) {
+, _customEmojiPaused(std::move(customEmojiPaused))
+, _backdrop(std::move(backdrop)) {
 	_wrap.hide(anim::type::instant);
 	_shadow->hide();
 
@@ -39,10 +45,65 @@ PinnedBar::PinnedBar(
 
 	_wrap.entity()->paintRequest(
 	) | rpl::on_next([=](QRect clip) {
-		QPainter(_wrap.entity()).fillRect(clip, st::historyPinnedBg);
-	}, lifetime());
-	_wrap.setAttribute(Qt::WA_OpaquePaintEvent);
+		auto p = QPainter(_wrap.entity());
+		const auto material = Extera::Bool(u"material_design"_q)
+			&& Extera::Bool(u"ox_md3_chats"_q, true);
+		_wrap.setAttribute(Qt::WA_OpaquePaintEvent, !material);
+		if (!material) {
+			p.fillRect(clip, st::historyPinnedBg);
+			return;
+		}
 
+		const auto surface = QRectF(_wrap.entity()->rect()).adjusted(
+			style::ConvertScale(8),
+			style::ConvertScale(3),
+			-style::ConvertScale(8),
+			-style::ConvertScale(3));
+		if (surface.width() <= 0. || surface.height() <= 0.) {
+			return;
+		}
+		const auto radius = std::min(
+			surface.height() / 2.,
+			double(style::ConvertScale(16)));
+		p.setRenderHint(QPainter::Antialiasing);
+		p.setPen(Qt::NoPen);
+		p.setBrush(QColor(0, 0, 0, 12));
+		p.drawRoundedRect(
+			surface.translated(0., style::ConvertScale(2)),
+			radius + 1.,
+			radius + 1.);
+		if (_backdrop) {
+			p.save();
+			auto shape = QPainterPath();
+			shape.addRoundedRect(surface, radius, radius);
+			p.setClipPath(shape);
+			_backdrop(p, _wrap.entity(), surface.toAlignedRect());
+			p.restore();
+		}
+
+		auto fill = st::historyPinnedBg->c;
+		fill.setAlpha(194);
+		p.setBrush(fill);
+		p.drawRoundedRect(surface, radius, radius);
+
+		auto highlight = st::windowBgActive->c;
+		highlight.setAlpha(14);
+		auto wash = QLinearGradient(surface.topLeft(), surface.bottomLeft());
+		wash.setColorAt(0., highlight);
+		highlight.setAlpha(0);
+		wash.setColorAt(1., highlight);
+		p.setBrush(wash);
+		p.drawRoundedRect(
+			surface.adjusted(1., 1., -1., -1.),
+			std::max(0., radius - 1.),
+			std::max(0., radius - 1.));
+
+		auto outline = st::windowBgActive->c;
+		outline.setAlpha(40);
+		p.setBrush(Qt::NoBrush);
+		p.setPen(QPen(outline, 1.));
+		p.drawRoundedRect(surface, radius, radius);
+	}, lifetime());
 	if (customEmojiPausedChanges) {
 		std::move(
 			customEmojiPausedChanges

@@ -1,10 +1,10 @@
-7.4.7 (03.12.2026)
+﻿7.4.7 (06.12.2026)
 
 Ru:
-- Плагины: закрепление больше не скрывает список, меню карточки позволяет открыть расположение файла, а анимированные премиум-эмодзи из набора отображаются как иконки.
-- В профиле бота появилась команда «Заблокировать и удалить чат» с предварительно выбранной блокировкой в окне подтверждения.
-- Для плагинов, использующих Beautiful Soup и requests, клиент определяет зависимости по импортам и сообщает, когда установку удерживает безопасный режим.
-- Дополнен испанский перевод настроек, предупреждений плагинов и новых функций клиента.
+- Плагины: закрепление больше не скрывает список, меню карточки позволяет открыть расположение файла, а анимированные премиум-эмодзи из набора отображаются как иконки ([Плагины](tg://settings/extera)).
+- В профиле бота появилась команда «Заблокировать и удалить чат» с предварительно выбранной блокировкой в окне подтверждения ([Поддержка](tg://support)).
+- Для плагинов, использующих Beautiful Soup и requests, клиент определяет зависимости по импортам и сообщает, когда установку удерживает безопасный режим ([Плагины](tg://settings/extera)).
+- Дополнен испанский перевод настроек, предупреждений плагинов и новых функций клиента ([Перевод](tg://settings/extera)).
 - Новое оформление чатов и навигации Material Design 3 с настройками внешнего вида ([Оформление](tg://settings/extera/appearance?=material_design))
 - Настройки размера стикеров, цвета и прозрачности пометки удалённых сообщений ([Сообщения](tg://settings/extera/chats))
 - Распознавание текста на фотографиях: команда в меню изображения и кнопка в просмотрщике ([Перевод](tg://settings/extera))
@@ -12,26 +12,27 @@ Ru:
 - Настройки Ghost Mode для онлайн-статуса, прочтения и индикатора набора ([Конфиденциальность](tg://settings/extera?highlight=ghost_mode))
 - Режим стримера с настройками скрытия данных и защиты от захвата экрана ([Режим стримера](tg://settings/extera?highlight=streamer_mode))
 - Монохромные emoji в названиях папок могут служить их иконками ([Папки](tg://settings/folders))
-- Улучшения редактора видео, чек-листов, экспорта сообщений и восстановления воспроизведения после ошибки загрузки
+- Улучшения редактора видео, чек-листов, экспорта сообщений и восстановления воспроизведения после ошибки загрузки ([Настройки](tg://settings/extera))
 - Покупка личного бейджа oxDesktop в боте; бейдж виден пользователям oxDesktop ([Открыть бота](https://t.me/oxsup_bot))
 - AppImage и установщик для Linux; обновлённый установщик Windows ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
-- Установщик Windows: баннер и подписи следуют выбранному языку, экран установки выровнен по центру, удаление стало безопаснее
-- Плагины: установка зависимостей восстанавливается после сбоя сети и не оставляет повреждённые файлы; для опасных плагинов доступна осознанная ручная установка с задержкой 15 и 3 секунды
-- Исправлены текстовые бейджи без кастомного эмодзи, цитирование локально сохранённого удалённого сообщения и возврат к прямому подключению после отказа встроенного обхода
-- Нажатие на бейдж открывает обновлённое окно в стиле Material Design 3 с 3D-моделью, ролью, номером и покупкой бейджа в боте
-- Локальная история онлайна: клиент запоминает время, когда видел пользователя в сети, и показывает его после перезапуска, даже если сервер скрывает статус
-- Удаление Windows: «Удалить все» очищает tdata, «Оставить данные» сохраняет tdata; компоненты, Python/OCR и логи удаляются в обоих режимах
-- Установщик Windows: экран успешной установки центрирован по вертикали, галочка аккуратно стоит на логотипе, чекбокс и кнопка образуют единый центрированный блок
-- Настройки: меню сообщений вынесено в отдельную секцию, длинный раздел «Сообщения» стал компактнее
-- Оформление: если файл пользовательского шрифта пропал, клиент возвращается к системному шрифту вместо сломанной типографики
-- Установщик Windows: содержимое сжимается XZ вместо zstd — установщик заметно меньше; деинсталлятор локализован на RU/EN/ES/BE/UK
+- Установщик Windows: баннер и подписи следуют выбранному языку, экран установки выровнен по центру, удаление стало безопаснее ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
+- Плагины: установка зависимостей восстанавливается после сбоя сети и не оставляет повреждённые файлы; для опасных плагинов доступна осознанная ручная установка с задержкой 15 и 3 секунды ([Плагины](tg://settings/extera))
+- Исправлены текстовые бейджи без кастомного эмодзи, цитирование локально сохранённого удалённого сообщения ([Сообщения](tg://settings/extera/chats)) и возврат к прямому подключению после отказа встроенного обхода ([Прокси](tg://settings/proxy))
+- Нажатие на бейдж открывает обновлённое окно в стиле Material Design 3 с 3D-моделью, ролью, номером и покупкой бейджа в боте ([Открыть бота](https://t.me/oxsup_bot))
+- Локальная история онлайна: клиент запоминает время, когда видел пользователя в сети, и показывает его после перезапуска, даже если сервер скрывает статус ([Ghost Mode](tg://settings/extera?highlight=ghost_mode))
+- Удаление Windows: «Удалить все» очищает tdata, «Оставить данные» сохраняет tdata; компоненты, Python/OCR и логи удаляются в обоих режимах ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
+- Установщик Windows: экран успешной установки центрирован по вертикали, галочка аккуратно стоит на логотипе, чекбокс и кнопка образуют единый центрированный блок ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
+- Настройки: меню сообщений вынесено в отдельную секцию, длинный раздел «Сообщения» стал компактнее ([Сообщения](tg://settings/extera/chats))
+- Оформление: если файл пользовательского шрифта пропал, клиент возвращается к системному шрифту вместо сломанной типографики ([Оформление](tg://settings/extera/appearance?=material_design))
+- Установщик Windows: содержимое сжимается XZ вместо zstd — установщик заметно меньше; деинсталлятор локализован на RU/EN/ES/BE/UK ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
 - Обновлён испанский перевод благодаря участникам Crowdin ([Перевод проекта](tg://settings/extera))
+- Плагины: предупреждения об опасных источниках, безопасном режиме, сбоях и ошибках установки зависимостей теперь показываются на языке клиента; смена языка обновляет локаль Python-хост ([Плагины](tg://settings/extera))
 
 En:
-- Pinning a plugin no longer hides the list. Its menu can reveal the plugin file, and animated premium emoji packs now provide icon thumbnails.
-- Bot profiles offer a Block and delete chat action with blocking selected in the confirmation dialog.
-- The plugin manager detects Beautiful Soup and requests imports and explains when safe mode prevents dependency installation.
-- Expanded Spanish translations for settings, plugin warnings, and newer client features.
+- Pinning a plugin no longer hides the list. Its menu can reveal the plugin file, and animated premium emoji packs now provide icon thumbnails ([Plugins](tg://settings/extera)).
+- Bot profiles offer a Block and delete chat action with blocking selected in the confirmation dialog ([Support](tg://support)).
+- The plugin manager detects Beautiful Soup and requests imports and explains when safe mode prevents dependency installation ([Plugins](tg://settings/extera)).
+- Expanded Spanish translations for settings, plugin warnings, and newer client features ([Translation](tg://settings/extera)).
 - Material Design 3 chat and navigation styling with appearance controls ([Appearance](tg://settings/extera/appearance?=material_design))
 - Sticker size, deleted-message marker color and opacity controls ([Messages](tg://settings/extera/chats))
 - Text recognition in photos from the image menu and media viewer ([Translation](tg://settings/extera))
@@ -39,20 +40,21 @@ En:
 - Ghost Mode controls for online status, read receipts and typing indicators ([Privacy](tg://settings/extera?highlight=ghost_mode))
 - Streamer Mode controls for hidden information and screen capture protection ([Streamer Mode](tg://settings/extera?highlight=streamer_mode))
 - Use leading monochrome emoji as folder icons ([Folders](tg://settings/folders))
-- Improvements to video editing, checklists, message exports and playback recovery after a download error
+- Improvements to video editing, checklists, message exports and playback recovery after a download error ([Settings](tg://settings/extera))
 - Get a personal oxDesktop badge through the bot; badges are visible to oxDesktop users ([Open bot](https://t.me/oxsup_bot))
 - AppImage and installer for Linux, plus an updated Windows installer ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
-- Windows installer: the banner and captions follow the chosen language, the installing screen is centred, and uninstallation is safer
-- Plugins: dependency installation now recovers after network failures without leaving broken files; dangerous plugins can be force-installed after deliberate 15-second and 3-second cooldowns
-- Fixed text-only badges without a custom emoji, quoting locally kept deleted messages, and returning to a direct connection after the built-in bypass fails
-- Clicking a badge opens an updated Material Design 3 dialog with the 3D model, role, number and badge purchase through the bot
-- Local online history: the client remembers when it saw a user online and shows that time after a restart, even when the server hides the status
-- Windows uninstall: "Remove all data" clears tdata, while "Keep data" preserves it; runtime components, Python/OCR and logs are removed in both modes
-- Windows installer: the success screen is vertically centred, the success mark sits on the logo, and the checkbox and button form one centred block
-- Settings: the message menu now lives in its own section, making the long message settings page more compact
-- Appearance: a missing custom font file now falls back to the system font instead of broken typography
-- Windows installer: the payload is now compressed with XZ instead of zstd, so the installer is noticeably smaller; the uninstaller is localized into RU/EN/ES/BE/UK and explains the profile removal more precisely
+- Windows installer: the banner and captions follow the chosen language, the installing screen is centred, and uninstallation is safer ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
+- Plugins: dependency installation now recovers after network failures without leaving broken files; dangerous plugins can be force-installed after deliberate 15-second and 3-second cooldowns ([Plugins](tg://settings/extera))
+- Fixed text-only badges without a custom emoji, quoting locally kept deleted messages ([Messages](tg://settings/extera/chats)), and returning to a direct connection after the built-in bypass fails ([Proxy](tg://settings/proxy))
+- Clicking a badge opens an updated Material Design 3 dialog with the 3D model, role, number and badge purchase through the bot ([Open bot](https://t.me/oxsup_bot))
+- Local online history: the client remembers when it saw a user online and shows that time after a restart, even when the server hides the status ([Ghost Mode](tg://settings/extera?highlight=ghost_mode))
+- Windows uninstall: "Remove all data" clears tdata, while "Keep data" preserves it; runtime components, Python/OCR and logs are removed in both modes ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
+- Windows installer: the success screen is vertically centred, the success mark sits on the logo, and the checkbox and button form one centred block ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
+- Settings: the message menu now lives in its own section, making the long message settings page more compact ([Messages](tg://settings/extera/chats))
+- Appearance: a missing custom font file now falls back to the system font instead of broken typography ([Appearance](tg://settings/extera/appearance?=material_design))
+- Windows installer: the payload is now compressed with XZ instead of zstd, so the installer is noticeably smaller; the uninstaller is localized into RU/EN/ES/BE/UK and explains the profile removal more precisely ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
 - Spanish translation updates from Crowdin contributors ([Project translation](tg://settings/extera))
+- Plugin warnings for dangerous sources, safe mode, crashes and dependency installation failures now follow the client language; changing the language updates the Python host too ([Plugins](tg://settings/extera)).
 
 7.4.4 (21.11.2026)
 

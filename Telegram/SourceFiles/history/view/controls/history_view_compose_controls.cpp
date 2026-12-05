@@ -136,12 +136,16 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_peer_menu.h"
 #include "window/window_session_controller.h"
 #include "mainwindow.h"
+#include "mainwidget.h"
 #include "styles/style_calls.h"
 #include "styles/style_chat.h"
 #include "styles/style_chat_helpers.h"
 #include "styles/style_credits.h"
 #include "styles/style_iv.h"
 #include "styles/style_layers.h"
+
+#include <QtGui/QLinearGradient>
+#include <QtGui/QPainterPath>
 
 namespace HistoryView {
 namespace {
@@ -5731,15 +5735,71 @@ void ComposeControls::paintBackground(QPainter &p, QRect full, QRect clip) {
 			return;
 		}
 		auto hq = PainterHighQualityEnabler(p);
-		auto fill = st::historyComposeAreaBg->c;
-		fill.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 214 : 228);
-		auto outline = st::historyComposeIconFg->c;
-		outline.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 42 : 24);
-		p.setBrush(fill);
-		p.setPen(QPen(outline, 1.));
 		const auto radius = std::min(
 			surface.height() / 2.,
 			double(style::ConvertScale(28)));
+
+		// Keep the chat wallpaper visible through the composer. The old, nearly
+		// opaque fill made the rounded surface look like a flat slab and hid the
+		// content behind it, even when the MD3 chat style was enabled.
+		p.setPen(Qt::NoPen);
+		p.setBrush(QColor(0, 0, 0, 18));
+		p.drawRoundedRect(
+			surface.translated(0., style::ConvertScale(3)),
+			radius + 2.,
+			radius + 2.);
+
+		const auto content = _regularWindow->content();
+		const auto fillSize = QSize(content->width(), content->height());
+		const auto &state = _regularWindow->currentChatTheme()
+			->backgroundState(fillSize);
+		const auto &background = (state.now.area == fillSize
+			&& !state.now.pixmap.isNull()) ? state.now : state.was;
+		if (background.area == fillSize && !background.pixmap.isNull()) {
+			const auto target = surface.toAlignedRect();
+			const auto sourceOrigin = _wrap->mapTo(
+				content,
+				target.topLeft());
+			const auto source = QRect(sourceOrigin, target.size())
+				.translated(0, -content->backgroundFromY())
+				.translated(-background.x, -background.y);
+			p.save();
+			auto shape = QPainterPath();
+			shape.addRoundedRect(surface, radius, radius);
+			p.setClipPath(shape);
+			Ui::PaintBlurredChatBackground(
+				p,
+				background,
+				target,
+				source);
+			p.restore();
+		}
+
+		auto fill = st::historyComposeAreaBg->c;
+		fill.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 178 : 192);
+		p.setBrush(fill);
+		p.drawRoundedRect(surface, radius, radius);
+
+		// A faint primary-color wash gives this elevated surface some MD3
+		// character without competing with the typed text or chat wallpaper.
+		auto highlight = st::windowBgActive->c;
+		highlight.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 22 : 12);
+		auto wash = QLinearGradient(surface.topLeft(), surface.bottomLeft());
+		wash.setColorAt(0., highlight);
+		highlight.setAlpha(0);
+		wash.setColorAt(1., highlight);
+		p.setBrush(wash);
+		p.drawRoundedRect(
+			surface.adjusted(1., 1., -1., -1.),
+			std::max(0., radius - 1.),
+			std::max(0., radius - 1.));
+
+		auto outline = Extera::Bool(u"ox_md3_glow"_q, true)
+			? st::windowBgActive->c
+			: st::historyComposeIconFg->c;
+		outline.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 58 : 36);
+		p.setBrush(Qt::NoBrush);
+		p.setPen(QPen(outline, 1.));
 		p.drawRoundedRect(surface, radius, radius);
 		return;
 	}

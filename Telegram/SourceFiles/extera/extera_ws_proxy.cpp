@@ -11,7 +11,9 @@
 #include <atomic>
 #include <algorithm>
 #include <QtCore/QDir>
+#include <QtCore/QDateTime>
 #include <QtCore/QFileInfo>
+#include <QtCore/QFile>
 #include <QtCore/QPointer>
 #include <QtCore/QProcess>
 #include <QtCore/QRandomGenerator>
@@ -157,6 +159,37 @@ void ScheduleRestart() {
 	state.restartTimer->callOnce(kRestartDelay);
 }
 
+[[nodiscard]] bool PreservePreviousProxyLog(const QString &path) {
+	if (!QFileInfo::exists(path)) {
+		return true;
+	}
+	const auto info = QFileInfo(path);
+	const auto stamp = QDateTime::currentDateTime().toString(
+		"yyyyMMdd_HHmmss_zzz");
+	for (auto suffix = 0; suffix != 100; ++suffix) {
+		const auto backup = info.dir().filePath(
+			info.completeBaseName()
+			+ u"_"_q
+			+ stamp
+			+ (suffix ? u"_"_q + QString::number(suffix) : QString())
+			+ u"."_q
+			+ info.suffix());
+		if (QFileInfo::exists(backup)) {
+			continue;
+		}
+		auto current = QFile(path);
+		if (current.rename(backup)) {
+			LOG(("oxWsProxy: preserved previous log as %1").arg(backup));
+			return true;
+		}
+		LOG(("oxWsProxy: could not preserve log '%1': %2"
+			).arg(path, current.errorString()));
+		return false;
+	}
+	LOG(("oxWsProxy: could not create a unique backup name for '%1'").arg(path));
+	return false;
+}
+
 void Launch() {
 	auto &state = Instance();
 	if (state.process) {
@@ -193,6 +226,10 @@ void Launch() {
 	const auto logDir = cWorkingDir();
 	QDir().mkpath(logDir);
 	const auto logFile = logDir + u"ox_ws_proxy.log"_q;
+	PreservePreviousProxyLog(logFile);
+	// Older builds wrote this name. Preserve it too if it is still present in
+	// the working directory, while the new child continues using ox_ws_proxy.log.
+	PreservePreviousProxyLog(logDir + u"tg_ws_proxy.log"_q);
 
 	process->setWorkingDirectory(QFileInfo(nativeBin).absolutePath());
 	process->setProgram(nativeBin);

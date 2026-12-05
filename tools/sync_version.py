@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 tools/sync_version.py - oxDesktop Single Source of Truth Version Synchronizer.

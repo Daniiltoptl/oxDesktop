@@ -232,6 +232,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <QtCore/QMimeData>
 #include <QtGui/QClipboard>
 #include <QtGui/QGuiApplication>
+#include <QtGui/QLinearGradient>
+#include <QtGui/QPainterPath>
 
 namespace {
 
@@ -9973,7 +9975,29 @@ void HistoryWidget::checkPinnedBarState() {
 	_pinnedBar = std::make_unique<Ui::PinnedBar>(_topBars.get(), [=] {
 		return controller()->isGifPausedAtLeastFor(
 			Window::GifPauseReason::Any);
-	}, controller()->gifPauseLevelChanged());
+	}, controller()->gifPauseLevelChanged(), [=](
+			QPainter &p,
+			not_null<QWidget*> widget,
+			QRect target) {
+		const auto content = controller()->content();
+		const auto fillSize = QSize(content->width(), content->height());
+		const auto &state = controller()->currentChatTheme()
+			->backgroundState(fillSize);
+		const auto &background = (state.now.area == fillSize
+			&& !state.now.pixmap.isNull()) ? state.now : state.was;
+		if (background.area != fillSize || background.pixmap.isNull()) {
+			return;
+		}
+		const auto sourceOrigin = widget->mapTo(content, target.topLeft());
+		const auto source = QRect(sourceOrigin, target.size())
+			.translated(0, -content->backgroundFromY())
+			.translated(-background.x, -background.y);
+		Ui::PaintBlurredChatBackground(
+			p,
+			background,
+			target,
+			source);
+	});
 	auto pinnedRefreshed = Info::Profile::SharedMediaCountValue(
 		_peer,
 		MsgId(0), // topicRootId
@@ -11681,9 +11705,99 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 		if (!_field->isHidden()) {
 			p.fillRect(_field->geometry(), st::historyComposeAreaBg);
 		}
-	} else if (backy < _field->y() - st::historySendPadding) {
+	} else {
 		const auto headerBottom = _field->y() - st::historySendPadding;
-		p.fillRect(myrtlrect(0, backy, width(), headerBottom - backy), st::historyReplyBg);
+		if (backy < headerBottom) {
+			p.fillRect(
+				myrtlrect(0, backy, width(), headerBottom - backy),
+				st::historyReplyBg);
+		}
+		if (!inputOverride) {
+			// The input field itself is transparent in MD3 mode. Give it a
+			// distinct elevated surface here so the wallpaper remains visible
+			// around and through the composer, instead of leaving a flat
+			// strip or painting an opaque rectangle behind it.
+			const auto margin = style::ConvertScale(8);
+			const auto surface = QRectF(
+				margin,
+				_field->y() - st::historySendPadding / 2.,
+				width() - 2 * margin,
+				_field->height() + st::historySendPadding);
+			const auto radius = std::min(
+				surface.height() / 2.,
+				double(style::ConvertScale(28)));
+			if (surface.width() > 0. && surface.height() > 0.) {
+				p.save();
+				p.setRenderHint(QPainter::Antialiasing);
+				p.setPen(Qt::NoPen);
+				p.setBrush(QColor(0, 0, 0, 18));
+				p.drawRoundedRect(
+					surface.translated(0., style::ConvertScale(3)),
+					radius + 2.,
+					radius + 2.);
+
+				const auto theme = controller()->currentChatTheme();
+			const auto fillSize = QSize(
+				width(),
+				controller()->content()->height());
+			const auto &backgroundState = theme->backgroundState(fillSize);
+			const auto &background =
+				(backgroundState.now.area == fillSize
+					&& !backgroundState.now.pixmap.isNull())
+				? backgroundState.now
+				: backgroundState.was;
+			if (background.area == fillSize
+				&& !background.pixmap.isNull()) {
+				const auto target = surface.toAlignedRect();
+				const auto sourceOrigin = mapTo(
+					controller()->content(),
+					target.topLeft());
+				const auto source = QRect(sourceOrigin, target.size())
+					.translated(0, -controller()->content()->backgroundFromY())
+					.translated(-background.x, -background.y);
+				p.save();
+				auto shape = QPainterPath();
+				shape.addRoundedRect(surface, radius, radius);
+				p.setClipPath(shape);
+				Ui::PaintBlurredChatBackground(
+					p,
+					background,
+					target,
+					source);
+				p.restore();
+			}
+
+				auto fill = st::historyComposeAreaBg->c;
+				fill.setAlpha(
+					Extera::Bool(u"ox_md3_glow"_q, true) ? 178 : 192);
+				p.setBrush(fill);
+				p.drawRoundedRect(surface, radius, radius);
+
+				auto highlight = st::windowBgActive->c;
+				highlight.setAlpha(
+					Extera::Bool(u"ox_md3_glow"_q, true) ? 22 : 12);
+				auto wash = QLinearGradient(
+					surface.topLeft(),
+					surface.bottomLeft());
+				wash.setColorAt(0., highlight);
+				highlight.setAlpha(0);
+				wash.setColorAt(1., highlight);
+				p.setBrush(wash);
+				p.drawRoundedRect(
+					surface.adjusted(1., 1., -1., -1.),
+					std::max(0., radius - 1.),
+					std::max(0., radius - 1.));
+
+				auto outline = Extera::Bool(u"ox_md3_glow"_q, true)
+					? st::windowBgActive->c
+					: st::historyComposeIconFg->c;
+				outline.setAlpha(
+					Extera::Bool(u"ox_md3_glow"_q, true) ? 58 : 36);
+				p.setBrush(Qt::NoBrush);
+				p.setPen(QPen(outline, 1.));
+				p.drawRoundedRect(surface, radius, radius);
+				p.restore();
+			}
 	}
 	if (inputOverride) {
 		auto hq = PainterHighQualityEnabler(p);

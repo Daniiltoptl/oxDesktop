@@ -11,6 +11,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/timer.h"
 #include "base/weak_ptr.h"
 
+class QPainter;
+
 namespace style {
 class palette;
 struct colorizer;
@@ -124,6 +126,19 @@ struct CachedBackground {
 	mutable std::unique_ptr<Text::CustomEmoji> gift;
 	bool waitingForNegativePattern = false;
 };
+
+// Returns a cached, low-resolution blur of a rendered chat wallpaper. The
+// blur cache is keyed by the source pixmap so callers can reuse it while
+// painting translucent chat surfaces without sampling widgets per frame.
+[[nodiscard]] QImage BlurredChatBackground(const CachedBackground &background);
+
+// Paints a section of the cached blur into a target rectangle. `source` is
+// expressed in the background pixmap's logical coordinates.
+void PaintBlurredChatBackground(
+	QPainter &p,
+	const CachedBackground &background,
+	QRect target,
+	QRect source);
 
 struct BackgroundState {
 	CachedBackground was;

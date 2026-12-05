@@ -23,6 +23,7 @@
 #include "history/history.h"
 #include "history/history_item.h"
 #include "lang/lang_keys.h"
+#include "lang/lang_instance.h"
 #include "main/main_session.h"
 #include "storage/localimageloader.h"
 #include "storage/storage_media_prepare.h"
@@ -63,6 +64,18 @@
 
 namespace Extera::Plugins {
 namespace {
+
+[[nodiscard]] QString PythonLanguageCode() {
+	auto result = Lang::Id().trimmed().toLower();
+	if (result.startsWith(u"oxdesktop_"_q)) {
+		result = result.mid(10);
+	}
+	result = result.section(u'_', 0, 0).section(u'-', 0, 0);
+	if (result.size() > 2) {
+		result = result.left(2);
+	}
+	return result.isEmpty() ? u"en"_q : result;
+}
 
 struct State {
 	bool started = false;
@@ -1237,9 +1250,15 @@ void Start() {
 	Call(u"init"_q, QJsonObject{
 		{ u"plugins"_q, DataPath() + u"plugins"_q },
 		{ u"settings"_q, DataPath() + u"settings"_q },
+		{ u"lang"_q, PythonLanguageCode() },
 		{ u"safe_mode"_q, Extera::Bool(u"plugins_safe_mode"_q) },
 		{ u"unknown_sources"_q, Extera::Bool(u"plugins_unknown_sources"_q) },
 	});
+	Lang::GetInstance().idChanges() | rpl::on_next([=](const QString&) {
+		Call(u"language_changed"_q, QJsonObject{
+			{ u"lang"_q, PythonLanguageCode() },
+		});
+	}, state.lifetime);
 	Call(u"event"_q, QJsonObject{
 		{ u"type"_q, u"app"_q },
 		{ u"name"_q, u"app_start"_q },

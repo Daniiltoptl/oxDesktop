@@ -966,9 +966,11 @@ void LastCrashedWindow::setUpdatingState(UpdatingState state, bool force) {
 		switch (state) {
 		case UpdatingLatest:
 			_updating.setText(u"Latest version is installed."_q);
-			if (_sendingState == SendingNoReport) {
-				InvokeQueued(this, [=] { processContinue(); });
-			} else {
+			// Keep the recovery window open even when this build cannot upload
+			// crash reports. Auto-continuing here made the crash notice disappear
+			// as soon as the update check completed, then launched the client with
+			// no chance to inspect or save the report.
+			if (_sendingState != SendingNoReport) {
 				_sendingState = SendingNone;
 			}
 		break;

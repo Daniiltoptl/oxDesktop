@@ -358,7 +358,7 @@ def _disable_after_crash(record, source):
     if _records.get(record.id) is not record or record.instance is None:
         return
     error = traceback.format_exc(limit=6)
-    record.error = f"Plugin disabled after a crash in {source}:\n{error}"
+    record.error = f"OXD_PLUGIN_CRASHED:{source}\n{error}"
     _set_enabled_state(record.id, False)
     _clear_plugin(record.id)
     record.instance = None
@@ -672,7 +672,7 @@ def _activate(record):
         if record.instance.__dict__.get("_oxd_virtual_app_create"):
             _fire_app_create(record)
     except Exception as e:
-        record.error = traceback.format_exc(limit=6)
+        record.error = "OXD_PLUGIN_CRASHED:loading\n" + traceback.format_exc(limit=6)
         library = getattr(e, "name", None) if isinstance(e, ModuleNotFoundError) else None
         if library and library.split(".")[0] in _LIBRARIES:
             record.error += "\n" + _library_text(library.split(".")[0])
@@ -692,12 +692,25 @@ _LIBRARIES = {"zwylib": "ZwyLib", "cactuslib": "CactusLib", "plugins_manager": "
 def _library_text(name):
     try:
         import oxd_java
-        russian = oxd_java.language().startswith("ru")
+        language = oxd_java.language().lower()
     except Exception:
-        russian = False
+        language = "en"
     title = _LIBRARIES.get(name, name)
-    return ("Требуется плагин-библиотека %s: установите её из канала плагинов." % title) if russian \
-        else ("Requires the library plugin %s: install it from the plugins channel." % title)
+    if language.startswith("ru"):
+        return "\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044f \u043f\u043b\u0430\u0433\u0438\u043d-\u0431\u0438\u0431\u043b\u0438\u043e\u0442\u0435\u043a\u0430 %s: \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u0435 \u0435\u0451 \u0438\u0437 \u043a\u0430\u043d\u0430\u043b\u0430 \u043f\u043b\u0430\u0433\u0438\u043d\u043e\u0432." % title
+    if language.startswith("es"):
+        return "Se necesita la biblioteca del plugin %s: inst\u00e1lala desde el canal de plugins." % title
+    if language.startswith("be"):
+        return "\u041f\u0430\u0442\u0440\u0430\u0431\u0443\u0435\u0446\u0446\u0430 \u0431\u0456\u0431\u043b\u0456\u044f\u0442\u044d\u043a\u0430-\u043f\u043b\u0430\u0433\u0456\u043d %s: \u0443\u0441\u0442\u0430\u043b\u044e\u0439\u0446\u0435 \u044f\u0435 \u0437 \u043a\u0430\u043d\u0430\u043b\u0430 \u043f\u043b\u0430\u0433\u0456\u043d\u0430\u045e." % title
+    if language.startswith("uk"):
+        return "\u041f\u043e\u0442\u0440\u0456\u0431\u043d\u0430 \u043f\u043b\u0430\u0433\u0456\u043d-\u0431\u0456\u0431\u043b\u0456\u043e\u0442\u0435\u043a\u0430 %s: \u0432\u0441\u0442\u0430\u043d\u043e\u0432\u0456\u0442\u044c \u0457\u0457 \u0437 \u043a\u0430\u043d\u0430\u043b\u0443 \u043f\u043b\u0430\u0433\u0456\u043d\u0456\u0432." % title
+    return "Requires the library plugin %s: install it from the plugins channel." % title
+
+
+def _set_language(args):
+    import oxd_java
+    oxd_java.set_language(args.get("lang"))
+    return True
 
 
 def _install_requirements(record, requirements):
@@ -771,7 +784,11 @@ def load_all():
         _records[record.id] = record
     _install_plugin_importer()
     for record in list(_records.values()):
-        if is_enabled(record.id) and not _safe_mode:
+        if not is_enabled(record.id):
+            continue
+        if _safe_mode:
+            record.error = "OXD_PLUGIN_SAFE_MODE"
+        else:
             _activate(record)
 
 
@@ -1288,7 +1305,7 @@ def _install(args):
     _records[record.id] = record
     _set_enabled_state(record.id, True)
     if _safe_mode:
-        record.error = "Installed, but plugins cannot run while safe mode is enabled."
+        record.error = "OXD_PLUGIN_SAFE_MODE"
     else:
         _activate(record)
     return record.info()
@@ -1311,6 +1328,7 @@ def _set_enabled(args):
     if not record:
         return None
     if _safe_mode and args["enabled"]:
+        record.error = "OXD_PLUGIN_SAFE_MODE"
         info = record.info()
         info["blocked"] = True
         return info
@@ -1497,6 +1515,8 @@ def _set_safe_mode(args):
     for record in list(_records.values()):
         if enabled:
             _deactivate(record)
+            if is_enabled(record.id):
+                record.error = "OXD_PLUGIN_SAFE_MODE"
         elif is_enabled(record.id):
             _activate(record)
     return [r.info() for r in _records.values()]
@@ -1523,6 +1543,7 @@ _METHODS = {
     "shutdown": _shutdown,
     "reload": _reload,
     "safe_mode": _set_safe_mode,
+    "language_changed": _set_language,
     "trust": _trust,
     "is_trusted": _is_trusted,
     "unknown_sources": _set_unknown_sources,

@@ -14,6 +14,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/version.h"
 #include "mtproto/facade.h"
 
+#include <QtCore/QDateTime>
+
 namespace {
 
 std::atomic<int> ThreadCounter/* = 0*/;
@@ -155,9 +157,27 @@ private:
 				const auto targetName = _logsFilePath(type, postfix);
 
 				auto target = QFile(targetName);
-				if (target.exists() && !target.remove()) {
-					LOG(("Could not delete '%1' file to start new logging: %2").arg(targetName, target.errorString()));
-					return false;
+				if (target.exists()) {
+					const auto stamp = QDateTime::currentDateTime().toString(
+						"yyyyMMdd_HHmmss_zzz");
+					auto backupName = QString();
+					for (auto suffix = 0; suffix != 100; ++suffix) {
+						backupName = _logsFilePath(
+							type,
+							u"_"_q + stamp + (suffix
+								? u"_"_q + QString::number(suffix)
+								: QString()));
+						if (!QFile::exists(backupName)) {
+							break;
+						}
+						backupName.clear();
+					}
+					if (backupName.isEmpty() || !target.rename(backupName)) {
+						LOG(("Could not preserve '%1' before starting new logging: %2"
+							).arg(targetName, target.errorString()));
+						return false;
+					}
+					LOG(("Preserved previous log as '%1'").arg(backupName));
 				}
 
 				files[type]->close();
