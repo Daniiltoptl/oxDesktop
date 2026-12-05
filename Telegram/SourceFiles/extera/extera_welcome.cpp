@@ -408,7 +408,7 @@ void ShowWelcomeBox(not_null<Window::SessionController*> controller) {
 				&st::menuIconEdit,
 				nullptr);
 			addText(tr::lng_oxd_wizard_settings_about());
-			box->addButton(rpl::single(u"\u0427\u0442\u043E \u043D\u043E\u0432\u043E\u0433\u043E \u279C"_q), [=] {
+			box->addButton(tr::lng_oxd_changelog_title() + u" \u279C"_q, [=] {
 				base::call_delayed(0, controller, [=] {
 					finish();
 					Extera::Changelog::Show(controller);

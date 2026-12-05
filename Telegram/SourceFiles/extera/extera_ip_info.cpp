@@ -1,6 +1,7 @@
 #include "extera/extera_ip_info.h"
 
 #include "extera/extera_ws_proxy.h"
+#include "lang/lang_keys.h"
 #include "ui/layers/generic_box.h"
 #include "ui/widgets/labels.h"
 #include "ui/text/text_utilities.h"
@@ -65,7 +66,7 @@ void Inspect(
 				box,
 				u"Не удалось получить GeoIP информацию."_q,
 				st::boxLabel));
-			box->addButton(rpl::single(u"Закрыть"_q), [=] { box->closeBox(); });
+			box->addButton(tr::lng_close(), [=] { box->closeBox(); });
 		}));
 	};
 
@@ -123,7 +124,7 @@ void Inspect(
 					details.trimmed(),
 					st::boxLabel));
 				label->setSelectable(true);
-				box->addButton(rpl::single(u"Закрыть"_q), [=] { box->closeBox(); });
+				box->addButton(tr::lng_close(), [=] { box->closeBox(); });
 			}));
 		});
 	};
@@ -154,7 +155,7 @@ void Inspect(
 					box,
 					msg,
 					st::boxLabel));
-				box->addButton(rpl::single(u"Close"_q), [=] { box->closeBox(); });
+				box->addButton(tr::lng_close(), [=] { box->closeBox(); });
 			}));
 			return;
 		}
@@ -203,7 +204,7 @@ void Inspect(
 				st::boxLabel));
 			label->setSelectable(true);
 
-			box->addButton(rpl::single(u"Close"_q), [=] { box->closeBox(); });
+			box->addButton(tr::lng_close(), [=] { box->closeBox(); });
 		}));
 	});
 }
