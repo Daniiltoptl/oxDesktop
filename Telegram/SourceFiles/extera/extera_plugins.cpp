@@ -1287,12 +1287,10 @@ void Shutdown() {
 	if (!state.started) {
 		return;
 	}
-	// Do not dispatch arbitrary plugin callbacks from Application::~Application.
-	// A plugin's app_stop/on_plugin_unload callback can block while the UI and
-	// application objects are being torn down. The embedded interpreter is not
-	// finalized here; the process is exiting, so plugin instances are discarded
-	// with it after native dispatch is disabled below.
-	Call(u"shutdown"_q);
+	// Do not enter Python from Application::~Application. A plugin callback can
+	// block the UI, and acquiring the GIL can also wait on a plugin-owned thread.
+	// The interpreter is not finalized here; the process is exiting, so plugin
+	// instances are discarded after native dispatch is disabled below.
 	WatchdogRunning = false;
 	state.started = false;
 	QFile::remove(StartMarkerPath());

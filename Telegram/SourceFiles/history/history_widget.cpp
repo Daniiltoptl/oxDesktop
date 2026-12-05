@@ -4058,7 +4058,10 @@ void HistoryWidget::injectSponsoredMessages() const {
 }
 
 void HistoryWidget::refreshAttachBotsMenu() {
-	_attachBotsMenu = nullptr;
+	if (const auto menu = base::take(_attachBotsMenu)) {
+		_attachToggle->removeEventFilter(menu.get());
+		menu->hideFast();
+	}
 	if (!_history) {
 		return;
 	}
@@ -11426,6 +11429,8 @@ void HistoryWidget::escape() {
 		_history->setForwardDraft(MsgId(), PeerId(), {});
 	} else if (_autocomplete && !_autocomplete->isHidden()) {
 		_autocomplete->hideAnimated();
+	} else if (_attachBotsMenu && !_attachBotsMenu->isHidden()) {
+		_attachBotsMenu->hideAnimated();
 	} else if ((_replyTo || _suggestOptions)
 		&& _field->getTextWithTags().empty()) {
 		cancelReplyOrSuggest();

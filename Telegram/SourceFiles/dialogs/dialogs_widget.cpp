@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "extera/extera_update.h"
 
 #include "extera/extera_config.h"
+#include "extera/extera_icon_pack.h"
 
 #include "base/call_delayed.h"
 #include "base/qt/qt_key_modifiers.h"
@@ -135,6 +136,18 @@ namespace {
 constexpr auto kSearchPerPage = 50;
 constexpr auto kStoriesExpandDuration = crl::time(200);
 constexpr auto kSearchRequestDelay = crl::time(900);
+
+void SetIconPackPainter(Ui::IconButton *button, QString resourceName) {
+	button->setIconPainter([resourceName = std::move(resourceName)](
+			QPainter &p,
+			QRect rect,
+			QColor) {
+		return Extera::IconPacks::Paint(p, resourceName, rect);
+	});
+	Extera::IconPacks::Changes() | rpl::on_next([=] {
+		button->update();
+	}, button->lifetime());
+}
 
 base::options::toggle OptionForumHideChatsList({
 	.id = kOptionForumHideChatsList,
@@ -736,6 +749,10 @@ Widget::Widget(
 	}, lifetime());
 	const auto lockUnlock = _lockUnlock->entity();
 	lockUnlock->setAccessibleName(tr::lng_shortcuts_lock(tr::now));
+	SetIconPackPainter(_searchForNarrowLayout.get(), u"outline_header_search"_q);
+	SetIconPackPainter(_chooseFromUser->entity(), u"msg_contacts"_q);
+	SetIconPackPainter(_oxdMediaFilter->entity(), u"msg_photos"_q);
+	SetIconPackPainter(_jumpToDate->entity(), u"msg_calendar"_q);
 	lockUnlock->setClickedCallback([=] {
 		lockUnlock->setIconOverride(
 			&st::dialogsUnlockIcon,
