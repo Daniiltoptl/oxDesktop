@@ -417,10 +417,10 @@ void TestAiConnection(not_null<Window::SessionController*> controller) {
 	const auto provider = Int(u"ai_chat_provider"_q);
 	const auto key = String(u"ai_chat_key"_q).trimmed();
 	if (key.isEmpty()) {
-		controller->showToast(tr::lng_oxd_ai_test_error());
+		controller->showToast(tr::lng_oxd_ai_test_error(tr::now));
 		return;
 	}
-	controller->showToast(tr::lng_oxd_ai_test_button());
+	controller->showToast(tr::lng_oxd_ai_test_button(tr::now));
 
 	auto &chat = Chat();
 	if (!chat.manager) {
@@ -450,10 +450,10 @@ void TestAiConnection(not_null<Window::SessionController*> controller) {
 				text = choices[0].toObject().value(u"message"_q).toObject().value(u"content"_q).toString().trimmed();
 			}
 			if (text == u"OK"_q) {
-				controller->showToast(tr::lng_oxd_ai_test_success());
+				controller->showToast(tr::lng_oxd_ai_test_success(tr::now));
 			} else {
 				const auto err = doc.object().value(u"error"_q).toObject().value(u"message"_q).toString();
-				controller->showToast(tr::lng_oxd_ai_test_error() + u"\n"_q + (text.isEmpty() ? (err.isEmpty() ? reply->errorString() : err) : text));
+				controller->showToast(tr::lng_oxd_ai_test_error(tr::now) + u"\n"_q + (text.isEmpty() ? (err.isEmpty() ? reply->errorString() : err) : text));
 			}
 		});
 		return;
@@ -487,10 +487,10 @@ void TestAiConnection(not_null<Window::SessionController*> controller) {
 		}
 		text = text.trimmed();
 		if (text == u"OK"_q) {
-			controller->showToast(tr::lng_oxd_ai_test_success());
+			controller->showToast(tr::lng_oxd_ai_test_success(tr::now));
 		} else {
 			const auto err = doc.object().value(u"error"_q).toObject().value(u"message"_q).toString();
-			controller->showToast(tr::lng_oxd_ai_test_error() + u"\n"_q + (text.isEmpty() ? (err.isEmpty() ? reply->errorString() : err) : text));
+			controller->showToast(tr::lng_oxd_ai_test_error(tr::now) + u"\n"_q + (text.isEmpty() ? (err.isEmpty() ? reply->errorString() : err) : text));
 		}
 	});
 }
