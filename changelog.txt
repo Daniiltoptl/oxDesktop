@@ -45,7 +45,7 @@ Ru:
 - Прозрачная поверхность поля ввода больше не перекрывает обои повторной заливкой, а нативные Qt-контролы получают цвета выбранной темы ([Material Design 3](tg://settings/extera/appearance?=material_design)).
 - Reply-плашка, шапка чата, закреплённое сообщение и строка запущенного бота получили отдельные скруглённые полупрозрачные MD3-поверхности ([Material Design 3](tg://settings/extera/appearance?=material_design)).
 - Красный системный акцент теперь окрашивает и счётчики непрочитанных чатов ([Оформление](tg://settings/extera/appearance?=material_design)).
-- Плагины: импорт и управление наборами `.icons`, а также точечная поддержка значков шапки чата, профиля, меню чата, поиска и фильтров списка чатов, панели ввода и просмотрщика медиа ([Наборы значков](tg://settings/extera/appearance?=icon_packs_manage)).
+- Плагины: импорт и управление наборами `.icons`, а также точечная поддержка значков шапки чата и профиля, кнопок перехода назад и QR, меню чата, панели выделения сообщений, поиска и фильтров списка чатов, панели ввода и просмотрщика медиа ([Наборы значков](tg://settings/extera/appearance?=icon_packs_manage)).
 - Клиент показывает на странице плагинов, что Python-ограничения не изолируют код на уровне ОС; отдельный процесс плагина пока не реализован ([Плагины](tg://settings/extera/plugins?=plugins)).
 - Закрытие клиента больше не вызывает пользовательские `app_stop` и `on_plugin_unload` хуки, которые подвешивали интерфейс; отключение и перезагрузка плагина по-прежнему вызывают выгрузку ([Плагины](tg://settings/extera/plugins?=plugins)).
 - Определение зависимостей учитывает импорты во вложенных функциях и сообщает имя отсутствующего PyPI-пакета ([Установка плагинов](tg://settings/extera/plugins?=plugins_install)).
@@ -96,7 +96,7 @@ En:
 - The composer no longer paints its translucent surface twice over chat wallpaper, and native Qt controls inherit the selected theme palette ([Material Design 3](tg://settings/extera/appearance?=material_design)).
 - The reply preview, chat header, pinned message and active bot row now use separate rounded translucent MD3 surfaces ([Material Design 3](tg://settings/extera/appearance?=material_design)).
 - The red system accent now also recolors unread chat counters ([Appearance](tg://settings/extera/appearance?=material_design)).
-- Plugins: import and manage `.icons` packs, with focused support for chat headers, profiles, chat menus, chat-list search and filters, composer, and media viewer ([Icon packs](tg://settings/extera/appearance?=icon_packs_manage)).
+- Plugins: import and manage `.icons` packs, with focused support for chat headers and profiles, back and QR buttons, chat menus, message selection actions, chat-list search and filters, composer, and media viewer ([Icon packs](tg://settings/extera/appearance?=icon_packs_manage)).
 - Plugin settings explain that Python restrictions do not isolate plugin code at the OS level; a separate plugin process is not implemented yet ([Plugins](tg://settings/extera/plugins?=plugins)).
 - Client shutdown no longer calls plugin-controlled `app_stop` or `on_plugin_unload` hooks that could stall the interface; normal disable and reload still unload plugins ([Plugins](tg://settings/extera/plugins?=plugins)).
 - Dependency detection now sees imports inside deferred functions and identifies missing PyPI distribution names ([Install plugins](tg://settings/extera/plugins?=plugins_install)).

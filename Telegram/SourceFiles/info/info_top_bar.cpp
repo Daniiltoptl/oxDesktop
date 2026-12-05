@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "info/info_wrap_widget.h"
 #include "info/info_controller.h"
 #include "info/profile/info_profile_values.h"
+#include "extera/extera_icon_pack.h"
 #include "storage/storage_shared_media.h"
 #include "boxes/delete_messages_box.h"
 #include "boxes/peer_list_controllers.h"
@@ -30,6 +31,21 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_info.h"
 
 namespace Info {
+namespace {
+
+void SetIconPackPainter(Ui::IconButton *button, QString resourceName) {
+	button->setIconPainter([resourceName = std::move(resourceName)](
+			QPainter &p,
+			QRect rect,
+			QColor) {
+		return Extera::IconPacks::Paint(p, resourceName, rect);
+	});
+	Extera::IconPacks::Changes() | rpl::on_next([=] {
+		button->update();
+	}, button->lifetime());
+}
+
+} // namespace
 
 TopBar::TopBar(
 	QWidget *parent,
@@ -156,6 +172,7 @@ void TopBar::enableBackButton() {
 		this,
 		object_ptr<Ui::IconButton>(this, _st.back),
 		st::infoTopBarScale);
+	SetIconPackPainter(_back->entity(), u"ic_ab_back"_q);
 	_back->setDuration(st::infoTopBarDuration);
 	_back->toggle(!selectionMode(), anim::type::instant);
 	_back->entity()->setAccessibleName(tr::lng_go_back(tr::now));
@@ -750,6 +767,7 @@ void TopBar::createSelectionControls() {
 		this,
 		object_ptr<Ui::IconButton>(this, _st.mediaForward),
 		st::infoTopBarScale));
+	SetIconPackPainter(_forward->entity(), u"msg_forward"_q);
 	registerToggleControlCallback(
 		_forward.data(),
 		[this] { return selectionMode() && _canForward; });
@@ -768,6 +786,7 @@ void TopBar::createSelectionControls() {
 		this,
 		object_ptr<Ui::IconButton>(this, _st.mediaDelete),
 		st::infoTopBarScale));
+	SetIconPackPainter(_delete->entity(), u"msg_delete"_q);
 	registerToggleControlCallback(
 		_delete.data(),
 		[this] { return selectionMode() && _canDelete; });
