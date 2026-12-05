@@ -932,7 +932,7 @@ void FillPluginsList(
 				const auto errorLink = card->add(
 					object_ptr<Ui::LinkButton>(
 						card,
-					rpl::single(error.trimmed().split('\n').last())),
+						error.trimmed().split('\n').last()),
 					st::exteraPluginDescriptionPadding);
 				errorLink->setClickedCallback([=] {
 					ShowPluginError(controller, name, error);
