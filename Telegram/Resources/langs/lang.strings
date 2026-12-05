@@ -9553,6 +9553,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_oxd_force_cancel" = "Think Again";
 "lng_oxd_quote_deleted" = "The original message was deleted, so it cannot be quoted.";
 "lng_oxd_quote_deleted_sent" = "The original message was deleted — sent without a quote.";
+"lng_oxd_quote_deleted_quoted" = "The deleted text was added as a quote; no link to the original message was sent.";
 "lng_oxd_local_lastseen_title" = "Local online history";
 "lng_oxd_local_lastseen_toggle" = "Remember the last seen online time";
 "lng_oxd_local_lastseen_about" = "The client remembers when it saw a user online and shows that time after a restart, even if the server hides the status. These are local observations, not the server last seen.";
