@@ -925,7 +925,7 @@ not_null<UserData*> Session::processUser(const MTPUser &data) {
 		const auto lastseen = status
 			? LastseenFromMTP(*status, result->lastseen())
 			: Data::LastseenStatus::LongAgo(false);
-		if (result->updateLastseen(lastseen)) {
+		if (result->updateLastseen(lastseen, true)) {
 			flags |= UpdateFlag::OnlineStatus;
 		}
 	}

@@ -2120,7 +2120,7 @@ void Updates::feedUpdate(const MTPUpdate &update) {
 		const auto &d = update.c_updateUserStatus();
 		if (const auto user = session().data().userLoaded(d.vuser_id())) {
 			const auto now = LastseenFromMTP(d.vstatus(), user->lastseen());
-			if (user->updateLastseen(now)) {
+			if (user->updateLastseen(now, true)) {
 				session().changes().peerUpdated(
 					user,
 					Data::PeerUpdate::Flag::OnlineStatus);

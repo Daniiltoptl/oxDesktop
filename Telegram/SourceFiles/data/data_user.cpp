@@ -180,13 +180,15 @@ Data::LastseenStatus UserData::lastseen() const {
 	return _lastseen;
 }
 
-bool UserData::updateLastseen(Data::LastseenStatus value) {
+bool UserData::updateLastseen(
+		Data::LastseenStatus value,
+		bool serverStatusUpdate) {
 	const auto now = base::unixtime::now();
 	const auto accountPath = session().local().accountPath();
 	const auto peerId = id.value;
 	if (!isSelf() && !isBot() && !isServiceUser()
 		&& Extera::Lastseen::Enabled()) {
-		if (value.isOnline(now) || _lastseen.isOnline(now)) {
+		if (serverStatusUpdate && value.isOnline(now)) {
 			Extera::Lastseen::Observe(accountPath, peerId, now);
 		}
 		if (const auto observed = Extera::Lastseen::Observed(

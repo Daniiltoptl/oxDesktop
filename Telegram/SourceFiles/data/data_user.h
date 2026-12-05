@@ -264,7 +264,9 @@ public:
 	void setIsContact(bool is);
 
 	[[nodiscard]] Data::LastseenStatus lastseen() const;
-	bool updateLastseen(Data::LastseenStatus value);
+	bool updateLastseen(
+		Data::LastseenStatus value,
+		bool serverStatusUpdate = false);
 
 	enum class CallsStatus : char {
 		Unknown,
