@@ -855,14 +855,14 @@ std::vector<StringPair> ParseStringsContent(const QByteArray &content) {
 				++p;
 				if (*p == 'n') {
 					value.append('\n');
-				} else if (*p == 'u') {
+				} else if (*p == 'u' || *p == 'U') {
 					const auto first = readHexUnit(p + 1);
 					if (first >= 0) {
 						auto codePoint = unsigned(first);
 						if (first >= 0xD800 && first <= 0xDBFF
 							&& end - p >= 11
 							&& p[5] == '\\'
-							&& p[6] == 'u') {
+							&& (p[6] == 'u' || p[6] == 'U')) {
 							const auto secondEscape = p + 5;
 							const auto second = readHexUnit(secondEscape + 2);
 							if (second >= 0xDC00 && second <= 0xDFFF) {

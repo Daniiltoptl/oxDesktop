@@ -34,7 +34,7 @@ CYRILLIC = set('АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮ
 
 ENTRY = re.compile(r'"((?:lng|ox)_[A-Za-z0-9_#]+)"\s*=\s*"((?:[^"\\]|\\.)*)";')
 PLACEHOLDER = re.compile(r'\{([A-Za-z0-9_]+)\}')
-INVALID_ESCAPE = re.compile(r'\\(?![n"\\]|u[0-9A-Fa-f]{4})')
+INVALID_ESCAPE = re.compile(r'\\(?![n"\\]|[uU][0-9A-Fa-f]{4})')
 
 
 def read_entries(path: pathlib.Path) -> dict[str, str]:
@@ -83,7 +83,7 @@ def check() -> int:
         for key, value in entries.items():
             if ('\0' in value
                     or '\\0' in value
-                    or re.search(r'\\u0000', value, re.IGNORECASE)):
+                    or re.search(r'\\[uU]0000', value)):
                 problems.append(
                     f'{path.name}:{key}: null character or literal \\0 '
                     'escape in a menu string')
