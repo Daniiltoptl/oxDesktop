@@ -738,3 +738,10 @@
 "lng_oxd_ocr_invalid_image_error" = "Не ўдалося падрыхтаваць выяву.";
 "lng_oxd_ocr_bad_translator_reply" = "Няправільны адказ перакладчыка";
 "lng_oxd_ocr_translate_failed" = "Не ўдалося перакласці тэкст";
+"lng_oxd_plugins_sort" = "Сартаванне плагінаў";
+"lng_oxd_plugins_sort_pinned" = "Спачатку замацаваныя";
+"lng_oxd_plugins_sort_name" = "Па назве (А–Я)";
+"lng_oxd_plugins_sort_enabled" = "Спачатку ўключаныя";
+"lng_oxd_plugin_unsupported_title" = "Некаторыя API плагінаў не падтрымліваюцца";
+"lng_oxd_plugin_unsupported" = "Гэтыя выклікі API не рэалізаваныя ў настольнай версіі oxDesktop:";
+"lng_oxd_plugin_dependencies" = "Будуць усталяваныя пры ўключэнні плагіна:";

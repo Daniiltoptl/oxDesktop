@@ -59,6 +59,19 @@ def _plugin_context(plugin_id):
 def is_in_plugin_context():
     return bool(_plugin_stack)
 
+
+def note_unsupported_api(api_name):
+    """Keep track of compatibility stubs a plugin touched on desktop."""
+    plugin_id = current_plugin_id()
+    record = _records.get(plugin_id) if plugin_id else None
+    if record is None:
+        return
+    value = str(api_name or "").strip()
+    if not value:
+        return
+    if value not in record.unsupported and len(record.unsupported) < 64:
+        record.unsupported.append(value)
+
 # oxDesktop Environment & Token Shield for Plugins
 _SENSITIVE_PATTERNS = (
     "token", "secret", "password", "api_hash", "deploy_", "gh_token",
@@ -374,6 +387,7 @@ class Record:
         self.installing = False
         self.requirements_done = False
         self.elyx = meta.get("format") == "elyx"
+        self.unsupported = []
 
     def info(self):
         enabled = is_enabled(self.id)
@@ -402,8 +416,10 @@ class Record:
             "format": "elyx" if self.elyx else "plugin",
             "desktop": bool(self.meta.get("desktop")),
             "ported_from": self.meta.get("ported_from") or "",
-            "unsupported": list(getattr(self.instance, "__dict__", {}).get("_oxd_unsupported", []))
-            if self.instance is not None else [],
+            "unsupported": list(dict.fromkeys(
+                self.unsupported
+                + (list(getattr(self.instance, "__dict__", {}).get(
+                    "_oxd_unsupported", [])) if self.instance is not None else []))),
         }
 
     def _has_settings(self):
@@ -640,7 +656,11 @@ def _activate(record):
             if not record.requirements_done and requirements_installer.missing(requirements):
                 _install_requirements(record, requirements)
                 return
-            _instantiate(record)
+            # Plugin module top-level code is plugin code too: apply its
+            # permissions/context and capture unsupported shim APIs while it
+            # is imported, not only during on_plugin_load().
+            with _plugin_context(record.id):
+                _instantiate(record)
         if record.library:
             log(f"plugin library {record.id} loaded")
             return

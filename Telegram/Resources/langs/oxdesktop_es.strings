@@ -754,3 +754,10 @@
 "lng_oxd_project_information_about" = "oxDesktop es un cliente de código abierto de Telegram Desktop. Trae las funciones del cliente de la comunidad al escritorio: ajustes de interfaz, plugins, traducción, OCR y herramientas de conexión. El código fuente y los enlaces del proyecto están a continuación.";
 
 "lng_oxd_ai_key_custom_help" = "Introduzca una clave API de su proveedor, su API compatible y el nombre del modelo listado en su documentación.";
+"lng_oxd_plugins_sort" = "Ordenar plugins";
+"lng_oxd_plugins_sort_pinned" = "Fijados primero";
+"lng_oxd_plugins_sort_name" = "Nombre (A–Z)";
+"lng_oxd_plugins_sort_enabled" = "Activados primero";
+"lng_oxd_plugin_unsupported_title" = "Algunas API de plugins no son compatibles";
+"lng_oxd_plugin_unsupported" = "Estas llamadas a la API no están implementadas en la versión de escritorio de oxDesktop:";
+"lng_oxd_plugin_dependencies" = "Se instalarán al activar el plugin:";

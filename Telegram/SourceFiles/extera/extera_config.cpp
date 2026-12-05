@@ -163,6 +163,7 @@ constexpr auto kSaveDelay = crl::time(1000);
 		{ u"ai_chat_temperature"_q, 10 },
 		{ u"plugins_enabled"_q, true },
 		{ u"plugins_pinned"_q, QString() },
+		{ u"plugins_sort_mode"_q, 0 },
 		{ u"plugins_developer_mode"_q, false },
 		{ u"plugins_compact_view"_q, false },
 		{ u"plugins_unknown_sources"_q, false },

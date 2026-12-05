@@ -1,8 +1,10 @@
 import ast
 import copy
+import importlib.util
 import json
 import os
 import re
+import sys
 import zipfile
 from typing import Any, Dict, List, Optional, Set, Tuple
 
@@ -46,17 +48,56 @@ _CORE_COLLISION_NAMES: Set[str] = {
 
 _metadata_cache: Dict[str, Tuple[Tuple[int, int], Dict[str, Any]]] = {}
 
-# Distribution names do not always match the modules imported by a plugin.
-# Only known, pure-Python dependencies are inferred from source; arbitrary
-# imports must not trigger package downloads.
-_IMPORTED_DISTRIBUTIONS = {
-    "bs4": "beautifulsoup4",
-    "requests": "requests",
-}
+
+def _plugin_local_modules(path: Optional[str]) -> Set[str]:
+    """Return top-level module names shipped beside/in the plugin itself."""
+    if not path:
+        return set()
+    result = set()
+    try:
+        if os.path.isfile(path) and zipfile.is_zipfile(path):
+            with zipfile.ZipFile(path, "r") as archive:
+                for name in archive.namelist():
+                    if not name.endswith(".py"):
+                        continue
+                    parts = name.replace("\\", "/").split("/")
+                    if parts[-1] == "__init__.py":
+                        result.update(part for part in parts[:-1] if part and part != "__pycache__")
+                    else:
+                        stem = parts[-1][:-3]
+                        if stem and stem != "__init__":
+                            result.add(stem)
+                        result.update(part for part in parts[:-1] if part and part != "__pycache__")
+        else:
+            parent = os.path.dirname(os.path.abspath(path))
+            for name in os.listdir(parent):
+                if name.endswith(".py"):
+                    result.add(name[:-3])
+                elif os.path.isfile(os.path.join(parent, name, "__init__.py")):
+                    result.add(name)
+    except OSError:
+        pass
+    return result
 
 
-def _inferred_requirements(tree: ast.AST) -> List[str]:
+def _module_is_available(name: str) -> bool:
+    if name in getattr(sys, "stdlib_module_names", ()) or name in sys.modules:
+        return True
+    try:
+        return importlib.util.find_spec(name) is not None
+    except (ImportError, ModuleNotFoundError, ValueError):
+        return False
+
+
+def _inferred_requirements(
+    tree: ast.AST,
+    path: Optional[str] = None,
+    local_modules: Optional[Set[str]] = None,
+) -> List[str]:
+    """Infer missing top-level imports as PyPI requirements, without a package allow-list."""
     result: List[str] = []
+    if local_modules is None:
+        local_modules = _plugin_local_modules(path)
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             modules = (alias.name for alias in node.names)
@@ -65,15 +106,26 @@ def _inferred_requirements(tree: ast.AST) -> List[str]:
         else:
             continue
         for module in modules:
-            distribution = _IMPORTED_DISTRIBUTIONS.get(module.split(".", 1)[0])
-            if distribution and distribution not in result:
+            name = module.split(".", 1)[0]
+            if (not name
+                    or name in local_modules
+                    or _module_is_available(name)):
+                continue
+            # Import names usually match their PyPI project name. If they do not,
+            # users can declare the distribution explicitly in plugin metadata.
+            distribution = name.replace("_", "-")
+            if distribution not in result:
                 result.append(distribution)
     return result
 
 
-def _merge_inferred_requirements(source: str, requirements: List[str]) -> List[str]:
+def _merge_inferred_requirements(
+    source: str,
+    requirements: List[str],
+    path: Optional[str] = None,
+) -> List[str]:
     try:
-        inferred = _inferred_requirements(ast.parse(source))
+        inferred = _inferred_requirements(ast.parse(source), path)
     except SyntaxError:
         return requirements
     existing = {re.split(r"[<>=!~;\[ ]", spec, 1)[0].lower().replace("_", "-")
@@ -81,6 +133,36 @@ def _merge_inferred_requirements(source: str, requirements: List[str]) -> List[s
     for distribution in inferred:
         if distribution not in existing:
             requirements.append(distribution)
+    return requirements
+
+
+def infer_archive_requirements(path: str, requirements: List[str]) -> List[str]:
+    """Merge missing imports found in every Python source of a plugin archive."""
+    try:
+        with zipfile.ZipFile(path, "r") as archive:
+            sources = [
+                archive.read(name).decode("utf-8", errors="replace")
+                for name in archive.namelist()
+                if name.lower().endswith(".py") and not name.endswith("/")
+            ]
+    except (OSError, zipfile.BadZipFile):
+        return requirements
+
+    inferred = []
+    local_modules = _plugin_local_modules(path)
+    for source in sources:
+        try:
+            for requirement in _inferred_requirements(
+                    ast.parse(source), path, local_modules):
+                if requirement not in inferred:
+                    inferred.append(requirement)
+        except SyntaxError:
+            continue
+    existing = {re.split(r"[<>=!~;\[ ]", spec, 1)[0].lower().replace("_", "-")
+                for spec in requirements}
+    for requirement in inferred:
+        if requirement not in existing:
+            requirements.append(requirement)
     return requirements
 
 
@@ -186,12 +268,22 @@ def _validate_permissions(declared: Any) -> List[str]:
 
 
 def _read_metadata_direct(path: str) -> Dict[str, Any]:
-    if str(path).endswith(".elyx"):
+    try:
+        import oxd_elyx
+        is_elyx = oxd_elyx.is_elyx(path)
+    except Exception:
+        is_elyx = str(path).lower().endswith((".elyx", ".eaf", ".elyx.zip", ".eaf.zip"))
+    if is_elyx:
         try:
             import oxd_elyx
-            return oxd_elyx.read_meta(path)
-        except Exception:
-            pass
+            meta = oxd_elyx.read_meta(path)
+            meta["requirements"] = infer_archive_requirements(
+                path, list(meta.get("requirements") or []))
+            return meta
+        except Exception as exc:
+            extension = oxd_elyx.canonical_extension(path)
+            raise PluginMetadataError(
+                f"invalid {extension} plugin archive: {exc}") from exc
 
     is_archive_file = os.path.isfile(path) and zipfile.is_zipfile(path)
     if is_archive_file:
@@ -218,7 +310,9 @@ def _read_metadata_direct(path: str) -> Dict[str, Any]:
                         "sdk_version": json_data.get("sdk_version"),
                         "beta": bool(json_data.get("beta", False)),
                         "requirements": _merge_inferred_requirements(
-                            read_source(path), [str(x) for x in raw_requirements]),
+                            read_source(path),
+                            [str(x) for x in raw_requirements],
+                            path),
                         "permissions": _validate_permissions(json_data.get("permissions", [])),
                         "permissions_declared": has_perms,
                         "is_archive": True,
@@ -265,7 +359,8 @@ def _read_metadata_direct(path: str) -> Dict[str, Any]:
         "app_version": app_ver,
         "sdk_version": constants.get("__sdk_version__"),
         "beta": bool(constants.get("__beta__", False)),
-        "requirements": _merge_inferred_requirements(read_source(path), list(reqs)),
+        "requirements": _merge_inferred_requirements(
+            read_source(path), list(reqs), path),
         "permissions": perms,
         "permissions_declared": declared_perms,
         "is_archive": is_archive_file,

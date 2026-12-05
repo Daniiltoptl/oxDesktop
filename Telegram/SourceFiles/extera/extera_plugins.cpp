@@ -1422,7 +1422,14 @@ int ExportAll(const QString &folder) {
 	auto count = 0;
 	const auto source = QDir(DataPath() + u"plugins"_q);
 	for (const auto &info : source.entryInfoList(
-			{ u"*.plugin"_q, u"*.py"_q },
+			{
+				u"*.plugin"_q,
+				u"*.py"_q,
+				u"*.elyx"_q,
+				u"*.eaf"_q,
+				u"*.elyx.zip"_q,
+				u"*.eaf.zip"_q,
+			},
 			QDir::Files)) {
 		const auto target = QDir(folder).filePath(info.fileName());
 		QFile::remove(target);

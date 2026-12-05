@@ -68,35 +68,66 @@ def _clean(path):
 
 def _read_refmap(archive):
     names = set(archive.namelist())
-    for candidate in ("refmap.yaml", "refmap.yml", "refmap.json"):
+    candidates = ("refmap.yaml", "refmap.yml", "refmap.json")
+    refmaps = [name for name in names
+               if os.path.basename(name).lower() in candidates]
+    prefix = ""
+    for candidate in candidates:
         if candidate in names:
-            data = _parse_structured(candidate, archive.read(candidate))
-            if not isinstance(data, dict):
-                raise ElyxError("refmap must be a mapping")
-            return {str(k): v for k, v in data.items()}
-    raise ElyxError("refmap.yaml, refmap.yml or refmap.json is missing at the archive root")
+            refmaps = [candidate]
+            break
+    if not refmaps:
+        raise ElyxError("refmap.yaml, refmap.yml or refmap.json is missing from the archive")
+    refmaps.sort(key=lambda name: (name.count("/"), len(name), name))
+    refmap_path = refmaps[0]
+    prefix = os.path.dirname(refmap_path).replace("\\", "/")
+    if prefix:
+        prefix += "/"
+    refmap_name = os.path.basename(refmap_path)
+    if refmap_name.lower() not in candidates:
+        raise ElyxError("refmap file is invalid")
+    data = _parse_structured(refmap_path, archive.read(refmap_path))
+    if not isinstance(data, dict):
+        raise ElyxError("refmap must be a mapping")
+    return {str(k): v for k, v in data.items()}, prefix
 
 
-def _resolve_layout(archive, refmap):
+def _resolve_layout(archive, refmap, prefix=""):
     names = set(archive.namelist())
-    main = _clean(refmap.get("main")) or ("main.py" if "main.py" in names else "")
-    if not main or main not in names:
+    relative_names = {name[len(prefix):] if prefix and name.startswith(prefix) else name
+                      for name in names}
+
+    def archive_path(value):
+        path = _clean(value)
+        if prefix and path.startswith(prefix):
+            return path
+        return prefix + path
+
+    main = _clean(refmap.get("main")) or ("main.py" if "main.py" in relative_names else "")
+    if prefix and main.startswith(prefix):
+        main = main[len(prefix):]
+    if not main or main not in relative_names:
         raise ElyxError("entry module %r is missing" % (main or "main.py"))
     meta = _clean(refmap.get("metainfo"))
+    if prefix and meta.startswith(prefix):
+        meta = meta[len(prefix):]
     if not meta:
         for candidate in ("metainfo.yaml", "metainfo.yml", "metainfo.json"):
-            if candidate in names:
+            if candidate in relative_names:
                 meta = candidate
                 break
-    if not meta or meta not in names:
+    if not meta or meta not in relative_names:
         raise ElyxError("metainfo file is missing")
-    assets = _clean(refmap.get("assets")) or ("assets" if any(n.startswith("assets/") for n in names) else "")
+    assets = _clean(refmap.get("assets")) or (
+        "assets" if any(n.startswith("assets/") for n in relative_names) else "")
+    if prefix and assets.startswith(prefix):
+        assets = assets[len(prefix):]
     return {
-        "main": main,
-        "metainfo": meta,
-        "assets": assets,
-        "strings": _clean(refmap.get("strings")),
-        "wheels": _clean(refmap.get("wheels")),
+        "main": archive_path(main),
+        "metainfo": archive_path(meta),
+        "assets": archive_path(assets) if assets else "",
+        "strings": archive_path(_clean(refmap.get("strings"))) if refmap.get("strings") else "",
+        "wheels": archive_path(_clean(refmap.get("wheels"))) if refmap.get("wheels") else "",
     }
 
 
@@ -142,8 +173,8 @@ def _format_placeholders(text, strings):
 def read_meta(path):
     import metadata_parser
     with _open_archive(path) as archive:
-        refmap = _read_refmap(archive)
-        layout = _resolve_layout(archive, refmap)
+        refmap, prefix = _read_refmap(archive)
+        layout = _resolve_layout(archive, refmap, prefix)
         info = _parse_structured(layout["metainfo"], archive.read(layout["metainfo"]))
         if not isinstance(info, dict):
             raise ElyxError("metainfo must be a mapping")
@@ -152,7 +183,7 @@ def read_meta(path):
     plugin_id = metadata_parser._validate_plugin_id(info.get("id"))
     requirements = info.get("requirements") or []
     if isinstance(requirements, str):
-        requirements = [r.strip() for r in requirements.split(",") if r.strip()]
+        requirements = metadata_parser._tokenize_list_string(requirements)
     app_version = info.get("app_version")
     if not app_version and info.get("min_version"):
         app_version = ">=%s" % info.get("min_version")
@@ -244,7 +275,17 @@ def _install_wheels(context):
         target = os.path.join(libs, stem)
         if not os.path.isdir(target):
             with zipfile.ZipFile(os.path.join(folder, name)) as wheel:
-                wheel.extractall(target)
+                root = os.path.abspath(target)
+                for member in wheel.infolist():
+                    destination = os.path.abspath(os.path.join(root, member.filename))
+                    try:
+                        inside_root = os.path.commonpath((root, destination)) == root
+                    except ValueError:
+                        inside_root = False
+                    if not inside_root:
+                        raise ElyxError(
+                            "wheel contains an unsafe path: %s" % member.filename)
+                    wheel.extract(member, root)
         if target not in sys.path:
             sys.path.append(target)
     for name in os.listdir(libs):

@@ -88,6 +88,14 @@ def lenient(name: str, item: str) -> Any:
     return Stub(f"{name}.{item}")
 
 
+def _note_unsupported(name: str) -> None:
+    try:
+        import extera_host
+        extera_host.note_unsupported_api(name)
+    except Exception:
+        pass
+
+
 class Stub:
     def __init__(self, name: str = "stub"):
         object.__setattr__(self, "_name", str(name))
@@ -95,12 +103,14 @@ class Stub:
     def __getattr__(self, item: str) -> Any:
         if item.startswith("__") and item.endswith("__"):
             raise AttributeError(item)
+        _note_unsupported(f"{object.__getattribute__(self, '_name')}.{item}")
         return lenient(self._name, item)
 
     def __setattr__(self, key: str, value: Any) -> None:
         object.__setattr__(self, key, value)
 
     def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        _note_unsupported(object.__getattribute__(self, "_name"))
         return Stub(f"{self._name}()")
 
     def __instancecheck__(self, obj: Any) -> bool:
@@ -433,6 +443,7 @@ class LenientMeta(type):
     def __getattr__(cls, item: str) -> Any:
         if item.startswith("__") and item.endswith("__"):
             raise AttributeError(item)
+        _note_unsupported(f"{cls.__name__}.{item}")
         return lenient(cls.__name__, item)
 
 
