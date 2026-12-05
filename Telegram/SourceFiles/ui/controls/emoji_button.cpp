@@ -50,9 +50,9 @@ void EmojiButton::paintEvent(QPaintEvent *e) {
 	if (loadingState.shown < 1.) {
 		p.setOpacity(1. - loadingState.shown);
 		const auto rect = style::rtlrect(QRect(position, icon->size()), width());
-		const auto iconColor = (_colorOverride
-			? _colorOverride
-			: (over ? _st.lineFgOver : _st.lineFg))->c;
+		const auto iconColor = _colorOverride
+			? _colorOverride->c
+			: (over ? _st.lineFgOver : _st.lineFg)->c;
 		if (!_iconPainter || !_iconPainter(p, rect, iconColor)) {
 			icon->paint(p, position, width());
 		}
