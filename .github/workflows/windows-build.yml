@@ -481,6 +481,7 @@ jobs:
 
       - name: Save incremental CMake build tree
         if: always() && steps.build.outcome == 'success' && steps.build_tree.outputs.cache-hit != 'true'
+        continue-on-error: true
         uses: actions/cache/save@v4
         with:
           path: tdesktop/out
