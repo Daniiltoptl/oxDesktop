@@ -56,6 +56,7 @@
 #include "ui/painter.h"
 #include <QtGui/QClipboard>
 #include <QtGui/QGuiApplication>
+#include <QtGui/QLinearGradient>
 #include <QtSvg/QSvgRenderer>
 #include "ui/widgets/fields/input_field.h"
 #include "ui/wrap/vertical_layout_reorder.h"
@@ -571,74 +572,182 @@ void PaintTextBars(
 }
 
 void PaintMaterialPreview(QPainter &p, QRect frame) {
-	const auto skip = st::exteraPreviewSkip;
+	const auto px = [](int value) {
+		return style::ConvertScaleExact(value);
+	};
 	const auto chats = Extera::Bool(u"material_design"_q)
 		&& Extera::Bool(u"ox_md3_chats"_q);
 	const auto glow = Extera::Bool(u"ox_md3_glow"_q);
-	const auto pill = chats ? st::exteraPreviewBubble / 2 : st::exteraCardRadius / 2;
-	const auto bubbleHeight = std::max(12, st::exteraPreviewBubble / 2);
-	const auto bubbleWidth = std::max(36, (frame.width() - skip * 3) / 3);
-	const auto top = frame.y() + skip;
+	const auto sliderOn = Extera::Bool(u"md3_sliders"_q);
+	const auto switchesOn = Extera::Bool(u"md3_switches"_q);
+	const auto panel = frame.adjusted(px(6), px(5), -px(6), -px(5));
+	const auto panelRadius = st::exteraPreviewBubble / 2;
+	const auto bubbleRadius = chats
+		? st::exteraPreviewBubble / 2
+		: st::exteraCardRadius / 2;
+
+	// Give the sample its own inset surface so it reads as a small UI preview,
+	// instead of a few flat shapes sitting on the settings background.
+	auto outline = st::windowBgRipple->c;
+	outline.setAlpha(96);
+	auto shadow = st::windowBgRipple->c;
+	shadow.setAlpha(24);
+	p.setPen(Qt::NoPen);
+	p.setBrush(shadow);
+	p.drawRoundedRect(panel.translated(0, px(1)), panelRadius, panelRadius);
+	auto surface = QLinearGradient(panel.topLeft(), panel.bottomRight());
+	surface.setColorAt(0., st::windowBgOver->c);
+	surface.setColorAt(1., st::windowBg->c);
+	p.setBrush(surface);
+	p.setPen(QPen(outline, style::ConvertScaleExact(1.)));
+	p.drawRoundedRect(panel, panelRadius, panelRadius);
+
+	const auto bubbleTop = panel.top() + st::exteraPreviewSkip / 2;
+	const auto bubbleHeight = std::max(
+		px(14),
+		st::exteraPreviewLine + px(4));
+	const auto avatarSize = px(10);
+	auto avatar = st::activeButtonBg->c;
+	avatar.setAlpha(150);
+	p.setPen(Qt::NoPen);
+	p.setBrush(avatar);
+	p.drawEllipse(QRect(
+		panel.left() + px(8),
+		bubbleTop + (bubbleHeight - avatarSize) / 2,
+		avatarSize,
+		avatarSize));
 	const auto leftBubble = QRect(
-		frame.x() + skip,
-		top,
-		bubbleWidth,
+		panel.left() + px(22),
+		bubbleTop,
+		panel.width() * 38 / 100,
 		bubbleHeight);
 	const auto rightBubble = QRect(
-		frame.right() - skip - bubbleWidth,
-		top,
-		bubbleWidth,
+		panel.right() - px(10) - panel.width() * 3 / 10,
+		bubbleTop,
+		panel.width() * 3 / 10,
 		bubbleHeight);
-
 	p.setPen(Qt::NoPen);
-	p.setBrush(st::windowBg);
-	p.drawRoundedRect(leftBubble, pill, pill);
+	p.setBrush(st::windowBgOver);
+	p.drawRoundedRect(leftBubble, bubbleRadius, bubbleRadius);
 	if (glow) {
-		p.save();
-		p.setOpacity(0.2);
-		p.setBrush(st::activeButtonBg);
-		p.drawRoundedRect(rightBubble.adjusted(-3, -3, 3, 3), pill + 3, pill + 3);
-		p.restore();
+		auto halo = st::activeButtonBg->c;
+		halo.setAlpha(30);
+		p.setBrush(halo);
+		p.drawRoundedRect(
+			rightBubble.adjusted(-px(3), -px(2), px(3), px(2)),
+			bubbleRadius + px(2),
+			bubbleRadius + px(2));
 	}
-	p.setBrush(st::activeButtonBg);
-	p.drawRoundedRect(rightBubble, pill, pill);
+	auto accent = st::activeButtonBg->c;
+	accent.setAlpha(220);
+	p.setBrush(accent);
+	p.drawRoundedRect(rightBubble, bubbleRadius, bubbleRadius);
 
-	const auto controlY = top + bubbleHeight + skip;
-	const auto trackWidth = std::max(32, frame.width() / 2);
-	const auto track = QRect(
-		frame.x() + skip,
-		controlY + bubbleHeight / 2,
-		trackWidth,
-		std::max(3, st::exteraPreviewLine / 2));
-	p.setBrush(st::windowSubTextFg);
-	p.setOpacity(0.24);
-	p.drawRoundedRect(track, track.height() / 2., track.height() / 2.);
-	p.setOpacity(1.);
-	const auto sliderOn = Extera::Bool(u"md3_sliders"_q);
-	p.setBrush(st::activeButtonBg);
+	// Quiet text strokes make the two surfaces read as incoming and outgoing
+	// chat bubbles without introducing literal language-dependent labels.
+	auto incomingText = st::windowSubTextFg->c;
+	incomingText.setAlpha(150);
+	p.setBrush(incomingText);
+	const auto incomingLine = QRect(
+		leftBubble.left() + px(7),
+		leftBubble.center().y() - px(2),
+		std::max(px(8), leftBubble.width() * 2 / 3),
+		px(3));
+	p.drawRoundedRect(incomingLine, px(2), px(2));
+	auto outgoingText = st::windowBg->c;
+	outgoingText.setAlpha(190);
+	p.setBrush(outgoingText);
 	p.drawRoundedRect(
-		QRect(track.x(), track.y(), sliderOn ? track.width() * 2 / 3 : track.width() / 2, track.height()),
-		track.height() / 2.,
-		track.height() / 2.);
+		QRect(
+			rightBubble.left() + px(7),
+			rightBubble.center().y() - px(2),
+			std::max(px(8), rightBubble.width() / 2),
+			px(3)),
+		px(2),
+		px(2));
 
-	const auto switchWidth = std::max(28, bubbleHeight);
-	const auto switchHeight = std::max(14, bubbleHeight * 2 / 3);
+	const auto controls = QRect(
+		panel.left() + px(8),
+		panel.bottom() - px(30),
+		panel.width() - px(16),
+		px(23));
+	auto controlsSurface = st::windowBgOver->c;
+	controlsSurface.setAlpha(210);
+	p.setBrush(controlsSurface);
+	p.drawRoundedRect(controls, px(12), px(12));
+
+	const auto switchWidth = px(41);
+	const auto switchHeight = px(19);
 	const auto switchRect = QRect(
-		frame.right() - skip - switchWidth,
-		controlY + (bubbleHeight - switchHeight) / 2,
+		controls.right() - px(8) - switchWidth,
+		controls.center().y() - switchHeight / 2,
 		switchWidth,
 		switchHeight);
-	const auto switchesOn = Extera::Bool(u"md3_switches"_q);
-	p.setBrush(switchesOn ? st::activeButtonBg : st::windowSubTextFg);
-	p.setOpacity(switchesOn ? 1. : 0.35);
+	const auto track = QRect(
+		controls.left() + px(10),
+		controls.center().y() - (sliderOn ? px(2) : px(1)),
+		std::max(px(32), controls.width() * 52 / 100),
+		sliderOn ? px(4) : px(2));
+	auto inactiveTrack = st::windowSubTextFg->c;
+	inactiveTrack.setAlpha(72);
+	p.setBrush(inactiveTrack);
+	p.drawRoundedRect(track, track.height() / 2., track.height() / 2.);
+	const auto progress = sliderOn ? 0.68 : 0.46;
+	auto activeTrack = st::activeButtonBg->c;
+	activeTrack.setAlpha(220);
+	p.setBrush(activeTrack);
+	p.drawRoundedRect(
+		QRect(
+			track.x(),
+			track.y(),
+			int(track.width() * progress),
+			track.height()),
+		track.height() / 2.,
+		track.height() / 2.);
+	const auto sliderThumbX = track.x() + track.width() * progress;
+	const auto sliderThumbSize = sliderOn ? px(12) : px(9);
+	if (glow && sliderOn) {
+		auto halo = st::activeButtonBg->c;
+		halo.setAlpha(34);
+		p.setBrush(halo);
+		p.drawEllipse(QRect(
+			int(sliderThumbX - sliderThumbSize),
+			controls.center().y() - sliderThumbSize,
+			sliderThumbSize * 2,
+			sliderThumbSize * 2));
+	}
+	p.setBrush(sliderOn ? st::activeButtonBg : st::windowBg);
+	p.setPen(QPen(activeTrack, style::ConvertScaleExact(1.)));
+	p.drawEllipse(QRect(
+		int(sliderThumbX - sliderThumbSize / 2),
+		controls.center().y() - sliderThumbSize / 2,
+		sliderThumbSize,
+		sliderThumbSize));
+
+	auto switchTrack = switchesOn ? st::activeButtonBg->c : inactiveTrack;
+	if (glow && switchesOn) {
+		auto halo = switchTrack;
+		halo.setAlpha(36);
+		p.setPen(Qt::NoPen);
+		p.setBrush(halo);
+		p.drawRoundedRect(
+			switchRect.adjusted(-px(3), -px(3), px(3), px(3)),
+			px(13),
+			px(13));
+	}
+	p.setPen(Qt::NoPen);
+	p.setBrush(switchTrack);
 	p.drawRoundedRect(switchRect, switchHeight / 2., switchHeight / 2.);
-	p.setOpacity(1.);
-	const auto thumb = std::max(8, switchHeight - 6);
-	const auto thumbX = switchesOn
-		? switchRect.right() - thumb - 3
-		: switchRect.x() + 3;
+	const auto switchThumbSize = px(13);
+	const auto switchThumbX = switchesOn
+		? switchRect.right() - switchThumbSize - px(3)
+		: switchRect.left() + px(3);
 	p.setBrush(st::windowBg);
-	p.drawEllipse(QRect(thumbX, switchRect.center().y() - thumb / 2, thumb, thumb));
+	p.drawEllipse(QRect(
+		switchThumbX,
+		switchRect.center().y() - switchThumbSize / 2,
+		switchThumbSize,
+		switchThumbSize));
 }
 
 void PaintLastSeenPreview(QPainter &p, QRect frame) {

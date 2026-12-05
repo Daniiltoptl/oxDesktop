@@ -18,13 +18,17 @@
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QJsonObject>
+#include <QtCore/QPointer>
+#include <QtCore/QSignalBlocker>
 #include <QtCore/QTimer>
 #include <QtGui/QFontMetrics>
 #include <QtGui/QGuiApplication>
+#include <QtGui/QMouseEvent>
 #include <QtGui/QPainter>
 #include <QtWidgets/QLabel>
 #include <QtWidgets/QLineEdit>
 #include <QtWidgets/QScrollArea>
+#include <QtWidgets/QSlider>
 #include <QtWidgets/QVBoxLayout>
 
 #include <QGraphicsOpacityEffect>
@@ -74,12 +78,91 @@ struct SheetEntry {
 
 std::map<int64, SheetEntry> Sheets;
 std::map<int64, QPointer<QWidget>> Widgets;
+class TouchBridge final : public QObject {
+public:
+	TouchBridge(QWidget *widget, int64 id)
+	: QObject(widget)
+	, _id(id) {
+		widget->installEventFilter(this);
+	}
+
+	void setEnabled(bool enabled) {
+		_enabled = enabled;
+	}
+
+	void installTree(QWidget *widget) {
+		widget->installEventFilter(this);
+		for (auto child : widget->findChildren<QWidget*>(
+			QString(), Qt::FindDirectChildrenOnly)) {
+			installTree(child);
+		}
+	}
+
+protected:
+	bool eventFilter(QObject*, QEvent *event) override {
+		if (!_enabled) {
+			return false;
+		}
+		auto action = -1;
+		switch (event->type()) {
+		case QEvent::MouseButtonPress:
+			action = 0;
+			break;
+		case QEvent::MouseButtonRelease:
+			action = 1;
+			break;
+		case QEvent::MouseMove:
+			action = 2;
+			break;
+		default:
+			return false;
+		}
+		const auto mouse = static_cast<QMouseEvent*>(event);
+		if (action == 2 && mouse->buttons() == Qt::NoButton) {
+			return false;
+		}
+		const auto root = qobject_cast<QWidget*>(parent());
+		const auto position = root
+			? root->mapFromGlobal(mouse->globalPos())
+			: mouse->pos();
+		return Extera::Plugins::Call(u"view_touch"_q, QJsonObject{
+			{ u"id"_q, double(_id) },
+			{ u"action"_q, action },
+			{ u"x"_q, position.x() },
+			{ u"y"_q, position.y() },
+			{ u"raw_x"_q, mouse->globalPos().x() },
+			{ u"raw_y"_q, mouse->globalPos().y() },
+		}).toBool();
+	}
+
+private:
+	const int64 _id = 0;
+	bool _enabled = true;
+};
+std::map<int64, QPointer<TouchBridge>> TouchBridges;
 QMutex CanvasMutex;
 std::map<int64, QImage> Canvases;
 QMutex MetricsMutex;
 double DpScale = 0.;
 int WidthPx = 0;
 int HeightPx = 0;
+
+void SetTouchListenerEnabled(QWidget *widget, int64 id, bool enabled) {
+	auto i = TouchBridges.find(id);
+	if (i == TouchBridges.end() || !i->second) {
+		if (!enabled) {
+			return;
+		}
+		auto bridge = new TouchBridge(widget, id);
+		bridge->installTree(widget);
+		TouchBridges[id] = bridge;
+		QObject::connect(widget, &QObject::destroyed, [=] {
+			TouchBridges.erase(id);
+		});
+		i = TouchBridges.find(id);
+	}
+	i->second->setEnabled(enabled);
+}
 
 [[nodiscard]] Window::SessionController *ActiveController() {
 	if (const auto window = Core::App().activePrimaryWindow()) {
@@ -233,6 +316,12 @@ void BuildChildren(
 
 void ApplyCommon(QWidget *widget, const QJsonObject &node) {
 	Widgets[int64(node.value(u"id"_q).toDouble())] = widget;
+	if (node.value(u"touch_listener"_q).toBool()) {
+		SetTouchListenerEnabled(
+			widget,
+			int64(node.value(u"id"_q).toDouble()),
+			true);
+	}
 	const auto padding = node.value(u"padding"_q).toArray();
 	if (padding.size() == 4 && widget->layout()) {
 		widget->layout()->setContentsMargins(
@@ -286,15 +375,24 @@ void ApplyCommon(QWidget *widget, const QJsonObject &node) {
 			auto edit = new QLineEdit(parent);
 			edit->setText(node.value(u"text"_q).toString());
 			edit->setPlaceholderText(node.value(u"hint"_q).toString());
-		QObject::connect(edit, &QLineEdit::textChanged, [=](const QString &text) {
-			Extera::Plugins::Call(u"text_changed"_q, QJsonObject{
-				{ u"id"_q, double(id) },
-				{ u"text"_q, text },
+			QObject::connect(edit, &QLineEdit::textChanged, [=](const QString &text) {
+				Extera::Plugins::Call(u"text_changed"_q, QJsonObject{
+					{ u"id"_q, double(id) },
+					{ u"text"_q, text },
+				});
 			});
-		});
+			QObject::connect(edit, &QLineEdit::returnPressed, [=] {
+				Extera::Plugins::Call(u"view_editor_action"_q, QJsonObject{
+					{ u"id"_q, double(id) },
+					{ u"action_id"_q, 0 },
+				});
+			});
 			ApplySize(edit, QJsonObject());
 			ApplyBackground(edit, node.value(u"bg"_q).toObject());
 			Widgets[id] = edit;
+			if (node.value(u"touch_listener"_q).toBool()) {
+				SetTouchListenerEnabled(edit, id, true);
+			}
 			return edit;
 		}
 		auto label = new ClickLabel(parent);
@@ -325,6 +423,9 @@ void ApplyCommon(QWidget *widget, const QJsonObject &node) {
 		};
 		ApplySize(label, QJsonObject());
 		Widgets[id] = label;
+		if (node.value(u"touch_listener"_q).toBool()) {
+			SetTouchListenerEnabled(label, id, true);
+		}
 		return label;
 	}
 	if (type == u"imageview"_q) {
@@ -335,7 +436,42 @@ void ApplyCommon(QWidget *widget, const QJsonObject &node) {
 		}
 		ApplySize(label, QJsonObject());
 		Widgets[id] = label;
+		if (node.value(u"touch_listener"_q).toBool()) {
+			SetTouchListenerEnabled(label, id, true);
+		}
 		return label;
+	}
+	if (type == u"seekbar"_q) {
+		auto slider = new QSlider(Qt::Horizontal, parent);
+		slider->setRange(0, 10000);
+		slider->setValue(int(std::clamp(
+			node.value(u"progress"_q).toDouble(), 0., 1.) * 10000.));
+		QObject::connect(slider, &QSlider::sliderPressed, [=] {
+			Extera::Plugins::Call(u"view_seek_event"_q, QJsonObject{
+				{ u"id"_q, double(id) },
+				{ u"event"_q, u"pressed"_q },
+			});
+		});
+		QObject::connect(slider, &QSlider::valueChanged, [=](int value) {
+			Extera::Plugins::Call(u"view_seek_event"_q, QJsonObject{
+				{ u"id"_q, double(id) },
+				{ u"event"_q, u"dragged"_q },
+				{ u"progress"_q, double(value) / 10000. },
+			});
+		});
+		QObject::connect(slider, &QSlider::sliderReleased, [=] {
+			Extera::Plugins::Call(u"view_seek_event"_q, QJsonObject{
+				{ u"id"_q, double(id) },
+				{ u"event"_q, u"released"_q },
+				{ u"progress"_q, double(slider->value()) / 10000. },
+			});
+		});
+		ApplySize(slider, QJsonObject());
+		Widgets[id] = slider;
+		if (node.value(u"touch_listener"_q).toBool()) {
+			SetTouchListenerEnabled(slider, id, true);
+		}
+		return slider;
 	}
 	auto widget = new QWidget(parent);
 	widget->setAttribute(Qt::WA_TransparentForMouseEvents, false);
@@ -501,6 +637,17 @@ void ApplyUpdate(const QJsonObject &payload) {
 	} else if (op == u"hint"_q) {
 		if (auto edit = qobject_cast<QLineEdit*>(widget)) {
 			edit->setPlaceholderText(payload.value(u"value"_q).toString());
+		}
+	} else if (op == u"touch_listener"_q) {
+		SetTouchListenerEnabled(
+			widget,
+			id,
+			payload.value(u"enabled"_q).toBool());
+	} else if (op == u"seek_progress"_q) {
+		if (auto slider = qobject_cast<QSlider*>(widget)) {
+			const auto blocker = QSignalBlocker(slider);
+			slider->setValue(int(std::clamp(
+				payload.value(u"value"_q).toDouble(), 0., 1.) * 10000.));
 		}
 	} else if (op == u"bitmap"_q) {
 		if (auto label = qobject_cast<QLabel*>(widget)) {

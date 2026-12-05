@@ -114,6 +114,90 @@ def dispatch_text_changed(view_id, text):
     return True
 
 
+def dispatch_editor_action(view_id, action_id=0):
+    with _lock:
+        view = _views.get(view_id)
+    if view is None:
+        return False
+    listener = getattr(view, "_editor_action_listener", None)
+    callback = getattr(listener, "onEditorAction", None)
+    if callback is None:
+        return False
+    from android_utils import safe_call
+    result = safe_call(callback, view, int(action_id), None)
+    return bool(result)
+
+
+class MotionEvent:
+    ACTION_DOWN = 0
+    ACTION_UP = 1
+    ACTION_MOVE = 2
+    ACTION_CANCEL = 3
+
+    def __init__(self, action, x, y, raw_x=None, raw_y=None):
+        self._action = int(action)
+        self._x = float(x)
+        self._y = float(y)
+        self._raw_x = float(x if raw_x is None else raw_x)
+        self._raw_y = float(y if raw_y is None else raw_y)
+
+    def getAction(self):
+        return self._action
+
+    def getActionMasked(self):
+        return self._action
+
+    def getX(self, pointer_index=0):
+        return self._x
+
+    def getY(self, pointer_index=0):
+        return self._y
+
+    def getRawX(self):
+        return self._raw_x
+
+    def getRawY(self):
+        return self._raw_y
+
+    def getPointerCount(self):
+        return 1
+
+
+def dispatch_touch(view_id, action, x, y, raw_x=None, raw_y=None):
+    with _lock:
+        view = _views.get(view_id)
+    if view is None:
+        return False
+    listener = getattr(view, "_touch", None)
+    callback = getattr(listener, "onTouch", None)
+    if callback is None:
+        return False
+    from android_utils import safe_call
+    event = MotionEvent(action, x, y, raw_x, raw_y)
+    return bool(safe_call(callback, view, event))
+
+
+def dispatch_seek_event(view_id, event, progress=0.0):
+    with _lock:
+        view = _views.get(view_id)
+    if view is None:
+        return False
+    delegate = getattr(view, "_delegate", None)
+    if delegate is None:
+        return False
+    if event in ("dragged", "released"):
+        view._props["progress"] = min(1.0, max(0.0, float(progress)))
+    from android_utils import safe_call
+    if event == "pressed":
+        safe_call(getattr(delegate, "onSeekBarPressed", None), True)
+    elif event == "released":
+        safe_call(getattr(delegate, "onSeekBarDrag", None), True, float(progress))
+        safe_call(getattr(delegate, "onSeekBarPressed", None), False)
+    elif event == "dragged":
+        safe_call(getattr(delegate, "onSeekBarDrag", None), False, float(progress))
+    return True
+
+
 def handle_sheet_closed(sheet_id):
     _sheets.pop(sheet_id, None)
     with _lock:
@@ -556,6 +640,13 @@ class View(metaclass=_UiClassMeta):
         def onClick(self, view):
             pass
 
+    class OnTouchListener:
+        _java_name = "android.view.View$OnTouchListener"
+        java_name = _java_name
+
+        def onTouch(self, view, event):
+            return False
+
     def __init__(self, context=None):
         self._id = _nid()
         with _lock:
@@ -563,6 +654,7 @@ class View(metaclass=_UiClassMeta):
         self._children = []
         self._parent = None
         self._click = None
+        self._touch = None
         self._sheet = None
         self._live = False
         self._props = {
@@ -585,7 +677,9 @@ class View(metaclass=_UiClassMeta):
             _send_update(op)
 
     def _data(self):
-        return dict(self._props)
+        data = dict(self._props)
+        data["touch_listener"] = self._touch is not None
+        return data
 
     def setVisibility(self, visibility):
         visible = visibility == 0
@@ -602,6 +696,7 @@ class View(metaclass=_UiClassMeta):
 
     def setOnTouchListener(self, listener):
         self._touch = listener
+        self._apply({"op": "touch_listener", "enabled": listener is not None})
 
     def setClipChildren(self, value):
         pass
@@ -783,6 +878,13 @@ class ScrollView(ViewGroup):
 
 
 class TextView(View):
+    class OnEditorActionListener:
+        _java_name = "android.widget.TextView$OnEditorActionListener"
+        java_name = _java_name
+
+        def onEditorAction(self, view, action_id, event):
+            return False
+
     def __init__(self, context=None, text=None):
         View.__init__(self, context)
         self._props.update({
@@ -855,6 +957,7 @@ class EditText(TextView):
         self._props["type"] = "edittext"
         self._props["hint"] = ""
         self._watchers = []
+        self._editor_action_listener = None
 
     def setHint(self, hint):
         self._set_prop("hint", str(hint), {"op": "hint", "value": str(hint)})
@@ -862,6 +965,40 @@ class EditText(TextView):
     def addTextChangedListener(self, watcher):
         if watcher is not None:
             self._watchers.append(watcher)
+
+    def setOnEditorActionListener(self, listener):
+        self._editor_action_listener = listener
+
+
+class SeekBarView(View):
+    _java_name = "org.telegram.ui.Components.SeekBarView"
+
+    def __init__(self, context=None, provider=None):
+        View.__init__(self, context)
+        self._props.update({
+            "type": "seekbar",
+            "progress": 0.0,
+            "buffered_progress": 0.0,
+        })
+        self._delegate = None
+        self._provider = provider
+
+    def setDelegate(self, delegate):
+        self._delegate = delegate
+
+    def setProgress(self, progress):
+        value = min(1.0, max(0.0, float(progress)))
+        self._set_prop("progress", value, {"op": "seek_progress", "value": value})
+
+    def getProgress(self):
+        return float(self._props.get("progress", 0.0))
+
+    def setBufferedProgress(self, progress):
+        value = min(1.0, max(0.0, float(progress)))
+        self._set_prop("buffered_progress", value)
+
+    def getBufferedProgress(self):
+        return float(self._props.get("buffered_progress", 0.0))
 
 
 class ImageView(View):

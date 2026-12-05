@@ -103,6 +103,11 @@ class Stub:
     def __getattr__(self, item: str) -> Any:
         if item.startswith("__") and item.endswith("__"):
             raise AttributeError(item)
+        # pyjnius exposes this property on Java class objects. Plugins use it
+        # to select listener/proxy signatures; asking for metadata is not an
+        # unsupported API call on the desktop shim.
+        if item == "java_name":
+            return object.__getattribute__(self, "_name")
         _note_unsupported(f"{object.__getattribute__(self, '_name')}.{item}")
         return lenient(self._name, item)
 
@@ -504,11 +509,49 @@ class _LocaleController(Stub):
 
 
 def _dynamic_proxy(*interfaces: Any) -> type:
-    return object
+    java_names = []
+    bases = []
+    for interface in interfaces:
+        name = None
+        if isinstance(interface, Stub):
+            name = object.__getattribute__(interface, "_name")
+        elif isinstance(interface, type):
+            name = getattr(interface, "_java_name", None)
+            bases.append(interface)
+        if name:
+            java_names.append(str(name))
+    # Keep the interface class in the Python MRO when available so isinstance
+    # and inherited Java-interface metadata continue to work. A no-op init
+    # mirrors pyjnius dynamic proxies, whose implementations are supplied by
+    # the subclass callbacks.
+    unique_bases = tuple(dict.fromkeys(bases)) or (object,)
+    attrs = {
+        "__init__": lambda self, *args, **kwargs: None,
+        "__javainterfaces__": tuple(java_names),
+        "_java_interfaces": tuple(java_names),
+    }
+    if java_names:
+        attrs["_java_name"] = java_names[0]
+    return type("DesktopDynamicProxy", unique_bases, attrs)
+
+
+def _java_interface(name: str) -> type:
+    short_name = str(name).rsplit(".", 1)[-1]
+    return type(short_name, (), {"_java_name": str(name), "java_name": str(name)})
+
+
+class _VideoPlayer(Stub):
+    VideoPlayerDelegate = _java_interface(
+        "org.telegram.ui.Components.VideoPlayer$VideoPlayerDelegate")
+
+    def __init__(self):
+        super().__init__("org.telegram.ui.Components.VideoPlayer")
 
 
 def _build_widget_shims() -> Dict[str, Dict[str, Any]]:
     import android_views
+    android_views.SeekBarView.SeekBarViewDelegate = _java_interface(
+        "org.telegram.ui.Components.SeekBarView$SeekBarViewDelegate")
     return {
         "android.widget": {
             "LinearLayout": android_views.LinearLayout,
@@ -522,6 +565,7 @@ def _build_widget_shims() -> Dict[str, Dict[str, Any]]:
         "android.view": {
             "View": android_views.View,
             "Gravity": android_views.Gravity,
+            "MotionEvent": android_views.MotionEvent,
         },
         "android.graphics": {
             "Bitmap": android_views.Bitmap,
@@ -546,6 +590,8 @@ def _build_widget_shims() -> Dict[str, Dict[str, Any]]:
         },
         "org.telegram.ui.Components": {
             "LayoutHelper": android_views.LayoutHelper,
+            "VideoPlayer": _VideoPlayer,
+            "SeekBarView": android_views.SeekBarView,
         },
         "org.telegram.ui.ActionBar": {
             "BottomSheet": android_views.BottomSheet,

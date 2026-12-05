@@ -1276,6 +1276,24 @@ def _text_changed(args):
     return android_views.dispatch_text_changed(args.get("id"), args.get("text"))
 
 
+def _view_editor_action(args):
+    import android_views
+    return android_views.dispatch_editor_action(args.get("id"), args.get("action_id", 0))
+
+
+def _view_touch(args):
+    import android_views
+    return android_views.dispatch_touch(
+        args.get("id"), args.get("action", 0), args.get("x", 0),
+        args.get("y", 0), args.get("raw_x"), args.get("raw_y"))
+
+
+def _view_seek_event(args):
+    import android_views
+    return android_views.dispatch_seek_event(
+        args.get("id"), args.get("event"), args.get("progress", 0.0))
+
+
 def _install(args):
     import shutil
     import capability_scan
@@ -1500,7 +1518,8 @@ def _init(args):
             SETTINGS_DIR,
             os.path.dirname(PLUGINS_DIR),
             os.path.join(os.path.dirname(PLUGINS_DIR), "plugin_deps"),
-            interactive=bool(args.get("sandbox_prompts", True)))
+            interactive=bool(args.get("sandbox_prompts", True)),
+            language=args.get("lang"))
         sys.modules.pop("oxd_sandbox", None)
     load_all()
     return [r.info() for r in _records.values()]
@@ -1569,6 +1588,9 @@ _METHODS = {
     "request_callback": _request_callback,
     "view_click": _view_click,
     "text_changed": _text_changed,
+    "view_editor_action": _view_editor_action,
+    "view_touch": _view_touch,
+    "view_seek_event": _view_seek_event,
 }
 
 

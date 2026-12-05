@@ -75,6 +75,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "api/api_compose_with_ai.h"
 #include "ui/boxes/confirm_box.h"
 #include "ui/click_handler.h"
+#include "ui/chat/chat_theme.h"
 #include "ui/color_int_conversion.h"
 #include "ui/painter.h"
 #include "ui/power_saving.h"

@@ -14,7 +14,7 @@ import time
 import urllib.parse
 
 
-def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=True):
+def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=True, language=None):
     if getattr(host, "_oxd_sandbox_installed", False):
         return
     host._oxd_sandbox_installed = True
@@ -96,43 +96,143 @@ def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=Tr
     file_to_id = {}
     lock = threading.RLock()
 
-    lang = ""
-    try:
-        import oxd_java
-        lang = oxd_java.language() or ""
-    except Exception:
-        pass
-    if not lang:
-        try:
-            lang = (locale.getlocale()[0] or "").lower()
-        except Exception:
-            pass
-    russian = lang.startswith(("ru", "russian", "uk", "ukrainian", "be", "kk"))
+    def normalize_language(value):
+        value = str(value or "").strip().lower().replace("_", "-").split("-", 1)[0]
+        aliases = {
+            "russian": "ru", "ukrainian": "uk", "belarusian": "be",
+            "kazakh": "ru", "kk": "ru", "english": "en", "spanish": "es",
+            "german": "de", "french": "fr", "italian": "it",
+            "portuguese": "pt", "turkish": "tr", "polish": "pl",
+        }
+        return aliases.get(value, value)
 
+    fallback_language = normalize_language(language)
     texts = {
-        "net_title": ("Доступ в интернет", "Internet Access"),
-        "net_text": ("Плагин «{name}» запрашивает подключение к {target}.",
-                     "Plugin \"{name}\" requests a connection to {target}."),
-        "net_always": ("Разрешить всегда", "Always Allow"),
-        "net_once": ("Один раз", "Allow Once"),
-        "deny": ("Запретить", "Deny"),
-        "path_title": ("Доступ к файлам", "File Access"),
-        "path_text": ("Плагин «{name}» запрашивает доступ к папке {target}. Разрешение даётся на свой страх и риск: плагин получит доступ ко всем файлам этой папки.",
-                      "Plugin \"{name}\" requests access to the folder {target}. The permission is granted at your own risk: the plugin will access all files in this folder."),
-        "path_allow": ("Разрешить на свой страх и риск", "Allow at My Own Risk"),
-        "hard": ("Плагин «{name}» пытался открыть служебные файлы. Доступ заблокирован.",
-                 "Plugin \"{name}\" tried to open protected files. Access blocked."),
-        "process": ("Плагин «{name}» пытался запустить программу. Запуск заблокирован.",
-                    "Plugin \"{name}\" tried to start a program. Launch blocked."),
-        "native": ("Плагин «{name}» пытался получить прямой доступ к системе. Действие заблокировано.",
-                   "Plugin \"{name}\" tried to access the system directly. Action blocked."),
-        "denied_net": ("Плагину «{name}» запрещено подключение к {target}.",
-                       "Plugin \"{name}\" is not allowed to connect to {target}."),
+        "ru": {
+            "net_title": "\u0414\u043e\u0441\u0442\u0443\u043f \u0432 \u0438\u043d\u0442\u0435\u0440\u043d\u0435\u0442",
+            "net_text": "\u041f\u043b\u0430\u0433\u0438\u043d \u00ab{name}\u00bb \u0437\u0430\u043f\u0440\u0430\u0448\u0438\u0432\u0430\u0435\u0442 \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u0435 \u043a {target}.",
+            "net_always": "\u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u044c \u0432\u0441\u0435\u0433\u0434\u0430", "net_once": "\u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u044c \u043e\u0434\u0438\u043d \u0440\u0430\u0437", "deny": "\u0417\u0430\u043f\u0440\u0435\u0442\u0438\u0442\u044c",
+            "path_title": "\u0414\u043e\u0441\u0442\u0443\u043f \u043a \u0444\u0430\u0439\u043b\u0430\u043c",
+            "path_text": "\u041f\u043b\u0430\u0433\u0438\u043d \u00ab{name}\u00bb \u0437\u0430\u043f\u0440\u0430\u0448\u0438\u0432\u0430\u0435\u0442 \u0434\u043e\u0441\u0442\u0443\u043f \u043a \u043f\u0430\u043f\u043a\u0435 {target}. \u0420\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u0435 \u0434\u0430\u0451\u0442\u0441\u044f \u043d\u0430 \u0432\u0430\u0448 \u0440\u0438\u0441\u043a: \u043f\u043b\u0430\u0433\u0438\u043d \u043f\u043e\u043b\u0443\u0447\u0438\u0442 \u0434\u043e\u0441\u0442\u0443\u043f \u043a\u043e \u0432\u0441\u0435\u043c \u0444\u0430\u0439\u043b\u0430\u043c \u044d\u0442\u043e\u0439 \u043f\u0430\u043f\u043a\u0438.",
+            "path_allow": "\u0420\u0430\u0437\u0440\u0435\u0448\u0438\u0442\u044c \u043d\u0430 \u0441\u0432\u043e\u0439 \u0440\u0438\u0441\u043a",
+            "hard": "\u041f\u043b\u0430\u0433\u0438\u043d \u00ab{name}\u00bb \u043f\u043e\u043f\u044b\u0442\u0430\u043b\u0441\u044f \u043e\u0442\u043a\u0440\u044b\u0442\u044c \u0437\u0430\u0449\u0438\u0449\u0451\u043d\u043d\u044b\u0435 \u0444\u0430\u0439\u043b\u044b. \u0414\u043e\u0441\u0442\u0443\u043f \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043d.",
+            "process": "\u041f\u043b\u0430\u0433\u0438\u043d \u00ab{name}\u00bb \u043f\u043e\u043f\u044b\u0442\u0430\u043b\u0441\u044f \u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0443. \u0417\u0430\u043f\u0443\u0441\u043a \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043d.",
+            "native": "\u041f\u043b\u0430\u0433\u0438\u043d \u00ab{name}\u00bb \u043f\u043e\u043f\u044b\u0442\u0430\u043b\u0441\u044f \u043e\u0431\u043e\u0439\u0442\u0438 \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d\u0438\u044f \u043f\u0440\u044f\u043c\u044b\u043c \u0434\u043e\u0441\u0442\u0443\u043f\u043e\u043c \u043a \u0441\u0438\u0441\u0442\u0435\u043c\u0435. \u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u0437\u0430\u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u0430\u043d\u043e.",
+            "denied_net": "\u041f\u043b\u0430\u0433\u0438\u043d\u0443 \u00ab{name}\u00bb \u0437\u0430\u043f\u0440\u0435\u0449\u0435\u043d\u043e \u043f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u0435 \u043a {target}.",
+        },
+        "en": {
+            "net_title": "Internet Access", "net_text": "Plugin \"{name}\" requests a connection to {target}.",
+            "net_always": "Always Allow", "net_once": "Allow Once", "deny": "Deny", "path_title": "File Access",
+            "path_text": "Plugin \"{name}\" requests access to the folder {target}. The permission is granted at your own risk: the plugin will access all files in this folder.",
+            "path_allow": "Allow at My Own Risk", "hard": "Plugin \"{name}\" tried to open protected files. Access blocked.",
+            "process": "Plugin \"{name}\" tried to start a program. Launch blocked.", "native": "Plugin \"{name}\" tried to access the system directly. Action blocked.",
+            "denied_net": "Plugin \"{name}\" is not allowed to connect to {target}.",
+        },
+        "es": {
+            "net_title": "Acceso a Internet", "net_text": "El plugin \u00ab{name}\u00bb solicita conectarse a {target}.",
+            "net_always": "Permitir siempre", "net_once": "Permitir una vez", "deny": "Denegar", "path_title": "Acceso a archivos",
+            "path_text": "El plugin \u00ab{name}\u00bb solicita acceso a la carpeta {target}. Concedes el permiso bajo tu responsabilidad: podr\u00e1 acceder a todos los archivos de esta carpeta.",
+            "path_allow": "Permitir bajo mi responsabilidad", "hard": "El plugin \u00ab{name}\u00bb intent\u00f3 abrir archivos protegidos. Acceso bloqueado.",
+            "process": "El plugin \u00ab{name}\u00bb intent\u00f3 iniciar un programa. Inicio bloqueado.", "native": "El plugin \u00ab{name}\u00bb intent\u00f3 acceder al sistema directamente. Acci\u00f3n bloqueada.",
+            "denied_net": "El plugin \u00ab{name}\u00bb no tiene permiso para conectarse a {target}.",
+        },
+        "be": {
+            "net_title": "\u0414\u043e\u0441\u0442\u0443\u043f \u0434\u0430 \u0456\u043d\u0442\u044d\u0440\u043d\u044d\u0442\u0443", "net_text": "\u041f\u043b\u0430\u0433\u0456\u043d \u00ab{name}\u00bb \u0437\u0430\u043f\u0440\u0430\u0448\u0432\u0430\u0435 \u043f\u0430\u0434\u043a\u043b\u044e\u0447\u044d\u043d\u043d\u0435 \u0434\u0430 {target}.",
+            "net_always": "\u0414\u0430\u0437\u0432\u043e\u043b\u0456\u0446\u044c \u0437\u0430\u045e\u0441\u0451\u0434\u044b", "net_once": "\u0414\u0430\u0437\u0432\u043e\u043b\u0456\u0446\u044c \u0430\u0434\u0437\u0456\u043d \u0440\u0430\u0437", "deny": "\u0417\u0430\u0431\u0430\u0440\u0430\u043d\u0456\u0446\u044c", "path_title": "\u0414\u043e\u0441\u0442\u0443\u043f \u0434\u0430 \u0444\u0430\u0439\u043b\u0430\u045e",
+            "path_text": "\u041f\u043b\u0430\u0433\u0456\u043d \u00ab{name}\u00bb \u0437\u0430\u043f\u0440\u0430\u0448\u0432\u0430\u0435 \u0434\u043e\u0441\u0442\u0443\u043f \u0434\u0430 \u043f\u0430\u043f\u043a\u0456 {target}. \u0414\u0430\u0437\u0432\u043e\u043b \u0434\u0430\u0435\u0446\u0446\u0430 \u043d\u0430 \u0432\u0430\u0448 \u0440\u044b\u0437\u044b\u043a: \u043f\u043b\u0430\u0433\u0456\u043d \u0430\u0442\u0440\u044b\u043c\u0430\u0435 \u0434\u043e\u0441\u0442\u0443\u043f \u0434\u0430 \u045e\u0441\u0456\u0445 \u0444\u0430\u0439\u043b\u0430\u045e \u0433\u044d\u0442\u0430\u0439 \u043f\u0430\u043f\u043a\u0456.",
+            "path_allow": "\u0414\u0430\u0437\u0432\u043e\u043b\u0456\u0446\u044c \u043d\u0430 \u0441\u0432\u043e\u0439 \u0440\u044b\u0437\u044b\u043a", "hard": "\u041f\u043b\u0430\u0433\u0456\u043d \u00ab{name}\u00bb \u0441\u043f\u0440\u0430\u0431\u0430\u0432\u0430\u045e \u0430\u0434\u043a\u0440\u044b\u0446\u044c \u0430\u0431\u0430\u0440\u043e\u043d\u0435\u043d\u044b\u044f \u0444\u0430\u0439\u043b\u044b. \u0414\u043e\u0441\u0442\u0443\u043f \u0437\u0430\u0431\u043b\u0430\u043a\u0430\u0432\u0430\u043d\u044b.",
+            "process": "\u041f\u043b\u0430\u0433\u0456\u043d \u00ab{name}\u00bb \u0441\u043f\u0440\u0430\u0431\u0430\u0432\u0430\u045e \u0437\u0430\u043f\u0443\u0441\u0446\u0456\u0446\u044c \u043f\u0440\u0430\u0433\u0440\u0430\u043c\u0443. \u0417\u0430\u043f\u0443\u0441\u043a \u0437\u0430\u0431\u043b\u0430\u043a\u0430\u0432\u0430\u043d\u044b.", "native": "\u041f\u043b\u0430\u0433\u0456\u043d \u00ab{name}\u00bb \u0441\u043f\u0440\u0430\u0431\u0430\u0432\u0430\u0432 \u0430\u0431\u043e\u0439\u0441\u0446\u0456 \u0430\u0431\u043c\u0435\u0436\u0430\u0432\u0430\u043d\u043d\u0456 \u043f\u0440\u044f\u043c\u044b\u043c \u0434\u043e\u0441\u0442\u0443\u043f\u0430\u043c \u0434\u0430 \u0441\u0456\u0441\u0442\u044d\u043c\u044b. \u0414\u0437\u0435\u044f\u043d\u043d\u0435 \u0437\u0430\u0431\u0430\u0440\u043e\u043d\u0435\u043d\u0430.",
+            "denied_net": "\u041f\u043b\u0430\u0433\u0456\u043d\u0443 \u00ab{name}\u00bb \u0437\u0430\u0431\u0430\u0440\u043e\u043d\u0435\u043d\u0430 \u043f\u0430\u0434\u043a\u043b\u044e\u0447\u044d\u043d\u043d\u0435 \u0434\u0430 {target}.",
+        },
+        "uk": {
+            "net_title": "\u0414\u043e\u0441\u0442\u0443\u043f \u0434\u043e \u0406\u043d\u0442\u0435\u0440\u043d\u0435\u0442\u0443", "net_text": "\u041f\u043b\u0430\u0433\u0456\u043d \u00ab{name}\u00bb \u0437\u0430\u043f\u0438\u0442\u0443\u0454 \u0434\u043e\u0437\u0432\u0456\u043b \u043d\u0430 \u043f\u0456\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u043d\u044f \u0434\u043e {target}.",
+            "net_always": "\u0414\u043e\u0437\u0432\u043e\u043b\u044f\u0442\u0438 \u0437\u0430\u0432\u0436\u0434\u0438", "net_once": "\u0414\u043e\u0437\u0432\u043e\u043b\u0438\u0442\u0438 \u043e\u0434\u0438\u043d \u0440\u0430\u0437", "deny": "\u0417\u0430\u0431\u043e\u0440\u043e\u043d\u0438\u0442\u0438", "path_title": "\u0414\u043e\u0441\u0442\u0443\u043f \u0434\u043e \u0444\u0430\u0439\u043b\u0456\u0432",
+            "path_text": "\u041f\u043b\u0430\u0433\u0456\u043d \u00ab{name}\u00bb \u0437\u0430\u043f\u0438\u0442\u0443\u0454 \u0434\u043e\u0437\u0432\u0456\u043b \u043d\u0430 \u0434\u043e\u0441\u0442\u0443\u043f \u0434\u043e \u043f\u0430\u043f\u043a\u0438 {target}. \u041d\u0430\u0434\u0430\u044e\u0447\u0438 \u0434\u043e\u0437\u0432\u0456\u043b, \u0432\u0438 \u0431\u0435\u0440\u0435\u0442\u0435 \u043d\u0430 \u0441\u0435\u0431\u0435 \u0440\u0438\u0437\u0438\u043a: \u043f\u043b\u0430\u0433\u0456\u043d \u043e\u0442\u0440\u0438\u043c\u0430\u0454 \u0434\u043e\u0441\u0442\u0443\u043f \u0434\u043e \u0432\u0441\u0456\u0445 \u0444\u0430\u0439\u043b\u0456\u0432 \u0446\u0456\u0454\u0457 \u043f\u0430\u043f\u043a\u0438.",
+            "path_allow": "\u0414\u043e\u0437\u0432\u043e\u043b\u0438\u0442\u0438 \u043d\u0430 \u0432\u043b\u0430\u0441\u043d\u0438\u0439 \u0440\u0438\u0437\u0438\u043a", "hard": "\u041f\u043b\u0430\u0433\u0456\u043d \u00ab{name}\u00bb \u0441\u043f\u0440\u043e\u0431\u0443\u0432\u0430\u0432 \u0432\u0456\u0434\u043a\u0440\u0438\u0442\u0438 \u0437\u0430\u0445\u0438\u0449\u0435\u043d\u0456 \u0444\u0430\u0439\u043b\u0438. \u0414\u043e\u0441\u0442\u0443\u043f \u0437\u0430\u0431\u043b\u043e\u043a\u043e\u0432\u0430\u043d\u043e.",
+            "process": "\u041f\u043b\u0430\u0433\u0456\u043d \u00ab{name}\u00bb \u0441\u043f\u0440\u043e\u0431\u0443\u0432\u0430\u0432 \u0437\u0430\u043f\u0443\u0441\u0442\u0438\u0442\u0438 \u043f\u0440\u043e\u0433\u0440\u0430\u043c\u0443. \u0417\u0430\u043f\u0443\u0441\u043a \u0437\u0430\u0431\u043b\u043e\u043a\u043e\u0432\u0430\u043d\u043e.", "native": "\u041f\u043b\u0430\u0433\u0456\u043d \u00ab{name}\u00bb \u0441\u043f\u0440\u043e\u0431\u0443\u0432\u0430\u0432 \u043e\u0431\u0456\u0439\u0442\u0438 \u043e\u0431\u043c\u0435\u0436\u0435\u043d\u043d\u044f \u043f\u0440\u044f\u043c\u0438\u043c \u0434\u043e\u0441\u0442\u0443\u043f\u043e\u043c \u0434\u043e \u0441\u0438\u0441\u0442\u0435\u043c\u0438. \u0414\u0456\u044e \u0437\u0430\u0431\u043b\u043e\u043a\u043e\u0432\u0430\u043d\u043e.",
+            "denied_net": "\u041f\u043b\u0430\u0433\u0456\u043d\u0443 \u00ab{name}\u00bb \u0437\u0430\u0431\u043e\u0440\u043e\u043d\u0435\u043d\u043e \u043f\u0456\u0434\u043a\u043b\u044e\u0447\u0430\u0442\u0438\u0441\u044f \u0434\u043e {target}.",
+        },
+        "de": {
+            "net_title": "Internetzugriff", "net_text": "Plugin \u201e{name}\u201c m\u00f6chte eine Verbindung zu {target} herstellen.",
+            "net_always": "Immer erlauben", "net_once": "Einmal erlauben", "deny": "Ablehnen", "path_title": "Dateizugriff",
+            "path_text": "Plugin \u201e{name}\u201c m\u00f6chte auf den Ordner {target} zugreifen. Es erh\u00e4lt dadurch Zugriff auf alle Dateien in diesem Ordner.",
+            "path_allow": "Auf eigenes Risiko erlauben", "hard": "Plugin \u201e{name}\u201c wollte eine gesch\u00fctzte Datei \u00f6ffnen. Zugriff verweigert.",
+            "process": "Plugin \u201e{name}\u201c wollte ein Programm starten. Start blockiert.", "native": "Plugin \u201e{name}\u201c wollte direkt auf das System zugreifen. Aktion blockiert.",
+            "denied_net": "Plugin \u201e{name}\u201c darf keine Verbindung zu {target} herstellen.",
+        },
+        "fr": {
+            "net_title": "Acc\u00e8s \u00e0 Internet", "net_text": "Le plugin \u00ab{name}\u00bb demande une connexion \u00e0 {target}.",
+            "net_always": "Toujours autoriser", "net_once": "Autoriser une fois", "deny": "Refuser", "path_title": "Acc\u00e8s aux fichiers",
+            "path_text": "Le plugin \u00ab{name}\u00bb demande l\u2019acc\u00e8s au dossier {target}. Il pourra acc\u00e9der \u00e0 tous les fichiers de ce dossier.",
+            "path_allow": "Autoriser \u00e0 mes risques", "hard": "Le plugin \u00ab{name}\u00bb a tent\u00e9 d\u2019ouvrir un fichier prot\u00e9g\u00e9. Acc\u00e8s bloqu\u00e9.",
+            "process": "Le plugin \u00ab{name}\u00bb a tent\u00e9 de lancer un programme. Lancement bloqu\u00e9.", "native": "Le plugin \u00ab{name}\u00bb a tent\u00e9 d\u2019acc\u00e9der directement au syst\u00e8me. Action bloqu\u00e9e.",
+            "denied_net": "Le plugin \u00ab{name}\u00bb n\u2019est pas autoris\u00e9 \u00e0 se connecter \u00e0 {target}.",
+        },
+        "it": {
+            "net_title": "Accesso a Internet", "net_text": "Il plugin \u00ab{name}\u00bb richiede una connessione a {target}.",
+            "net_always": "Consenti sempre", "net_once": "Consenti una volta", "deny": "Nega", "path_title": "Accesso ai file",
+            "path_text": "Il plugin \u00ab{name}\u00bb richiede l\u2019accesso alla cartella {target}. Potr\u00e0 accedere a tutti i file in questa cartella.",
+            "path_allow": "Consenti a mio rischio", "hard": "Il plugin \u00ab{name}\u00bb ha provato ad aprire file protetti. Accesso bloccato.",
+            "process": "Il plugin \u00ab{name}\u00bb ha provato ad avviare un programma. Avvio bloccato.", "native": "Il plugin \u00ab{name}\u00bb ha provato ad accedere direttamente al sistema. Azione bloccata.",
+            "denied_net": "Il plugin \u00ab{name}\u00bb non pu\u00f2 connettersi a {target}.",
+        },
+        "pt": {
+            "net_title": "Acesso \u00e0 Internet", "net_text": "O plugin \u00ab{name}\u00bb solicita uma liga\u00e7\u00e3o a {target}.",
+            "net_always": "Permitir sempre", "net_once": "Permitir uma vez", "deny": "Negar", "path_title": "Acesso a ficheiros",
+            "path_text": "O plugin \u00ab{name}\u00bb solicita acesso \u00e0 pasta {target}. Poder\u00e1 aceder a todos os ficheiros desta pasta.",
+            "path_allow": "Permitir por minha conta e risco", "hard": "O plugin \u00ab{name}\u00bb tentou abrir ficheiros protegidos. Acesso bloqueado.",
+            "process": "O plugin \u00ab{name}\u00bb tentou iniciar um programa. Execu\u00e7\u00e3o bloqueada.", "native": "O plugin \u00ab{name}\u00bb tentou aceder diretamente ao sistema. A\u00e7\u00e3o bloqueada.",
+            "denied_net": "O plugin \u00ab{name}\u00bb n\u00e3o pode ligar-se a {target}.",
+        },
+        "tr": {
+            "net_title": "\u0130nternet eri\u015fimi", "net_text": "\u201e{name}\u201c eklentisi {target} adresine ba\u011flanmak istiyor.",
+            "net_always": "Her zaman izin ver", "net_once": "Bir kez izin ver", "deny": "Reddet", "path_title": "Dosya eri\u015fimi",
+            "path_text": "\u201e{name}\u201c eklentisi {target} klas\u00f6r\u00fcne eri\u015fmek istiyor. Bu izin klas\u00f6rdeki t\u00fcm dosyalara eri\u015fim sa\u011flar.",
+            "path_allow": "Risk bana ait, izin ver", "hard": "\u201e{name}\u201c eklentisi korumal\u0131 dosyalar\u0131 a\u00e7maya \u00e7al\u0131\u015ft\u0131. Eri\u015fim engellendi.",
+            "process": "\u201e{name}\u201c eklentisi bir program ba\u015flatmaya \u00e7al\u0131\u015ft\u0131. Ba\u015flatma engellendi.", "native": "\u201e{name}\u201c eklentisi sisteme do\u011frudan eri\u015fmeye \u00e7al\u0131\u015ft\u0131. \u0130\u015flem engellendi.",
+            "denied_net": "\u201e{name}\u201c eklentisinin {target} adresine ba\u011flanmas\u0131na izin verilmiyor.",
+        },
+        "pl": {
+            "net_title": "Dost\u0119p do Internetu", "net_text": "Wtyczka \u201e{name}\u201d prosi o po\u0142\u0105czenie z {target}.",
+            "net_always": "Zawsze zezwalaj", "net_once": "Zezw\u00f3l raz", "deny": "Odm\u00f3w", "path_title": "Dost\u0119p do plik\u00f3w",
+            "path_text": "Wtyczka \u201e{name}\u201d prosi o dost\u0119p do folderu {target}. Uzyska dost\u0119p do wszystkich plik\u00f3w w tym folderze.",
+            "path_allow": "Zezw\u00f3l na w\u0142asne ryzyko", "hard": "Wtyczka \u201e{name}\u201d pr\u00f3bowa\u0142a otworzy\u0107 chronione pliki. Dost\u0119p zablokowany.",
+            "process": "Wtyczka \u201e{name}\u201d pr\u00f3bowa\u0142a uruchomi\u0107 program. Uruchomienie zablokowane.", "native": "Wtyczka \u201e{name}\u201d pr\u00f3bowa\u0142a uzyska\u0107 bezpo\u015bredni dost\u0119p do systemu. Dzia\u0142anie zablokowane.",
+            "denied_net": "Wtyczka \u201e{name}\u201d nie ma uprawnie\u0144 do po\u0142\u0105czenia z {target}.",
+        },
     }
 
+    def language_code():
+        current = ""
+        try:
+            import oxd_java
+            # Use the app-selected language when present. `language()` falls
+            # back to the machine locale, which must not override the client
+            # language passed to this sandbox during startup.
+            current = getattr(oxd_java, "_language", None) or ""
+        except Exception:
+            pass
+        if current:
+            return normalize_language(current)
+        if fallback_language:
+            return fallback_language
+        try:
+            current = locale.getlocale()[0] or ""
+        except Exception:
+            current = ""
+        if current:
+            return normalize_language(current)
+        if not current:
+            try:
+                import oxd_java
+                current = oxd_java.language() or ""
+            except Exception:
+                current = ""
+        return normalize_language(current) or "en"
+
     def text(key, **kwargs):
-        value = texts[key][0 if russian else 1]
-        return value.format(**kwargs)
+        localized = texts.get(language_code(), texts["en"])
+        return localized.get(key, texts["en"].get(key, key)).format(**kwargs)
 
     def native():
         return sys.modules.get("_extera")

@@ -68,6 +68,7 @@
 #include <QtCore/QFileInfo>
 #include <QtCore/QJsonObject>
 #include <QtCore/QTimer>
+#include <memory>
 
 namespace Extera::Plugins {
 namespace {
@@ -813,6 +814,9 @@ void FillPluginsList(
 		not_null<Ui::VerticalLayout*> container,
 		not_null<Window::SessionController*> controller) {
 	const auto fill = [=] {
+		// Keep the width before clearing rows: removing the last row can cause
+		// the containing settings section to recompute its natural width.
+		const auto availableWidth = container->width();
 		container->clear();
 		auto list = Call(u"list"_q).toArray().toVariantList();
 		const auto pinned = PinnedPlugins();
@@ -885,13 +889,20 @@ void FillPluginsList(
 					st::exteraAbout),
 				st::exteraAboutPadding);
 		}
+		const auto firstCardRow = container->count();
+		const auto cardOrder = std::make_shared<QStringList>();
 		for (const auto &entry : list) {
 			const auto info = QJsonObject::fromVariantMap(entry.toMap());
 			const auto id = info.value(u"id"_q).toString();
+			cardOrder->push_back(id);
 			const auto active = info.value(u"enabled"_q).toBool()
 				&& !Extera::Bool(u"plugins_safe_mode"_q);
-			const auto card = container->add(
-				object_ptr<Ui::VerticalLayout>(container),
+			// The card and its trailing gap share one outer row. Reordering a
+			// plugin therefore cannot strand a separate spacer between cards.
+			const auto cardBlock = container->add(
+				object_ptr<Ui::VerticalLayout>(container));
+			const auto card = cardBlock->add(
+				object_ptr<Ui::VerticalLayout>(cardBlock),
 				st::exteraPluginCardMargin);
 			card->paintRequest() | rpl::on_next([=] {
 				auto p = QPainter(card);
@@ -1051,13 +1062,54 @@ void FillPluginsList(
 			addAction(st::menuIconSettings, [=] {
 				ShowPluginSettings(controller, id);
 			});
-			const auto isPinned = pinned.contains(id);
-			addAction(
-				isPinned ? st::menuIconUnpin : st::menuIconPin,
-				[=] {
-					SetPluginPinned(id, !isPinned);
-					notifyListChanged();
+			const auto pinState = button->lifetime().make_state<bool>(
+				pinned.contains(id));
+			const auto pinButton = Ui::CreateChild<Ui::IconButton>(
+				actions,
+				st::exteraPluginAction);
+			const auto setPinIcon = [=](bool isPinned) {
+				const auto icon = isPinned
+					? &st::menuIconUnpin
+					: &st::menuIconPin;
+				pinButton->setIconOverride(icon, icon);
+			};
+			setPinIcon(*pinState);
+			pinButton->setClickedCallback([=] {
+				const auto isPinned = !*pinState;
+				*pinState = isPinned;
+				SetPluginPinned(id, isPinned);
+				setPinIcon(isPinned);
+				if (sortMode != 0) {
+					return;
+				}
+				// Reorder existing card rows instead of rebuilding the whole list
+				// from inside an action. This keeps every card's controls alive.
+				QTimer::singleShot(0, container.get(), [=] {
+					auto reordered = *cardOrder;
+					const auto currentPinned = PinnedPlugins();
+					std::stable_sort(
+						reordered.begin(),
+						reordered.end(),
+						[&](const QString &a, const QString &b) {
+							const auto indexA = currentPinned.indexOf(a);
+							const auto indexB = currentPinned.indexOf(b);
+							return (indexA >= 0)
+								&& ((indexB < 0)
+									|| (indexA < indexB));
+						});
+					const auto oldPosition = cardOrder->indexOf(id);
+					const auto newPosition = reordered.indexOf(id);
+					if (oldPosition >= 0
+						&& newPosition >= 0
+						&& oldPosition != newPosition) {
+						container->reorderRows(
+							firstCardRow + oldPosition,
+							firstCardRow + newPosition);
+						*cardOrder = std::move(reordered);
+					}
 				});
+			});
+			buttons.push_back(pinButton);
 			const auto developer = Bool(u"plugins_developer_mode"_q);
 			const auto menu = card->lifetime().make_state<
 				base::unique_qptr<Ui::PopupMenu>>();
@@ -1092,8 +1144,15 @@ void FillPluginsList(
 				if (developer) {
 					raw->addAction(tr::lng_oxd_plugin_reload(tr::now), [=] {
 						crl::on_main(controller, [=] {
-							Call(u"reload"_q, QJsonObject{ { u"id"_q, id } });
-							notifyListChanged();
+							const auto updated = Call(
+								u"reload"_q,
+								QJsonObject{ { u"id"_q, id } }).toObject();
+							if (updated.contains(u"enabled"_q)) {
+								toggled->force_assign(
+									updated.value(u"enabled"_q).toBool()
+									&& !Extera::Bool(
+										u"plugins_safe_mode"_q));
+							}
 							controller->showToast(tr::lng_oxd_plugin_reloaded(
 								tr::now,
 								lt_name,
@@ -1131,23 +1190,30 @@ void FillPluginsList(
 				remove->moveToRight(0, 0, width);
 				more->moveToRight(remove->width(), 0, width);
 			}, actions->lifetime());
-			Ui::AddSkip(card, st::exteraPluginCardSkip);
+			Ui::AddSkip(cardBlock, st::exteraPluginCardSkip);
 		}
 		container->showChildren();
-		container->resizeToWidth(container->width());
+		container->resizeToWidth(availableWidth);
 	};
 	fill();
+	const auto refreshQueued = std::make_shared<bool>(false);
+	const auto scheduleFill = [=] {
+		if (*refreshQueued) {
+			return;
+		}
+		*refreshQueued = true;
+		QTimer::singleShot(0, container.get(), [=] {
+			*refreshQueued = false;
+			fill();
+		});
+	};
 	listChanges(
-	) | rpl::on_next([=] {
-		// Pin and unpin are triggered by a button inside a card. Rebuilding the
-		// list synchronously destroys that button before its click returns.
-		QTimer::singleShot(0, container.get(), fill);
-	}, container->lifetime());
+	) | rpl::on_next(scheduleFill, container->lifetime());
 	Extera::Config::Instance().intChanges(u"plugins_sort_mode"_q
 	) | rpl::skip(1) | rpl::on_next([=](int) {
 		// Rebuild after the choice dialog closes so widgets are not deleted
 		// from inside the selection callback.
-		QTimer::singleShot(0, container.get(), fill);
+		scheduleFill();
 	}, container->lifetime());
 }
 
