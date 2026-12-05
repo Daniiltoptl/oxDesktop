@@ -26,7 +26,13 @@ Ru:
 - Оформление: если файл пользовательского шрифта пропал, клиент возвращается к системному шрифту вместо сломанной типографики ([Оформление](tg://settings/extera/appearance?=material_design))
 - Установщик Windows: содержимое сжимается XZ вместо zstd — установщик заметно меньше; деинсталлятор локализован на RU/EN/ES/BE/UK ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
 - Обновлён испанский перевод благодаря участникам Crowdin ([Перевод проекта](tg://settings/extera))
-- Плагины: предупреждения об опасных источниках, безопасном режиме, сбоях и ошибках установки зависимостей теперь показываются на языке клиента; смена языка обновляет локаль Python-хост ([Плагины](tg://settings/extera))
+- Плагины: сообщения о блокировках, безопасном режиме, сбоях, библиотеках и зависимостях показываются на языке клиента; его смена обновляет локаль Python-хоста ([Плагины](tg://settings/extera))
+
+- Чаты: шапка и поле ввода получили полупрозрачные MD3-поверхности с кэшируемым размытием обоев; закреплённая панель оформлена в том же стиле ([Оформление](tg://settings/extera/appearance?=material_design)).
+- Системный акцент теперь окрашивает активные значки, подписи и счётчики боковой панели, в том числе после загрузки кэшированной темы ([Оформление](tg://settings/extera/appearance?=material_design)).
+- Установщик Windows: убрана тёмно-оранжевая линия под баннером, экран распаковки выровнен по вертикали ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases)).
+- После сбоя окно восстановления остаётся открытым; прежние логи клиента и прокси сохраняются при перезапуске ([GitHub](https://github.com/nanodevmc/oxDesktop)).
+- Клиент больше не создаёт папку чатов oxDesktop автоматически; ссылки и подписки на новости остаются доступны ([Папки](tg://settings/folders)).
 
 En:
 - Pinning a plugin no longer hides the list. Its menu can reveal the plugin file, and animated premium emoji packs now provide icon thumbnails ([Plugins](tg://settings/extera)).
@@ -54,7 +60,13 @@ En:
 - Appearance: a missing custom font file now falls back to the system font instead of broken typography ([Appearance](tg://settings/extera/appearance?=material_design))
 - Windows installer: the payload is now compressed with XZ instead of zstd, so the installer is noticeably smaller; the uninstaller is localized into RU/EN/ES/BE/UK and explains the profile removal more precisely ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
 - Spanish translation updates from Crowdin contributors ([Project translation](tg://settings/extera))
-- Plugin warnings for dangerous sources, safe mode, crashes and dependency installation failures now follow the client language; changing the language updates the Python host too ([Plugins](tg://settings/extera)).
+- Plugin warnings for blocked sources, safe mode, crashes, libraries and dependency installation failures now follow the client language; changing the language updates the Python host too ([Plugins](tg://settings/extera)).
+
+- Chats: the header and composer now use translucent MD3 surfaces with cached wallpaper blur; the pinned panel follows the same style ([Appearance](tg://settings/extera/appearance?=material_design)).
+- The selected system accent now colors active sidebar icons, labels and counters, including when a cached theme is loaded ([Appearance](tg://settings/extera/appearance?=material_design)).
+- Windows installer: removed the dark orange line below the banner and vertically centered the extraction screen ([Downloads](https://github.com/nanodevmc/oxDesktop/releases)).
+- The crash recovery window stays open after a crash; previous client and proxy logs are preserved on restart ([GitHub](https://github.com/nanodevmc/oxDesktop)).
+- The client no longer creates an oxDesktop chat folder automatically; links and news subscriptions remain available ([Folders](tg://settings/folders)).
 
 7.4.4 (21.11.2026)
 
