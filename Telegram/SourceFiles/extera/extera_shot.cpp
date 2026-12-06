@@ -13,6 +13,7 @@
 #include "ui/effects/path_shift_gradient.h"
 #include "ui/painter.h"
 #include "lang/lang_keys.h"
+#include "main/main_session.h"
 #include "styles/style_basic.h"
 #include "styles/style_chat.h"
 
@@ -186,8 +187,8 @@ void TakeMessagesShot(
 		return;
 	}
 	auto contentImage = QImage(
-		qRound(width * ratio),
-		qRound(totalContentH * ratio),
+		qRound(static_cast<double>(width) * ratio),
+		qRound(static_cast<double>(totalContentH) * ratio),
 		QImage::Format_ARGB32_Premultiplied);
 	contentImage.setDevicePixelRatio(ratio);
 	contentImage.fill(Qt::transparent);
