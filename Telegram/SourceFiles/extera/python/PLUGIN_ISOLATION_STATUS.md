@@ -19,6 +19,12 @@ Process isolation is currently unsupported on Windows, Linux, and macOS. No
 plugin should be reported as OS-isolated, and no UI setting should imply that
 the current in-process runtime has been isolated.
 
+`isolation_protocol.py` now defines the first versioned, bounded JSON-lines
+IPC contract. Its initial allowlist is limited to structured logging and
+settings reads/writes; it rejects generic method dispatch and unknown
+capabilities. This is protocol validation only: there is not yet a worker,
+broker, OS policy launcher, or plugin execution path using it.
+
 ## Why a launcher alone is insufficient
 
 Starting the existing embedded runtime inside another restricted process
