@@ -1516,8 +1516,7 @@ void HistoryWidget::initAiButton() {
 		this,
 		_aiButton,
 		tr::lng_ai_compose_tooltip(tr::rich),
-		"ai_compose_tooltip_hidden"_cs,
-		[=] { return width(); });
+		"ai_compose_tooltip_hidden"_cs);
 }
 
 void HistoryWidget::initSendAsFileButton() {
@@ -1535,8 +1534,7 @@ void HistoryWidget::initSendAsFileButton() {
 		this,
 		_sendAsFile,
 		tr::lng_send_as_file_tooltip(tr::rich),
-		"send_as_file_tooltip_hidden"_cs,
-		[=] { return width(); });
+		"send_as_file_tooltip_hidden"_cs);
 }
 
 void HistoryWidget::initExpandButton() {

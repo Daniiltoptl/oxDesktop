@@ -2483,6 +2483,8 @@ void ComposeControls::showStarted() {
 		_autocomplete->hideFast();
 	}
 	_wrap->hide();
+	updateAiButtonVisibility();
+	updateSendAsFileVisibility();
 	if (_writeRestricted) {
 		_writeRestricted->hide();
 	}
@@ -2509,16 +2511,16 @@ void ComposeControls::showFinished() {
 	}
 	_expand->raise();
 	_discardRichDraft->raise();
+	_voiceRecordBar->orderControls();
+}
+
+void ComposeControls::raisePanels() {
 	if (_aiTooltipManager) {
 		_aiTooltipManager->raise();
 	}
 	if (_sendAsFileTooltipManager) {
 		_sendAsFileTooltipManager->raise();
 	}
-	_voiceRecordBar->orderControls();
-}
-
-void ComposeControls::raisePanels() {
 	if (_autocomplete) {
 		_autocomplete->raise();
 	}
@@ -4681,8 +4683,7 @@ void ComposeControls::initAiButton() {
 		_wrap.get(),
 		_aiButton,
 		tr::lng_ai_compose_tooltip(tr::rich),
-		"ai_compose_tooltip_hidden"_cs,
-		[=] { return _wrap->width(); });
+		"ai_compose_tooltip_hidden"_cs);
 }
 
 void ComposeControls::initSendAsFileButton() {
@@ -4703,8 +4704,7 @@ void ComposeControls::initSendAsFileButton() {
 		_wrap.get(),
 		_sendAsFile,
 		tr::lng_send_as_file_tooltip(tr::rich),
-		"send_as_file_tooltip_hidden"_cs,
-		[=] { return _wrap->width(); });
+		"send_as_file_tooltip_hidden"_cs);
 }
 
 void ComposeControls::initDiscardRichDraftButton() {
@@ -5649,6 +5649,12 @@ bool ComposeControls::refreshBotMenuButton() {
 }
 
 void ComposeControls::updateOuterGeometry(QRect rect) {
+	if (_aiTooltipManager) {
+		_aiTooltipManager->updateGeometry();
+	}
+	if (_sendAsFileTooltipManager) {
+		_sendAsFileTooltipManager->updateGeometry();
+	}
 	if (_inlineResults) {
 		_inlineResults->moveBottom(rect.y());
 	}
