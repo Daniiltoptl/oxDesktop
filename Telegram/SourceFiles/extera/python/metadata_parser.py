@@ -48,6 +48,7 @@ _ID_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{1,31}$")
 _CORE_COLLISION_NAMES: Set[str] = {
     "sys", "os", "builtins", "_compat", "extera_host", "oxd_java", "base_plugin",
 }
+_MAX_STANDALONE_PLUGIN_SOURCE = 16 * 1024 * 1024
 
 _metadata_cache: Dict[str, Tuple[Tuple[int, int], Dict[str, Any]]] = {}
 
@@ -336,6 +337,9 @@ def _read_metadata_direct(path: str) -> Dict[str, Any]:
                 f"invalid {extension} plugin archive: {exc}") from exc
 
     is_archive_file = os.path.isfile(path) and zipfile.is_zipfile(path)
+    if (str(path).lower().endswith(".py") and not is_archive_file
+            and os.path.getsize(path) > _MAX_STANDALONE_PLUGIN_SOURCE):
+        raise PluginMetadataError("standalone Python plugin exceeds the source size limit")
     if is_archive_file:
         try:
             with zipfile.ZipFile(path, "r") as zf:
