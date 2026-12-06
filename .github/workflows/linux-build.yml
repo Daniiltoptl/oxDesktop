@@ -75,7 +75,7 @@ jobs:
             echo "Last successful Linux build: Run $LAST_ID @ $LAST_SHA"
             git fetch --depth=50 origin main 2>/dev/null || true
             if RAW_DIFF=$(git diff --name-only "$LAST_SHA" HEAD); then
-              CPP_DIFF=$(echo "$RAW_DIFF" | grep -E '^(Telegram/SourceFiles/|Telegram/Resources/|Telegram/ThirdParty/|Telegram/(lib_[^/]+|codegen)$|Telegram/(CMakeLists\.txt$|cmake/)|CMakeLists\.txt$|cmake/|tools/patch_qt_schannel\.py$|version\.(txt|h\.in)$|build_(linux|mac)\.sh$|build_win\.bat$)' | grep -v '^Telegram/SourceFiles/extera/rust/' | grep -v '^Telegram/SourceFiles/extera/python/' || true)
+            CPP_DIFF=$(echo "$RAW_DIFF" | grep -E '^(Telegram/SourceFiles/|Telegram/Resources/|Telegram/ThirdParty/|Telegram/(lib_[^/]+|codegen)$|Telegram/(CMakeLists\.txt$|cmake/)|CMakeLists\.txt$|cmake/|tools/patch_qt_schannel\.py$|version\.(txt|h\.in)$|build_(linux|mac)\.sh$|build_win\.bat$|\.github/workflows/linux-build\.yml$|tools/audit_linux_runtime\.sh$)' | grep -v '^Telegram/SourceFiles/extera/rust/' | grep -v '^Telegram/SourceFiles/extera/python/' || true)
             else
               CPP_DIFF="Unable to compare the previous build"
             fi
@@ -329,6 +329,13 @@ jobs:
                   chmod +x "$PKG/oxWsProxy"
                 fi
                 cp -L /usr/lib64/libpython3.11.so.1.0 "$PKG/lib/"
+                # Keep the Python runtime's OpenSSL SONAMEs beside the app so
+                # tarball, AppImage and the custom installer share one runtime.
+                for lib in libcrypto.so.1.1 libssl.so.1.1; do
+                  if [ -e "/usr/lib64/$lib" ]; then
+                    cp -L "/usr/lib64/$lib" "$PKG/lib/$lib"
+                  fi
+                done
                 cp -r /usr/lib64/python3.11 "$PKG/python311/lib/python3.11"
                 rm -rf "$PKG/python311/lib/python3.11/test" \
                   "$PKG/python311/lib/python3.11/site-packages"
@@ -347,7 +354,19 @@ jobs:
                 GZIP="-9" tar -C pkg -czf "oxDesktop-linux-x64.$VERSION.tar.gz" oxDesktop
               '
           fi
+          bash tools/audit_linux_runtime.sh pkg/oxDesktop
+          # Rebuild the tarball after any runtime libraries were bundled.
+          GZIP="-9" tar -C pkg -czf "oxDesktop-linux-x64.$VERSION.tar.gz" oxDesktop
           ls -la "oxDesktop-linux-x64.$VERSION.tar.gz"
+
+      - name: Upload Linux dependency audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oxDesktop-linux-runtime-dependency-audit
+          path: linux-runtime-dependency-audit.txt
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

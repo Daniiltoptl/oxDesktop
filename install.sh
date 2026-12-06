@@ -458,16 +458,6 @@ EOF
 	command -v update-mime-database >/dev/null 2>&1 && update-mime-database "${XDG_DATA_HOME:-$HOME/.local/share}/mime" >/dev/null 2>&1 || true
 	command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS_DIR" >/dev/null 2>&1 || true
 
-	# TGWS dependencies auto-setup if python3 is available
-	TGWS_DIR="$PREFIX/python/tgws/lib"
-	if command -v python3 >/dev/null 2>&1; then
-		mkdir -p "$TGWS_DIR"
-		python3 -m pip install --quiet --disable-pip-version-check --target "$TGWS_DIR" cryptography h2 httpx certifi >/dev/null 2>&1 || true
-	fi
-
-	mkdir -p "$DATA_DIR"
-	printf 'tgws=1\n' > "$DATA_DIR/oxd_install.conf"
-
 	log_step "Installation complete!" "Установка успешно завершена!"
 	if [ "$RU" = 1 ]; then
 		printf "\n${C_BOLD}▶ Запуск:${C_RESET} ${C_CYAN}oxdesktop${C_RESET} (установлен в $PREFIX)\n\n"
@@ -510,15 +500,6 @@ elif [ "$IS_MAC" = 1 ]; then
 		log_fail "Failed to copy the macOS app bundle" "Не удалось скопировать пакет приложения macOS"
 	fi
 	xattr -dr com.apple.quarantine "$TARGET" 2>/dev/null || true
-
-	TGWS_DIR="$DATA_DIR/tgws-lib"
-	if command -v python3 >/dev/null 2>&1; then
-		mkdir -p "$TGWS_DIR"
-		python3 -m pip install --quiet --disable-pip-version-check --target "$TGWS_DIR" cryptography h2 httpx certifi >/dev/null 2>&1 || true
-	fi
-
-	mkdir -p "$DATA_DIR"
-	printf 'tgws=1\n' > "$DATA_DIR/oxd_install.conf"
 
 	log_step "Installation complete!" "Установка успешно завершена!"
 	if [ "$RU" = 1 ]; then

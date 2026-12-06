@@ -27,8 +27,9 @@ Personalize the interface with Material Design 3 styling, custom accent colors a
 
 | Appearance and chat | Privacy and control | Tools and extensions |
 | :--- | :--- | :--- |
-| Material Design 3 elements, custom themes and icons, adjustable avatars, sticker sizing, system fonts and emoji | Ghost Mode, streamer mode, phone number controls, peer IDs and registration dates, hidden-member viewer, local online history | Python plugins with per-plugin settings, dependency checks and import/export; built-in AI chat; OCR; contact cards and vCard sharing |
-| Quick actions, reply and quote tools, scheduled channel posts, cross-account forwarding, translation that preserves formatting | Hide archive, control chat folders and manage bot conversations | Built-in WebSocket proxy, transfer controls, notifications, multiple accounts and automatic updates |
+| Material Design 3 elements, custom themes and app icons, adjustable avatars and sticker sizing, system fonts and emoji | Ghost Mode, streamer mode, phone number controls, peer IDs and registration dates, hidden-member viewer, local online history | Python plugins: `.plugin` and `.elyx` packages, per-plugin settings, dependency checks, `.icons` packs and import/export |
+| Reply and quote tools, including quotes from locally saved deleted messages; scheduled channel posts; cross-account forwarding; formatting-aware translation | Hide archive, manage chat folders and bot conversations, and view custom profile badges | Built-in AI chat and OCR for images, a WebSocket proxy, transfer controls, notifications and automatic updates |
+| Bot-chat actions and plugin cards with working pin/reload controls | Configurable privacy and chat behavior | Rust-based oxWsProxy routes with HTTP CONNECT, MTProto relay, TLS verification and failover |
 
 Some options require enabling a setting or configuring a service. Plugin isolation is platform- and mode-dependent; consult the in-client security notice before enabling it.
 

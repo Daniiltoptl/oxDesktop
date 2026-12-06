@@ -162,6 +162,28 @@ QString FileNameUnsafe(
 		}
 		return filedialogGetSaveFile(name, title, fil, name) ? name : QString();
 	}
+	const auto configuredPath = Core::App().settings().downloadPath();
+	if (dir.path() == u"."_q
+		&& !configuredPath.isEmpty()
+		&& configuredPath != FileDialog::Tmp()
+		&& !QDir(configuredPath).exists()) {
+		Ui::show(Ui::MakeConfirmBox({
+			.text = tr::lng_download_path_missing(
+				tr::now,
+				lt_path,
+				QDir::toNativeSeparators(configuredPath)),
+			.confirmed = [=](Fn<void()> close) {
+				close();
+				if (!QDir().mkpath(configuredPath)) {
+					Ui::show(Ui::MakeInformBox(
+						tr::lng_download_path_failed(tr::now)));
+				}
+			},
+			.confirmText = tr::lng_box_yes(),
+			.cancelText = tr::lng_cancel(),
+		}));
+		return QString();
+	}
 
 	auto path = [&] {
 		const auto path = Core::App().settings().downloadPath();
