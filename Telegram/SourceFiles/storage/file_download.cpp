@@ -459,9 +459,11 @@ bool FileLoader::finalizeResult() {
 	}
 
 	_finished = true;
-	if (_fileIsOpen) {
+	if (base::take(_fileIsOpen)) {
+		if (!Platform::File::IsUnmoved(_file)) {
+			_filename = QString();
+		}
 		_file.close();
-		_fileIsOpen = false;
 		Platform::File::PostprocessDownloaded(
 			QFileInfo(_file).absoluteFilePath());
 	}

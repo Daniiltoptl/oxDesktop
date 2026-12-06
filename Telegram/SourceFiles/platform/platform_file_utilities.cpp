@@ -9,7 +9,26 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "test/test_launch_fuse.h"
 
+#ifdef Q_OS_UNIX
+#include <sys/stat.h>
+#endif // Q_OS_UNIX
+
 namespace Platform::File {
+
+bool IsUnmoved(const QFile &file) {
+#ifdef Q_OS_UNIX
+	const auto path = QFile::encodeName(file.fileName());
+	struct stat opened = {};
+	struct stat entry = {};
+	return (fstat(file.handle(), &opened) == 0)
+		&& (lstat(path.constData(), &entry) == 0)
+		&& (opened.st_dev == entry.st_dev)
+		&& (opened.st_ino == entry.st_ino);
+#else
+	// Qt opens without FILE_SHARE_DELETE, so the open file can't be moved.
+	return true;
+#endif // Q_OS_UNIX
+}
 
 void UnsafeOpenUrl(const QString &url) {
 	if (Test::BlockLaunch(u"UnsafeOpenUrl"_q, url)) {

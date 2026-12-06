@@ -9,6 +9,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "core/file_utilities.h"
 
+#include <QtCore/QFile>
+
 namespace Platform {
 namespace File {
 
@@ -31,6 +33,7 @@ bool UnsafeShowOpenWithDropdown(const QString &filepath);
 bool UnsafeShowOpenWith(const QString &filepath);
 void UnsafeLaunch(const QString &filepath);
 
+[[nodiscard]] bool IsUnmoved(const QFile &file);
 void PostprocessDownloaded(const QString &filepath);
 
 } // namespace File
