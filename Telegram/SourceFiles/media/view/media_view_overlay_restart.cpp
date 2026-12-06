@@ -16,7 +16,7 @@ void OverlayWidget::restartFailedStreamingAt(crl::time position) {
 	if (!canInitStreaming() || !prepareStreaming()) {
 		redisplayContent();
 	} else {
-		restartAtSeekPosition(position);
+		startStreamingAt(position);
 		restoreReplacedStreaming(wasFullScreen);
 	}
 }
