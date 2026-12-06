@@ -55,8 +55,26 @@ def decode_frame(data: bytes) -> Dict[str, Any]:
         raise ProtocolError("message exceeds IPC frame limit")
     if b"\n" in body or b"\r" in body:
         raise ProtocolError("multiple or non-canonical IPC frames")
+
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ProtocolError("duplicate key in IPC object")
+            result[key] = value
+        return result
+
+    def reject_constant(_value):
+        raise ProtocolError("non-finite numbers are not valid IPC data")
+
     try:
-        decoded = json.loads(body.decode("utf-8"))
+        decoded = json.loads(
+            body.decode("utf-8"),
+            object_pairs_hook=unique_object,
+            parse_constant=reject_constant,
+        )
+    except ProtocolError:
+        raise
     except (UnicodeError, json.JSONDecodeError) as error:
         raise ProtocolError("invalid JSON frame") from error
     if not isinstance(decoded, dict):
