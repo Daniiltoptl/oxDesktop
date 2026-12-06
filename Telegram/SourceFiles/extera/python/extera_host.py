@@ -1656,13 +1656,16 @@ def _setting_click(args):
         with _plugin_context(plugin_id):
             view = _compat.Stub("view")
             try:
-                inspect.signature(callback).bind(view)
-            except TypeError:
-                callback()
-            except (ValueError, AttributeError):
+                signature = inspect.signature(callback)
+            except (TypeError, ValueError, AttributeError):
                 callback(view)
             else:
-                callback(view)
+                try:
+                    signature.bind(view)
+                except TypeError:
+                    callback()
+                else:
+                    callback(view)
     except Exception:
         record = _records.get(plugin_id)
         if record:
