@@ -137,6 +137,7 @@
 "lng_extera_plugins_settings" = "Settings";
 "lng_extera_plugins_developer" = "Developer Mode";
 "lng_extera_plugins_compact" = "Plugins Compact View";
+"lng_extera_plugins_compact_about" = "Hides plugin descriptions in the list while keeping names and other details visible.";
 "lng_extera_plugins_unknown" = "Unknown Sources";
 "lng_extera_plugins_unknown_about" = "Allow installing plugins from unverified sources.";
 "lng_extera_plugins_safe" = "Safe Mode";

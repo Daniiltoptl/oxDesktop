@@ -130,6 +130,7 @@
 "lng_extera_plugins_settings" = "Ajustes";
 "lng_extera_plugins_developer" = "Modo desarrollador";
 "lng_extera_plugins_compact" = "Vista compacta de extensiones";
+"lng_extera_plugins_compact_about" = "Oculta las descripciones de los complementos y conserva sus nombres y demás datos.";
 "lng_extera_plugins_unknown" = "Fuentes desconocidas";
 "lng_extera_plugins_unknown_about" = "Permitir la instalación de plugins desde fuentes no verificadas.";
 "lng_extera_plugins_safe" = "Modo seguro";

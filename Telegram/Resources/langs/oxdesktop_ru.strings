@@ -138,6 +138,7 @@
 "lng_extera_plugins_settings" = "Настройки";
 "lng_extera_plugins_developer" = "Режим разработчика";
 "lng_extera_plugins_compact" = "Компактный вид";
+"lng_extera_plugins_compact_about" = "Скрывает описания плагинов в списке, оставляя их названия и другие сведения.";
 "lng_extera_plugins_unknown" = "Неизвестные источники";
 "lng_extera_plugins_unknown_about" = "Установка плагинов из непроверенных источников.";
 "lng_extera_plugins_safe" = "Безопасный режим";

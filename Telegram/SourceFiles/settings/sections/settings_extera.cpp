@@ -3486,7 +3486,9 @@ void BuildPluginsEngine(SectionBuilder &builder) {
 		AddToggle(
 			builder,
 			u"plugins_compact_view"_q,
-			tr::lng_extera_plugins_compact());
+			tr::lng_extera_plugins_compact(),
+			{},
+			tr::lng_extera_plugins_compact_about());
 		const auto unknownStates = std::make_shared<rpl::event_stream<bool>>();
 		const auto unknown = builder.addButton({
 			.id = u"extera/plugins_unknown_sources"_q,

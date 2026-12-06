@@ -9460,7 +9460,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_extera_plugins_empty" = "No plugins installed.";
 "lng_extera_plugins_settings" = "Settings";
 "lng_extera_plugins_developer" = "Developer Mode";
-"lng_extera_plugins_compact" = "Plugins Compact View";
+"lng_extera_plugins_compact" = "Кампактны выгляд плагінаў";
+"lng_extera_plugins_compact_about" = "Хавае апісанні плагінаў у спісе, пакідаючы іх назвы і іншыя звесткі.";
 "lng_extera_plugins_unknown" = "Unknown Sources";
 "lng_extera_plugins_unknown_about" = "Allow installing plugins from unverified sources.";
 "lng_extera_plugins_safe" = "Safe Mode";
