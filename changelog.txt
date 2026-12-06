@@ -13,6 +13,7 @@ Ru:
 - Звонки и медиа: добавлен сохраняемый регулятор громкости; при сбоях очищаются ресурсы, ошибочный запрос «звонить от имени» не подключает аккаунт автоматически, восстанавливаются перемотка и загрузки CDN, а запланированные звонки сохраняют подписки при миграции. ([Звонки](tg://settings/calls), [Релизы](https://github.com/nanodevmc/oxDesktop/releases))
 - История чата: исправлена отложенная инициализация полосы ответа и обновление записи голосового сообщения; индикатор прогресса не перерисовывается без изменений. ([Релизы](https://github.com/nanodevmc/oxDesktop/releases))
 - Демонстрация экрана со звуком: сигналы уведомлений воспроизводятся локально и не попадают в трансляцию. ([Релизы](https://github.com/nanodevmc/oxDesktop/releases))
+- Загрузка файлов: ошибка записи или сброса на диск больше не помечает неполный файл завершённым. ([Релизы](https://github.com/nanodevmc/oxDesktop/releases))
 En:
 - Plugins: normalized dependency handoff for `.plugin`/`.elyx`; cards keep actions after pinning, unsupported buttons are disabled, and `.icons` accepts premium emoji IDs. Safety warnings are localized in Belarusian and Ukrainian. ([Plugins](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
 - Badges and messages: fixed badge rendering, quotes for locally saved deleted messages and expiry for temporary “New” markers; added actions for bot chats. ([Support](tg://support))
@@ -26,6 +27,7 @@ En:
 - Calls and media: added persistent call output volume, cleaned up failed audio capture, stopped failed “join as” requests from auto-joining calls, recovered seeking and CDN downloads, and kept scheduled calls safe across migration. ([Calls](tg://settings/calls), [Releases](https://github.com/nanodevmc/oxDesktop/releases))
 - Chat history: fixed deferred reply bar initialization and voice recording bar updates; progress indicators no longer repaint when unchanged. ([Releases](https://github.com/nanodevmc/oxDesktop/releases))
 - Audio screen sharing keeps notification sounds local instead of including them in the stream. ([Releases](https://github.com/nanodevmc/oxDesktop/releases))
+- Downloads no longer mark incomplete files as finished when a write or flush fails. ([Releases](https://github.com/nanodevmc/oxDesktop/releases))
 
 
 7.4.4 (21.11.2026)
