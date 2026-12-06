@@ -38,7 +38,9 @@ def is_elyx(path):
 
 def canonical_extension(path):
     lowered = str(path).lower()
-    return ".eaf" if ".eaf" in lowered else ".elyx"
+    # Inspect the suffix, not the full path: an Elyx archive stored under a
+    # directory such as ``plugins.eaf-backup`` must not be reinstalled as EAF.
+    return ".eaf" if lowered.endswith((".eaf", ".eaf.zip")) else ".elyx"
 
 
 # Parsing
