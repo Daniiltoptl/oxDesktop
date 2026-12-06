@@ -963,7 +963,9 @@ void ShowPluginSettings(
 void FillPluginsList(
 		not_null<Ui::VerticalLayout*> container,
 		not_null<Window::SessionController*> controller) {
+	const auto fillGeneration = std::make_shared<int>(0);
 	const auto fill = [=] {
+		const auto generation = ++*fillGeneration;
 		// Keep the width before clearing rows: removing the last row can cause
 		// the containing settings section to recompute its natural width.
 		const auto availableWidth = container->width();
@@ -1236,6 +1238,14 @@ void FillPluginsList(
 				// Reorder existing card rows instead of rebuilding the whole list
 				// from inside an action. This keeps every card's controls alive.
 				QTimer::singleShot(0, container.get(), [=] {
+					// A queued pin update can outlive the card list if another
+					// plugin change rebuilds it first. Never apply old row indices
+					// to the replacement widgets.
+					if (*fillGeneration != generation
+						|| container->count()
+							!= firstCardRow + cardOrder->size()) {
+						return;
+					}
 					auto reordered = *cardOrder;
 					const auto currentPinned = PinnedPlugins();
 					std::stable_sort(
