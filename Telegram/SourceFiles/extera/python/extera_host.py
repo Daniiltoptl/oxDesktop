@@ -778,7 +778,7 @@ def _activate_linux_worker(record):
                 cancel_event=stop,
             )
             record.worker = worker
-            _extera.run_on_main(lambda: _worker_started(record, worker), 0)
+            _extera.run_on_main(lambda: _worker_started(record, worker, stop), 0)
             while not stop.is_set():
                 frame = worker.handle_next_frame(
                     timeout=0.25,
@@ -811,7 +811,7 @@ def _activate_linux_worker(record):
                     pass
             _extera.run_on_main(
                 lambda: _worker_finished(
-                    record, worker, failure, clean_exit, stop.is_set()), 0)
+                    record, worker, failure, clean_exit, stop), 0)
 
     thread = threading.Thread(
         target=run,
@@ -822,9 +822,9 @@ def _activate_linux_worker(record):
     thread.start()
 
 
-def _worker_started(record, worker):
+def _worker_started(record, worker, stop):
     if (_records.get(record.id) is not record or record.worker is not worker
-            or (record.worker_stop is not None and record.worker_stop.is_set())):
+            or record.worker_stop is not stop or stop.is_set()):
         return
     record.worker_starting = False
     record.error = None
@@ -834,11 +834,17 @@ def _worker_started(record, worker):
         pass
 
 
-def _worker_finished(record, worker, failure, clean_exit, was_stopping):
+def _worker_finished(record, worker, failure, clean_exit, stop):
     if _records.get(record.id) is not record:
+        return
+    # A worker can take several seconds to initialize. If it is disabled and
+    # re-enabled during that window, ignore its late callback instead of
+    # clearing or disabling the replacement worker on the same Record.
+    if record.worker_stop is not stop:
         return
     if worker is not None and record.worker is not worker:
         return
+    was_stopping = stop.is_set()
     record.worker = None
     record.worker_thread = None
     record.worker_stop = None

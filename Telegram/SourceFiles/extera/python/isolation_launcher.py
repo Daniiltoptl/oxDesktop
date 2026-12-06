@@ -43,6 +43,7 @@ class WorkerProcess:
         self._read_buffer = bytearray()
         self._io_lock = threading.RLock()
         self._idle = False
+        self._closed = False
 
     def _read_frame(self, timeout):
         descriptor = self.process.stdout.fileno()
@@ -90,6 +91,9 @@ class WorkerProcess:
 
     def close(self, timeout=2.0):
         with self._io_lock:
+            if self._closed:
+                return
+            self._closed = True
             if self.process.poll() is None and self._idle:
                 try:
                     self._write_frame(protocol.encode_frame({
@@ -108,25 +112,50 @@ class WorkerProcess:
                             raise IsolationUnavailable("invalid worker shutdown response")
                 except (OSError, IsolationUnavailable, protocol.ProtocolError):
                     pass
-            if self.process.poll() is None:
-                try:
-                    os.killpg(self.process.pid, signal.SIGTERM)
-                except ProcessLookupError:
-                    pass
-                try:
-                    self.process.wait(timeout=timeout)
-                except subprocess.TimeoutExpired:
+            try:
+                if self.process.poll() is None:
                     try:
-                        os.killpg(self.process.pid, signal.SIGKILL)
+                        os.killpg(self.process.pid, signal.SIGTERM)
                     except ProcessLookupError:
                         pass
-                    self.process.wait()
-        self._staging.cleanup()
+                    try:
+                        self.process.wait(timeout=timeout)
+                    except subprocess.TimeoutExpired:
+                        try:
+                            os.killpg(self.process.pid, signal.SIGKILL)
+                        except ProcessLookupError:
+                            pass
+                        self.process.wait()
+            finally:
+                self._staging.cleanup()
+                for stream in (self.process.stdin, self.process.stdout):
+                    try:
+                        stream.close()
+                    except OSError:
+                        pass
 
     def handle_next_frame(
         self, *, timeout=10.0, plugin_id, allowed_capabilities,
         log_callback, setting_get_callback, setting_set_callback,
         return_on_timeout=False,
+    ):
+        with self._io_lock:
+            if self._closed:
+                raise IsolationUnavailable("plugin worker is already closed")
+            return self._handle_next_frame_locked(
+                timeout=timeout,
+                plugin_id=plugin_id,
+                allowed_capabilities=allowed_capabilities,
+                log_callback=log_callback,
+                setting_get_callback=setting_get_callback,
+                setting_set_callback=setting_set_callback,
+                return_on_timeout=return_on_timeout,
+            )
+
+    def _handle_next_frame_locked(
+        self, *, timeout, plugin_id, allowed_capabilities,
+        log_callback, setting_get_callback, setting_set_callback,
+        return_on_timeout,
     ):
         """Handle one bounded worker request or return its exit frame."""
         remaining = self._deadline - time.monotonic()
@@ -428,6 +457,12 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
             except ProcessLookupError:
                 pass
             process.wait()
+        if process is not None:
+            for stream in (process.stdin, process.stdout):
+                try:
+                    stream.close()
+                except OSError:
+                    pass
         staging.cleanup()
         raise
 
