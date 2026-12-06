@@ -131,6 +131,19 @@ def _win_error(api):
         "%s failed with Windows error %d" % (api, ctypes.get_last_error()))
 
 
+def _system_path(kernel32, api):
+    """Read an OS-owned system path, never a mutable inherited env value."""
+    function = getattr(kernel32, api)
+    required = function(None, 0)
+    if not required:
+        raise _win_error(api)
+    buffer = ctypes.create_unicode_buffer(required + 1)
+    written = function(buffer, len(buffer))
+    if not written or written >= len(buffer):
+        raise _win_error(api)
+    return os.path.normpath(buffer.value)
+
+
 def _apis():
     if os.name != "nt":
         raise WindowsIsolationUnavailable("Windows worker launcher used off Windows")
@@ -143,6 +156,8 @@ def _apis():
         (kernel32, "InitializeProcThreadAttributeList"),
         (kernel32, "UpdateProcThreadAttribute"),
         (kernel32, "CreateProcessW"),
+        (kernel32, "GetWindowsDirectoryW"),
+        (kernel32, "GetSystemDirectoryW"),
         (kernel32, "GetFileInformationByHandle"),
         (kernel32, "GetFinalPathNameByHandleW"),
         (kernel32, "CreateJobObjectW"),
@@ -207,6 +222,10 @@ def _apis():
         wintypes.BOOL, wintypes.DWORD, ctypes.c_void_p, wintypes.LPCWSTR,
         ctypes.c_void_p, ctypes.POINTER(_ProcessInformation))
     kernel32.CreateProcessW.restype = wintypes.BOOL
+    kernel32.GetWindowsDirectoryW.argtypes = (wintypes.LPWSTR, wintypes.UINT)
+    kernel32.GetWindowsDirectoryW.restype = wintypes.UINT
+    kernel32.GetSystemDirectoryW.argtypes = (wintypes.LPWSTR, wintypes.UINT)
+    kernel32.GetSystemDirectoryW.restype = wintypes.UINT
     kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
     kernel32.CloseHandle.restype = wintypes.BOOL
     kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
@@ -664,11 +683,12 @@ def launch(app_exe, plugin_source):
         startup.lpAttributeList = ctypes.cast(attribute_list, ctypes.c_void_p)
         command = ctypes.create_unicode_buffer(
             subprocess.list2cmdline([staged_exe, "--oxd-isolated-plugin-worker"]))
-        system_root = os.environ.get("SystemRoot", "C:\\Windows")
+        system_root = _system_path(kernel32, "GetWindowsDirectoryW")
+        system_directory = _system_path(kernel32, "GetSystemDirectoryW")
         environment = {
-            "PATH": os.pathsep.join((stage, os.path.join(system_root, "System32"))),
+            "PATH": os.pathsep.join((stage, system_directory)),
             "SystemRoot": system_root,
-            "WINDIR": os.environ.get("WINDIR", system_root),
+            "WINDIR": system_root,
         }
         env = "\0".join(
             "%s=%s" % (key, environment[key])
