@@ -1470,7 +1470,11 @@ void Call::toggleCameraSharing(bool enabled) {
 		_videoCaptureDeviceId = QString();
 		return;
 	}
+	const auto generation = _screenToggleGeneration;
 	_delegate->callRequestPermissionsOrFail(crl::guard(this, [=] {
+		if (generation != _screenToggleGeneration) {
+			return;
+		}
 		toggleScreenSharing(std::nullopt);
 		_videoCaptureDeviceId = _cameraDeviceId.current().value;
 		if (_videoCapture) {
@@ -1488,6 +1492,7 @@ void Call::toggleCameraSharing(bool enabled) {
 void Call::toggleScreenSharing(
 		std::optional<QString> uniqueId,
 		bool withAudio) {
+	++_screenToggleGeneration;
 	if (!uniqueId) {
 		if (isSharingScreen()) {
 			if (_videoCapture) {
