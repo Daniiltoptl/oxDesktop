@@ -12,7 +12,6 @@ import signal
 import shutil
 import stat
 import subprocess
-import tempfile
 import threading
 import time
 
@@ -46,11 +45,10 @@ def _signal_worker_group(process, sig):
 
 
 class WorkerProcess:
-    """Owns the worker process and its read-only plugin staging directory."""
+    """Owns the worker process and bounded IPC stream."""
 
-    def __init__(self, process, staging, deadline):
+    def __init__(self, process, deadline):
         self.process = process
-        self._staging = staging
         self._deadline = deadline
         self._requests_handled = 0
         self._startup_deadline = time.monotonic() + _MAX_WORKER_STARTUP
@@ -135,7 +133,6 @@ class WorkerProcess:
                         _signal_worker_group(self.process, signal.SIGKILL)
                         self.process.wait()
             finally:
-                self._staging.cleanup()
                 for stream in (self.process.stdin, self.process.stdout):
                     try:
                         stream.close()
@@ -295,7 +292,7 @@ def _app_runtime_path(app_dir, relative, *, required=False):
     return resolved
 
 
-def _linux_command(plugin_snapshot, app_executable, app_dir, runtime_dir,
+def _linux_command(plugin_fd, app_executable, app_dir, runtime_dir,
                    python_home, app_lib, bwrap):
     args = [
         bwrap,
@@ -324,7 +321,7 @@ def _linux_command(plugin_snapshot, app_executable, app_dir, runtime_dir,
     _append_directory_bind(args, python_home, "/runtime/python311")
     for path in _SYSTEM_MOUNTS:
         _append_directory_bind(args, path, path)
-    args.extend(("--dir", "/plugin", "--ro-bind", plugin_snapshot, "/plugin/main.py"))
+    args.extend(("--dir", "/plugin", "--ro-bind-data", str(plugin_fd), "/plugin/main.py"))
     args.extend((
         # bwrap creates a missing destination node with the source type, so
         # bind each host namespace handle directly without a writable
@@ -401,15 +398,22 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
             raise IsolationUnavailable("host %s namespace handle is unavailable" % namespace)
 
     snapshot = _read_plugin_snapshot(plugin_path, plugin_root)
-    staging = tempfile.TemporaryDirectory(prefix="oxd-isolated-plugin-")
     process = None
+    plugin_fd = None
     try:
-        snapshot_path = os.path.join(staging.name, "main.py")
-        with open(snapshot_path, "xb") as output:
-            output.write(snapshot)
-        os.chmod(snapshot_path, 0o400)
+        if not hasattr(os, "memfd_create"):
+            raise IsolationUnavailable("anonymous plugin source staging is unavailable")
+        plugin_fd = os.memfd_create("oxd-isolated-plugin", getattr(os, "MFD_CLOEXEC", 0))
+        pending = memoryview(snapshot)
+        while pending:
+            written = os.write(plugin_fd, pending)
+            if written <= 0:
+                raise IsolationUnavailable("could not stage plugin source in memory")
+            pending = pending[written:]
+        os.fchmod(plugin_fd, 0o400)
+        os.lseek(plugin_fd, 0, os.SEEK_SET)
         command = _linux_command(
-            snapshot_path, executable, app_dir, runtime_dir, python_home,
+            plugin_fd, executable, app_dir, runtime_dir, python_home,
             app_lib, bwrap)
         process = subprocess.Popen(
             command,
@@ -422,8 +426,11 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
             stderr=subprocess.DEVNULL,
             bufsize=0,
             close_fds=True,
+            pass_fds=(plugin_fd,),
             start_new_session=True,
         )
+        os.close(plugin_fd)
+        plugin_fd = None
         os.set_blocking(process.stdout.fileno(), False)
         os.set_blocking(process.stdin.fileno(), False)
         init = {
@@ -443,7 +450,7 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
                 raise IsolationUnavailable("plugin worker initialization pipe closed")
             frame = frame[written:]
         worker = WorkerProcess(
-            process, staging, time.monotonic() + _MAX_WORKER_RUNTIME)
+            process, time.monotonic() + _MAX_WORKER_RUNTIME)
         ready_deadline = time.monotonic() + 5.0
         raw_ready = None
         while raw_ready is None and time.monotonic() < ready_deadline:
@@ -471,6 +478,8 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
         }))
         return worker
     except Exception:
+        if plugin_fd is not None:
+            os.close(plugin_fd)
         if process is not None and process.poll() is None:
             _signal_worker_group(process, signal.SIGKILL)
             process.wait()
@@ -480,7 +489,6 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
                     stream.close()
                 except OSError:
                     pass
-        staging.cleanup()
         raise
 
 
