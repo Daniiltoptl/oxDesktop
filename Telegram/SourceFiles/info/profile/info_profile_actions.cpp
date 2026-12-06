@@ -1,4 +1,2630 @@
-YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíß½úí:-jZ.¶›­–)Ş³Rò Ğ¥F†—2f–ÆR—2'BöbFVÆVw&ÒFW6·F÷ÀĞ§F†Röff–6–ÂFW6·F÷Æ–6F–öâf÷"F†RFVÆVw&ÒÖW76v–ær6W'f–6RàĞ Ğ¤f÷"Æ–6Vç6RæB6÷—&–v‡B–æf÷&ÖF–öâÆV6RföÆÆ÷rF†—2Æ–æ³ Ğ¦‡GG3¢òöv—F‡V"æ6öÒ÷FVÆVw&ÖFW6·F÷÷FFW6·F÷ö&Æö"öÖ7FW"ôÄTtÀĞ¢¢ğĞ¢6–æ6ÇVFR&–æfò÷&öf–ÆRö–æfõ÷&öf–ÆUö7F–öç2æ‚ Ğ Ğ¢6–æ6ÇVFR&W‡FW&öW‡FW&ö6öæf–ræ‚ Ğ¢6–æ6ÇVFR&W‡FW&öW‡FW&ö–6öåö'WGFöâæ‚ Ğ¢6–æ6ÇVFR&W‡FW&öW‡FW&ö–6öå÷6²æ‚ Ğ¢6–æ6ÇVFR&W‡FW&öW‡FW&÷&VvFFRæ‚ Ğ¢6–æ6ÇVFR&W‡FW&öW‡FW&÷7G&VÖW"æ‚ Ğ Ğ¢6–æ6ÇVFR&’ö•ö&Æö6¶VE÷VW'2æ‚ Ğ¢6–æ6ÇVFR&’ö•ö6†E÷'F–6—çG2æ‚ Ğ¢6–æ6ÇVFR&’ö•ö7&VF—G2æ‚ Ğ¢6–æ6ÇVFR&’ö•÷&W÷'Bæ‚ Ğ¢6–æ6ÇVFR&’ö•÷7FF—7F–72æ‚ Ğ¢6–æ6ÇVFR&—w&æ‚ Ğ¢6–æ6ÇVFR&&6Rö6ÆÅöFVÆ–VBæ‚ Ğ¢6–æ6ÇVFR&&6RöWfVçEöf–ÇFW"æ‚ Ğ¢6–æ6ÇVFR&&6Rö÷F–öç2æ‚ Ğ¢6–æ6ÇVFR&&6R÷B÷Eö¶W•öÖöF–f–W'2æ‚ Ğ¢6–æ6ÇVFR&&6R÷F–ÖW%÷'Âæ‚ Ğ¢6–æ6ÇVFR&&6R÷Væ—‡F–ÖRæ‚ Ğ¢6–æ6ÇVFR&&÷†W2ö6†ö÷6Uöf–ÇFW%ö&÷‚æ‚ Ğ¢6–æ6ÇVFR&&÷†W2öÖöFW&FUöÖW76vW5ö&÷‚æ‚ Ğ¢6–æ6ÇVFR&&÷†W2÷VW%öÆ—7Eö&÷‚æ‚ Ğ¢6–æ6ÇVFR&&÷†W2÷VW'2öFEö&÷E÷Fõö6†Eö&÷‚æ‚ Ğ¢6–æ6ÇVFR&&÷†W2÷VW'2öVF—Eö6öçF7Eö&÷‚æ‚ Ğ¢6–æ6ÇVFR&&÷†W2÷VW'2öVF—E÷'F–6—çG5ö&÷‚æ‚ Ğ¢6–æ6ÇVFR&&÷†W2÷VW'2öVF—E÷VW%ö–æfõö&÷‚æ‚ Ğ¢6–æ6ÇVFR&&÷†W2÷VW'2÷fW&–g•÷VW'5ö&÷‚æ‚ Ğ¢6–æ6ÇVFR&&÷†W2÷&W÷'EöÖW76vW5ö&÷‚æ‚ Ğ¢6–æ6ÇVFR&&÷†W2÷6†&Uö&÷‚æ‚ Ğ¢6–æ6ÇVFR&&÷†W2÷7F%öv–gEö&÷‚æ‚ Ğ¢6–æ6ÇVFR&&÷†W2÷G&ç6ÆFUö&÷‚æ‚ Ğ¢6–æ6ÇVFR&6÷&RöÆ–6F–öâæ‚ Ğ¢6–æ6ÇVFR&6÷&Rö6Æ–6µö†æFÆW%÷G—W2æ‚ Ğ¢6–æ6ÇVFR&6÷&R÷V•ö–çFVw&F–öâæ‚ Ğ¢6–æ6ÇVFR&FFö'W6–æW72öFFö'W6–æW75ö6öÖÖöâæ‚ Ğ¢6–æ6ÇVFR&FFö'W6–æW72öFFö'W6–æW75ö–æfòæ‚ Ğ¢6–æ6ÇVFR&FFö6ö×öæVçG2ö7&VF—G2æ‚ Ğ¢6–æ6ÇVFR&FFöFFö6†ævW2æ‚ Ğ¢6–æ6ÇVFR&FFöFFö6†ææVÂæ‚ Ğ¢6–æ6ÇVFR&FFöFFö6†Bæ‚ Ğ¢6–æ6ÇVFR&FFöFFö6†Eöf–ÇFW'2æ‚ Ğ¢6–æ6ÇVFR&FFöFFöföÆFW"æ‚ Ğ¢6–æ6ÇVFR&FFöFFöf÷'VÒæ‚ Ğ¢6–æ6ÇVFR&FFöFFöf÷'VÕ÷F÷–2æ‚ Ğ¢6–æ6ÇVFR&FFöFF÷VW%÷fÇVW2æ‚ Ğ¢6–æ6ÇVFR&FFöFF÷6fVE÷7V&Æ—7Bæ‚ Ğ¢6–æ6ÇVFR&FFöFF÷6W76–öâæ‚ Ğ¢6–æ6ÇVFR&FFöFF÷W6W"æ‚ Ğ¢6–æ6ÇVFR&FFöæ÷F–g’öFFöæ÷F–g•÷6WGF–æw2æ‚ Ğ¢6–æ6ÇVFR&FF÷7F–6¶W'2öFFö7W7FöÕöVÖö¦’æ‚ Ğ¢6–æ6ÇVFR&F–Æöw2÷V’öF–Æöw5öÆ–÷WBæ‚ Ğ¢6–æ6ÇVFR&F–Æöw2÷V’öF–Æöw5öÖW76vU÷f–Wræ‚ Ğ¢6–æ6ÇVFR&†—7F÷'’ö†—7F÷'’æ‚ Ğ¢6–æ6ÇVFR&†—7F÷'’ö†—7F÷'•ö—FVÒæ‚ Ğ¢6–æ6ÇVFR&†—7F÷'’ö†—7F÷'•ö—FVÕö6ö×öæVçG2æ‚ Ğ¢6–æ6ÇVFR&†—7F÷'’ö†—7F÷'•ö—FVÕö†VÇW'2æ‚ Ğ¢6–æ6ÇVFR&†—7F÷'’÷f–Wrö†—7F÷'•÷f–Wuö—FVÕ÷&Wf–Wræ‚ Ğ¢6–æ6ÇVFR&†—7F÷'’÷f–Wr÷&V7F–öç2ö†—7F÷'•÷f–Wu÷&V7F–öç5öÆ—7Bæ‚ Ğ¢6–æ6ÇVFR&–æfòö&÷BöV&âö–æfõö&÷EöV&å÷v–FvWBæ‚ Ğ¢6–æ6ÇVFR&–æfòö&÷B÷7F'&Vbö–æfõö&÷E÷7F'&Veö6öÖÖöâæ‚ Ğ¢6–æ6ÇVFR&–æfòö6†ææVÅ÷7FF—7F–72öV&âöV&åöf÷&ÖBæ‚ Ğ¢6–æ6ÇVFR&–æfòö6†ææVÅ÷7FF—7F–72öV&âöV&åö–6öç2æ‚ Ğ¢6–æ6ÇVFR&–æfòö6†ææVÅ÷7FF—7F–72öV&âö–æfõö6†ææVÅöV&åöÆ—7Bæ‚ Ğ¢6–æ6ÇVFR&–æfò÷&öf–ÆRö–æfõ÷&öf–ÆUö–6öâæ‚ Ğ¢6–æ6ÇVFR&–æfò÷&öf–ÆRö–æfõ÷&öf–ÆU÷†öæUöÖVçRæ‚ Ğ¢6–æ6ÇVFR&–æfò÷&öf–ÆRö–æfõ÷&öf–ÆU÷FW‡Bæ‚ Ğ¢6–æ6ÇVFR&–æfò÷&öf–ÆRö–æfõ÷&öf–ÆU÷fÇVW2æ‚ Ğ¢6–æ6ÇVFR&–æfò÷&öf–ÆRö–æfõ÷&öf–ÆU÷v–FvWBæ‚ Ğ¢6–æ6ÇVFR&–æfòö–æfõö6öçG&öÆÆW"æ‚ Ğ¢6–æ6ÇVFR&–æfòö–æfõöÖVÖVçFòæ‚ Ğ¢6–æ6ÇVFR&–æÆ–æUö&÷G2ö&÷EöGF6…÷vV%÷f–Wræ‚ Ğ¢6–æ6ÇVFR&—bö—eö–ç7Fæ6Ræ‚ Ğ¢6–æ6ÇVFR&ÆæröÆæuö¶W—2æ‚ Ğ¢6–æ6ÇVFR&Ö–âöÖ–å÷6W76–öâæ‚ Ğ¢6–æ6ÇVFR&ÖVçRöÖVçUö×WFRæ‚ Ğ¢6–æ6ÇVFR'6WGF–æw2÷6WGF–æw5ö6öÖÖöâæ‚ Ğ¢6–æ6ÇVFR'7W÷'B÷7W÷'Eö†VÇW"æ‚ Ğ¢6–æ6ÇVFR'V’ö&÷†W2÷VW%÷%ö&÷‚æ‚ Ğ¢6–æ6ÇVFR'V’ö&÷†W2÷&W÷'Eö&÷…öw&†–72æ‚ Ğ¢6–æ6ÇVFR'V’ö6öçG&öÇ2÷W6W'–5ö'WGFöâæ‚ Ğ¢6–æ6ÇVFR'V’öVffV7G2ö7&VF—G5öw&†–72æ‚ Ğ¢6–æ6ÇVFR'V’öVffV7G2÷FövvÆUö'&÷ræ‚ Ğ¢6–æ6ÇVFR'V’÷–çFW"æ‚ Ğ¢6–æ6ÇVFR'V’÷&V7Bæ‚ Ğ¢6–æ6ÇVFR'V’÷V•÷WF–Æ—G’æ‚ Ğ¢6–æ6ÇVFR'V’÷FW‡Böf÷&ÖE÷fÇVW2æ‚ Ğ¢6–æ6ÇVFR'V’÷FW‡B÷FW‡Eö7W7FöÕöVÖö¦’æ‚ Ğ¢6–æ6ÇVFR'V’÷FW‡B÷FW‡E÷WF–Æ—F–W2æ‚ Ğ¢6–æ6ÇVFR'V’÷FW‡B÷FW‡E÷f&–çBæ‚ Ğ¢6–æ6ÇVFR'V’÷Fö7B÷Fö7Bæ‚ Ğ¢6–æ6ÇVFR'V’÷fW'F–6ÅöÆ—7Bæ‚ Ğ¢6–æ6ÇVFR'V’÷v–FvWG2ö'WGFöç2æ‚ Ğ¢6–æ6ÇVFR'V’÷v–FvWG2ö6†V6¶&÷‚æ‚ Ğ¢6–æ6ÇVFR'V’÷v–FvWG2öÆ&VÇ2æ‚ Ğ¢6–æ6ÇVFR'V’÷v–FvWG2öÖVçRöÖVçUöFEö7F–öåö6ÆÆ&6²æ‚ Ğ¢6–æ6ÇVFR'V’÷v–FvWG2öÖVçRöÖVçUöFEö7F–öåö6ÆÆ&6µöf7F÷'’æ‚ Ğ¢6–æ6ÇVFR'V’÷v–FvWG2÷÷WöÖVçRæ‚ Ğ¢6–æ6ÇVFR'V’÷v–FvWG2÷6†F÷ræ‚ Ğ¢6–æ6ÇVFR'V’÷w&÷FF–æu÷w&æ‚ Ğ¢6–æ6ÇVFR'V’÷w&÷6Æ–FU÷w&æ‚ Ğ¢6–æ6ÇVFR'V’÷w&÷fW'F–6ÅöÆ–÷WBæ‚ Ğ¢6–æ6ÇVFR'v–æF÷r÷v–æF÷uö6öçG&öÆÆW"æ‚"òòv–æF÷s£¤6öçG&öÆÆW#£§6†÷ràĞ¢6–æ6ÇVFR'v–æF÷r÷v–æF÷u÷VW%öÖVçRæ‚ Ğ¢6–æ6ÇVFR'v–æF÷r÷v–æF÷u÷6W&FUö–Bæ‚ Ğ¢6–æ6ÇVFR'v–æF÷r÷v–æF÷u÷6W76–öåö6öçG&öÆÆW"æ‚ Ğ¢6–æ6ÇVFR'7G–ÆW2÷7G–ÆUö&÷†W2æ‚ Ğ¢6–æ6ÇVFR'7G–ÆW2÷7G–ÆUö6†ææVÅöV&âæ‚"òò7C£¦6†ææVÄV&ä7W'&Væ7”6öÖÖöäÖ&v–ç0Ğ¢6–æ6ÇVFR'7G–ÆW2÷7G–ÆUö6†Eö†VÇW'2æ‚ Ğ¢6–æ6ÇVFR'7G–ÆW2÷7G–ÆUö–æfòæ‚ Ğ¢6–æ6ÇVFR'7G–ÆW2÷7G–ÆUö–æfõ÷&öf–ÆUö7F–öç2æ‚ Ğ¢6–æ6ÇVFR'7G–ÆW2÷7G–ÆUöÆ–W'2æ‚ Ğ¢6–æ6ÇVFR'7G–ÆW2÷7G–ÆUöÖVçUö–6öç2æ‚ Ğ¢6–æ6ÇVFR'7G–ÆW2÷7G–ÆU÷6WGF–æw2æ‚"òò6WGF–æw4'WGFöå&–v‡E6¶—àĞ¢6–æ6ÇVFR'7G–ÆW2÷7G–ÆU÷v–æF÷ræ‚"òòÖ–äÖVçUFövvÆTf÷W%7G&ö¶W2àĞ Ğ¢6–æ6ÇVFRÅDwV’õwV”Æ–6F–öãàĞ¢6–æ6ÇVFRÅDwV’õ6Æ—&ö&CàĞ Ğ¦æÖW76R–æfò°Ğ¦æÖW76R&öf–ÆR°Ğ¦æÖW76R°Ğ Ğ§fö–B6WD–6öå6µ–çFW"…V“£¤–6öä'WGFöâ¦'WGFöâÂ7G&–ær&W6÷W&6TæÖR’°Ğ ”W‡FW&£¥6WD–6öå–çFW"†'WGFöâÂ·&W6÷W&6TæÖRÒ7FC£¦Ö÷fR‡&W6÷W&6TæÖR•Ò€Ğ •–çFW"gÀĞ •&V7B&V7BÀĞ •6öÆ÷"’°Ğ —&WGW&âW‡FW&£¤–6öå6·3£¥–çB‡Â&W6÷W&6TæÖRÂ&V7B“°Ğ —Ò“°Ğ§ĞĞ Ğ¦6öç7FW‡"WFò´F’ÒFF£¥v÷&¶–æt–çFW'fÃ£¦´F“°Ğ¦6öç7FW‡"WFòµVW$–DÆ–æ´–æFW‚ÒV–çCbƒ“°Ğ Ğ¦6Æ72G&vv&ÆUW&Ä6Æ–6´†æFÆW"f–æÂ¢V&Æ–2W&Ä6Æ–6´†æFÆW"°Ğ§V&Æ–3 Ğ ”G&vv&ÆUW&Ä6Æ–6´†æFÆW"†6öç7B7G&–ærgW&ÂÂ7G&–ærG&rĞ “¢W&Ä6Æ–6´†æFÆW"‡W&ÂÂfÇ6RĞ ’ÂöG&r‡7FC£¦Ö÷fR†G&r’’°Ğ —ĞĞ •7G&–ærG&uFW‡B‚’6öç7B÷fW'&–FR°Ğ —&WGW&âöG&s°Ğ —ĞĞ Ğ§&—fFS Ğ –6öç7B7G&–æröG&s°Ğ Ğ§Ó°Ğ Ğ¦&6S£¦÷F–öç3£§FövvÆR6†÷uVW$–D&VÆ÷t&÷WB‡°Ğ ’æ–BÒ´÷F–öå6†÷uVW$–D&VÆ÷t&÷WBÀĞ ’ææÖRÒ%6†÷rVW"”G2–â&öf–ÆR"ÀĞ ’æFW67&—F–öâÒ%6†÷rVW"”G2g&öÒ’&VÆ÷rF†V—"&–òòFW67&—F–öââ Ğ ’"FB6öçF7B”G2FòW‡÷'FVBFFâ"ÀĞ§Ò“°Ğ Ğ¦&6S£¦÷F–öç3£§FövvÆR6†÷t6†ææVÄ¦ö–æVD&VÆ÷t&÷WB‡°Ğ ’æ–BÒ´÷F–öå6†÷t6†ææVÄ¦ö–æVD&VÆ÷t&÷WBÀĞ ’ææÖRÒ%6†÷r6†ææVÂ¦ö–æVBFFR–â&öf–ÆR"ÀĞ ’æFW67&—F–öâÒ%6†÷rv†Vâ–÷R¦ö–â6†ææVÂVæFW"—G2FW67&—F–öââ"ÀĞ§Ò“°Ğ Ğ¥µ¶æöF—66&EÕÒ&ööÂ6†÷uVW$–B‚’°Ğ —&WGW&â6†÷uVW$–D&VÆ÷t&÷WBçfÇVR‚“°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒ7G&–ærVW$–EFW‡B†æ÷EöçVÆÃÅVW$FF£âVW"’°Ğ –WFò&rÒ7G&–æs£¦çVÖ&W"‡VW"Óæ–BçfÇVRbVW$–C£¦´6†EG—TÖ6²“°Ğ ––b‡VW"Óæ—56VÆb‚’’°Ğ —&rÒW‡FW&£¥7G&VÖW#£¤Ö6´–B‡&r“°Ğ —ĞĞ ––b„W‡FW&£¤–çB‡R'6†÷uö–EöF2%÷’Ò"’°Ğ —&WGW&â&s°Ğ —ÒVÇ6R–b‡VW"Óæ—46†B‚’’°Ğ —&WGW&âR"Ò%÷²&s°Ğ —ÒVÇ6R–b‡VW"Óæ—46†ææVÂ‚’ÇÂVW"Óæ—4ÖVvw&÷W‚’’°Ğ —&WGW&âR"Ó%÷²&s°Ğ —ĞĞ —&WGW&â&s°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒ–çBVW$F4–B†æ÷EöçVÆÃÅVW$FF£âVW"’°Ğ –6öç7BWFòfFFÒVW"ÓçW6W'–4Æö6F–öâ‚’æf–ÆR‚’æFF°Ğ ––b†6öç7BWFò7F÷&vRÒ7FC£¦vWEö–cÅ7F÷&vTf–ÆTÆö6F–öãâ‚fFF’’°Ğ —&WGW&â7F÷&vRÓæF4–B‚“°Ğ —ĞĞ —&WGW&â°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒ7G&–ær&Vv—7G&F–öåFW‡B†æ÷EöçVÆÃÅW6W$FF£âW6W"’°Ğ —&WGW&âW‡FW&£¥&VtFFS£¤f÷&ÖDW7F–ÖF–öâ‡W6W"Óæ–BçfÇVRbVW$–C£¦´6†EG—TÖ6²“°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒ7G&–ærVW$F5FW‡B†æ÷EöçVÆÃÅVW$FF£âVW"’°Ğ –WFòF2Ò–çB‡VW"Óæ÷væW"‚’ç7FG4F4–B‡VW"’“°Ğ ––b‚F2’°Ğ –F2ÒVW$F4–B‡VW"“°Ğ —ĞĞ ––b‚F2bbVW"Óæ—56VÆb‚’’°Ğ –F2ÒVW"Óç6W76–öâ‚’æÖ–äF4–B‚“°Ğ —ĞĞ ––b†F2Â’°Ğ —&WGW&âR$”B%÷°Ğ —ĞĞ –6öç7BWFòÆö6F–öâÒ²eÒ°Ğ —7v—F6‚†F2’°Ğ –66R Ğ –66R3¢&WGW&âR$Ö–Ö’dÂÂU4%÷°Ğ –66R# Ğ –66RC¢&WGW&âR$×7FW&FÒÂäÂ%÷°Ğ –66RS¢&WGW&âR%6–æv÷&RÂ4r%÷°Ğ —ĞĞ —&WGW&â7G&–ær‚“°Ğ —Ò‚“°Ğ —&WGW&âÆö6F–öâæ—4V×G’‚Ğ “ò‡R$D2%÷²7G&–æs£¦çVÖ&W"†F2’Ğ “¢‡R$D2%÷²7G&–æs£¦çVÖ&W"†F2’²R"Â%÷²Æö6F–öâ“°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒ'Ã£§&öGV6W#ÅFW‡Ev—F„VçF—F–W3âW6W&æÖW57V'FW‡B€Ğ –æ÷EöçVÆÃÅVW$FF£âVW"ÀĞ —'Ã£§&öGV6W#Å7G&–æsâfÆÆ&6²’°Ğ —&WGW&â'Ã£¦6öÖ&–æR€Ğ •W6W&æÖW5fÇVR‡VW"’ÀĞ —7FC£¦Ö÷fR†fÆÆ&6²Ğ ’’Â'Ã£¦Ö…µÒ‡7FC£§fV7F÷#ÅFW‡Ev—F„VçF—F–W3âW6W&æÖW2Â7G&–ærFW‡B’°Ğ ––b‡W6W&æÖW2ç6—¦R‚’Â"’°Ğ —&WGW&âFW‡Ev—F„VçF—F–W7²çFW‡BÒFW‡BÓ°Ğ —ÒVÇ6R°Ğ –WFò&W7VÇBÒFW‡Ev—F„VçF—F–W2‚“°Ğ —&W7VÇBæVæB‡G#£¦Ææuö–æfõ÷W6W&æÖW5öÆ&VÂ‡G#£¦æ÷r’“°Ğ —&W7VÇBæVæB‚rr“°Ğ –WFòbg7V'&ævRÒ&ævW3£¦Ö¶U÷7V'&ævR€Ğ –&Vv–â‡W6W&æÖW2’²ÀĞ –VæB‡W6W&æÖW2’“°Ğ –f÷"†WFògW6W&æÖR¢7FC£¦Ö÷fR‡7V'&ævR’’°Ğ –6öç7BWFò—4Æ7BÒ‡W6W&æÖW2æ&6²‚’ÓÒW6W&æÖR“°Ğ —&W7VÇBæVæB‡G#£¦Æ–æ²€Ğ ’tr²&6S£§F¶R‡W6W&æÖRçFW‡B’ÀĞ —W6W&æÖRæVçF—F–W2æg&öçB‚’æFF‚’’“°Ğ ––b‚—4Æ7B’°Ğ —&W7VÇBæVæB‡R"Â%÷“°Ğ —ĞĞ —ĞĞ —&WGW&â&W7VÇC°Ğ —ĞĞ —Ò“°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒ'Ã£§&öGV6W#ÅFW‡Ev—F„VçF—F–W3âF÷–57V'FW‡B€Ğ –æ÷EöçVÆÃÅVW$FF£âVW"’°Ğ —&WGW&â'Ã£¦6öæF—F–öæÂ€Ğ •W6W&æÖW5fÇVR‡VW"’Â'Ã£¦Ö…µÒ‡7FC£§fV7F÷#ÅFW‡Ev—F„VçF—F–W3âb’°Ğ —&WGW&âbæV×G’‚“°Ğ —Ò’ÀĞ —G#£¦Ææuöf–ÇFW'5öÆ–æµ÷7V'F—FÆR‡G#£¦Ö&¶VB’ÀĞ —G#£¦Ææuö–æfõöÆ–æµ÷F÷–5öÆ&VÂ‡G#£¦Ö&¶VB’“°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒfãÇfö–B…7G&–ær“âW6W&æÖW4Æ–æ´6ÆÆ&6²€Ğ –æ÷EöçVÆÃÅVW$FF£âVW"ÀĞ –æ÷EöçVÆÃÅv–æF÷s£¥6W76–öä6öçG&öÆÆW"£â6öçG&öÆÆW"ÀĞ –6öç7B7G&–ærfFEFôÆ–æ²’°Ğ –6öç7BWFòvV²Ò&6S£¦Ö¶U÷vV²†6öçG&öÆÆW"“°Ğ —&WGW&â³ÕÒ…7G&–ærÆ–æ²’°Ğ ––b†Æ–æ²ç7F'G5v—F‚‡R&–çFW&æÃ¢%÷’’°Ğ ”6÷&S£¤‚’æ÷Vä–çFW&æÅW&Â†Æ–æ²ÀĞ •f&–çC£¦g&öÕfÇVR„6Æ–6´†æFÆW$6öçFW‡G°Ğ ’ç6W76–öåv–æF÷rÒvV²ÀĞ —Ò’“°Ğ —&WGW&ã°Ğ —ÒVÇ6R–b‚Æ–æ²ç7F'G5v—F‚‡R&‡GG3¢òò%÷’’°Ğ –Æ–æ²ÒVW"Óç6W76–öâ‚’æ7&VFT–çFW&æÄÆ–æ´gVÆÂ‡VW"ÓçW6W&æÖR‚’Ğ ’²FEFôÆ–æ³°Ğ —ĞĞ ––b‚Æ–æ²æ—4V×G’‚’’°Ğ •FW‡EWF–Æ—F–W3£¥6WD6Æ—&ö&EFW‡B‡²Æ–æ²Ò“°Ğ ––b†6öç7BWFò7G&öærÒvV²ævWB‚’’°Ğ —7G&öærÓç6†÷uFö7B‡°Ğ ’çFW‡BÒ°Ğ —G#£¦Ææuö6†ææVÅ÷V&Æ–5öÆ–æµö6÷–VB‡G#£¦æ÷r’ÀĞ —ÒÀĞ ’æ–6öäÆ÷GF–RÒR'Fö7B÷fö—ö–çf—FR%÷ÀĞ ’æ–6öäÆ÷GF–U6—¦RÒ7C£§Fö7DÆ÷GF–T–6öå6—¦RÀĞ —Ò“°Ğ —ĞĞ —ĞĞ —Ó°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒö&¦V7E÷G#ÅV“£¥'v–FvWCâ7&VFU6¶—v–FvWB€Ğ –æ÷EöçVÆÃÅV“£¥'v–FvWB£â&VçB’°Ğ —&WGW&âV“£¤7&VFU6¶—v–FvWB‡&VçBÂ7C£¦–æfõ&öf–ÆU6¶—“°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒ'Ã£§&öGV6W#ÅFW‡Ev—F„VçF—F–W3â&÷WEv—F„Gfæ6VEfÇVR€Ğ –æ÷EöçVÆÃÅVW$FF£âVW"’°Ğ Ğ —&WGW&â&÷WEfÇVR€Ğ —VW Ğ ’’Â'Ã£¦Ö…³ÕÒ…FW‡Ev—F„VçF—F–W2bgfÇVR’°Ğ ––b…6†÷uVW$–B‚’’°Ğ —W6–æræÖW76RV“£¥FW‡C°Ğ ––b‚fÇVRæV×G’‚’’°Ğ —fÇVRæVæB‚%ÆåÆâ"“°Ğ —ĞĞ —fÇVRæVæB„—FÆ–2‡R&–C¢%÷’“°Ğ —fÇVRæVæB„Æ–æ²„—FÆ–2…VW$–EFW‡B‡VW"’’ÂµVW$–DÆ–æ´–æFW‚’“°Ğ ––b†6öç7BWFòF2ÒVW$F4–B‡VW"’’°Ğ —fÇVRæVæB„—FÆ–2‡R"+rD2%÷²7G&–æs£¦çVÖ&W"†F2’’“°Ğ —ĞĞ —ĞĞ ––b…6†÷t6†ææVÄ¦ö–æVD&VÆ÷t&÷WBçfÇVR‚’’°Ğ ––b†6öç7BWFò6†ææVÂÒVW"Óæ46†ææVÂ‚’’°Ğ ––b‚6†ææVÂÓæÔ7&VF÷"‚’bb6†ææVÂÓæ–çf—FTFFR’°Ğ ––b‚fÇVRæV×G’‚’’°Ğ ––b…6†÷uVW$–B‚’’°Ğ —fÇVRæVæB‚%Æâ"“°Ğ —ÒVÇ6R°Ğ —fÇVRæVæB‚%ÆåÆâ"“°Ğ —ĞĞ —ĞĞ —W6–æræÖW76RV“£¥FW‡C°Ğ —fÇVRæVæB‚†6†ææVÂÓæ—4ÖVvw&÷W‚Ğ “òG#£¦Ææu÷–÷Uö¦ö–æVEöw&÷W Ğ “¢G#£¦Ææuö7F–öå÷–÷Uö¦ö–æVB’€Ğ —G#£¦æ÷rÀĞ —G#£¦—FÆ–2’“°Ğ —fÇVRæVæB„—FÆ–2‚#¢"’“°Ğ –6öç7BWFò&rÒ6†ææVÂÓæ–çf—FTFFS°Ğ —fÇVRæVæB„Æ–æ²€Ğ ”—FÆ–2†ÆætFFUF–ÖTgVÆÂ†&6S£§Væ—‡F–ÖS£§'6R‡&r’’’ÀĞ ’&–çFW&æÃ§æ¦ö–åöFFWã§6†÷s¢"²7G&–æs£¦çVÖ&W"‡&r’’“°Ğ —ĞĞ —ĞĞ —ĞĞ ––b†6öç7BWFò6†ææVÂÒVW"Óæ46†ææVÂ‚Ğ “²6†ææVÂbbVW%Fô6†ææVÂ‡VW"Óæ–B’æ&&RÓÒSss#c3“%TÄÂ’°Ğ ––b‚fÇVRæV×G’‚’’°Ğ —fÇVRæVæB‚%ÆåÆâ"“°Ğ —ĞĞ –6öç7BWFòÆærÒÆæs£¤–B‚’çG&–ÖÖVB‚’çFôÆ÷vW"‚“°Ğ –6öç7BWFò—5'RÒÆærç7F'G5v—F‚‡R''R%÷Ğ —ÇÂÆærç7F'G5v—F‚‡R'V²%÷Ğ —ÇÂÆærç7F'G5v—F‚‡R&&R%÷“°Ğ —fÇVRæVæB…V“£¥FW‡C£¤—FÆ–2†—5'PĞ “òR#R½]"ıí]­-2W‡FW&w&Ò(	Bıí}M-½ı]Â­íÍİM2‚íí]--â%÷Ğ “¢R&W‡FW&w&ÒWF‚ææ—fW'6'’(	B6öæw&G2FòF†RFVÒæB6öÖ×Væ—G’%÷’“°Ğ —ĞĞ —&WGW&â7FC£¦Ö÷fR‡fÇVR“°Ğ —Ò“°Ğ§ĞĞ Ğ§fö–B6WGW&÷WEVW$–DG&r€Ğ –æ÷EöçVÆÃÅV“£¤fÆDÆ&VÂ£âÆ&VÂÀĞ –æ÷EöçVÆÃÅVW$FF£âVW"’°Ğ ––b‚6†÷uVW$–B‚’’°Ğ —&WGW&ã°Ğ —ĞĞ –6öç7BWFò–BÒVW$–EFW‡B‡VW"“°Ğ ”&÷WEfÇVR€Ğ —VW Ğ ’’Â'Ã£¦öåöæW‡B…³ÕÒ°Ğ –Æ&VÂÓç6WDÆ–æ²€Ğ –µVW$–DÆ–æ´–æFW‚ÀĞ —7FC£¦Ö¶U÷6†&VCÄG&vv&ÆUW&Ä6Æ–6´†æFÆW#â€Ğ —R&–çFW&æÃ§çVW%ö–Gã¦6÷“¢%÷²–BÀĞ ––B’“°Ğ —ÒÂÆ&VÂÓæÆ–fWF–ÖR‚’“°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒ&ööÂ&TæöåG&—f–Ä†÷W'2†6öç7BFF£¥v÷&¶–æt†÷W'2f†÷W'2’°Ğ ––b‚†÷W'2’°Ğ —&WGW&âfÇ6S°Ğ —ĞĞ –6öç7BWFòf–çFW'fÇ2Ò†÷W'2æ–çFW'fÇ2æÆ—7C°Ğ –f÷"†WFò’Ò²’Òs²²¶’’°Ğ –6öç7BWFòF’ÒFF£¥v÷&¶–æt–çFW'fÇ²’¢´F’Â†’²’¢´F’Ó°Ğ –f÷"†6öç7BWFòf–çFW'fÂ¢–çFW'fÇ2’°Ğ –6öç7BWFò–çFW'6V7F–öâÒ–çFW'fÂæ–çFW'6V7FVB†F’“°Ğ ––b†–çFW'6V7F–öâbb–çFW'6V7F–öâÒF’’°Ğ —&WGW&âG'VS°Ğ —ĞĞ —ĞĞ —ĞĞ —&WGW&âfÇ6S°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒF–ÖT–B÷Vç4–â€Ğ –6öç7BFF£¥v÷&¶–æt–çFW'fÇ2f–çFW'fÇ2ÀĞ •F–ÖT–Bæ÷r’°Ğ —W6–æræÖW76RFF°Ğ Ğ —v†–ÆR†æ÷rÂ’°Ğ –æ÷r³Òv÷&¶–æt–çFW'fÃ£¦µvVV³°Ğ —ĞĞ —v†–ÆR†æ÷râv÷&¶–æt–çFW'fÃ£¦µvVV²’°Ğ –æ÷rÓÒv÷&¶–æt–çFW'fÃ£¦µvVV³°Ğ —ĞĞ –WFò6Æ÷6W7BÒv÷&¶–æt–çFW'fÃ£¦µvVV³°Ğ –f÷"†6öç7BWFòf–çFW'fÂ¢–çFW'fÇ2æÆ—7B’°Ğ ––b†–çFW'fÂç7F'BÃÒæ÷rbb–çFW'fÂæVæBâæ÷r’°Ğ —&WGW&âF–ÖT–Bƒ“°Ğ —ÒVÇ6R–b†–çFW'fÂç7F'Bâæ÷rbb–çFW'fÂç7F'BÒæ÷rÂ6Æ÷6W7B’°Ğ –6Æ÷6W7BÒ–çFW'fÂç7F'BÒæ÷s°Ğ —ÒVÇ6R–b†–çFW'fÂç7F'BÂæ÷r’°Ğ –6öç7BWFòæW‡BÒ–çFW'fÂç7F'B²v÷&¶–æt–çFW'fÃ£¦µvVV²Òæ÷s°Ğ ––b†æW‡BÂ6Æ÷6W7B’°Ğ –6Æ÷6W7BÒæW‡C°Ğ —ĞĞ —ĞĞ —ĞĞ —&WGW&â6Æ÷6W7C°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒ'Ã£§&öGV6W#Å7G&–æsâ÷Vç4–åFW‡B€Ğ —'Ã£§&öGV6W#ÅF–ÖT–Câ–âÀĞ —'Ã£§&öGV6W#Æ&ööÃâ†÷W'4W‡æFVBÀĞ —'Ã£§&öGV6W#Å7G&–æsâfÆÆ&6²’°Ğ —&WGW&â'Ã£¦6öÖ&–æR€Ğ —7FC£¦Ö÷fR†–â’ÀĞ —7FC£¦Ö÷fR††÷W'4W‡æFVB’ÀĞ —7FC£¦Ö÷fR†fÆÆ&6²Ğ ’’Â'Ã£¦Ö…µÒ…F–ÖT–B–âÂ&ööÂ†÷W'4W‡æFVBÂ7G&–ærfÆÆ&6²’°Ğ —&WGW&â‚–âÇÂ†÷W'4W‡æFVBĞ “ò7FC£¦Ö÷fR†fÆÆ&6²Ğ “¢†–âãÒƒcCĞ “òG#£¦Ææuö–æfõö†÷W'5ö÷Vç5ö–åöF—2‡G#£¦æ÷rÂÇEö6÷VçBÂ–âòƒcCĞ “¢†–âãÒ3cĞ “òG#£¦Ææuö–æfõö†÷W'5ö÷Vç5ö–åö†÷W'2‡G#£¦æ÷rÂÇEö6÷VçBÂ–âò3cĞ “¢G#£¦Ææuö–æfõö†÷W'5ö÷Vç5ö–åöÖ–çWFW2€Ğ —G#£¦æ÷rÀĞ –ÇEö6÷VçBÀĞ —7FC£¦Ö‚†–âòcÂ’“°Ğ —Ò“°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒ7G&–ærf÷&ÖDF•F–ÖR…F–ÖT–BF–ÖR’°Ğ –6öç7BWFòw&ÒµÒ…F–ÖT–BfÇVR’°Ğ –6öç7BWFò†÷W'2ÒfÇVRò3c°Ğ –6öç7BWFòÖ–çWFW2Ò‡fÇVRR3c’òc°Ğ —&WGW&â7G&–æs£¦çVÖ&W"††÷W'2’ç&–v‡D§W7F–f–VBƒ"ÂRsrĞ ’²s¢pĞ ’²7G&–æs£¦çVÖ&W"†Ö–çWFW2’ç&–v‡D§W7F–f–VBƒ"ÂRsr“°Ğ —Ó°Ğ —&WGW&â‡F–ÖRâ´F’Ğ “òG#£¦Ææuö–æfõö†÷W'5öæW‡EöF’‡G#£¦æ÷rÂÇE÷F–ÖRÂw&‡F–ÖRÒ´F’’Ğ “¢w&‡F–ÖRÓÒ´F’ò¢F–ÖR“°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒ7G&–ær¦ö–ä–çFW'fÇ2†6öç7BFF£¥v÷&¶–æt–çFW'fÇ2fFF’°Ğ –WFò&W7VÇBÒ7G&–ætÆ—7B‚“°Ğ —&W7VÇBç&W6W'fR†FFæÆ—7Bç6—¦R‚’“°Ğ –f÷"†6öç7BWFòf–çFW'fÂ¢FFæÆ—7B’°Ğ –6öç7BWFò7F'BÒf÷&ÖDF•F–ÖR†–çFW'fÂç7F'B“°Ğ –6öç7BWFòVæBÒf÷&ÖDF•F–ÖR†–çFW'fÂæVæB“°Ğ —&W7VÇBçW6…ö&6²‡7F'B²R"Ò%÷²VæB“°Ğ —ĞĞ —&WGW&â&W7VÇBæ¦ö–â‚uÆâr“°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒ7G&–ærf÷&ÖDF”†÷W'2€Ğ –6öç7BFF£¥v÷&¶–æt†÷W'2f†÷W'2ÀĞ –6öç7BFF£¥v÷&¶–æt–çFW'fÇ2fÖ–æRÀĞ –&ööÂ×’ÀĞ ––çBF’’°Ğ —W6–æræÖW76RFF°Ğ Ğ –6öç7BWFòÆö6ÂÒW‡G&7DF”–çFW'fÇ2††÷W'2æ–çFW'fÇ2ÂF’“°Ğ ––b„—4gVÆÄ÷Vâ†Æö6Â’’°Ğ —&WGW&âG#£¦Ææuö–æfõö†÷W'5ö÷VåögVÆÂ‡G#£¦æ÷r“°Ğ —ĞĞ –6öç7BWFòW6RÒ×’òW‡G&7DF”–çFW'fÇ2†Ö–æRÂF’’¢Æö6Ã°Ğ ––b‚W6R’°Ğ —&WGW&âG#£¦Ææuö–æfõö†÷W'5ö6Æ÷6VB‡G#£¦æ÷r“°Ğ —ĞĞ —&WGW&â¦ö–ä–çFW'fÇ2‡W6R“°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒFF£¥v÷&¶–æt–çFW'fÇ26†–gFVD–çFW'fÇ2€Ğ ”FF£¥v÷&¶–æt–çFW'fÇ2–çFW'fÇ2ÀĞ ––çBFVÇF’°Ğ –WFòfÆ—7BÒ–çFW'fÇ2æÆ—7C°Ğ ––b‚FVÇFÇÂÆ—7BæV×G’‚’’°Ğ —&WGW&â²7FC£¦Ö÷fR†Æ—7B’Ó°Ğ —ĞĞ –f÷"†WFòf–çFW'fÂ¢Æ—7B’°Ğ ––çFW'fÂç7F'B³ÒFVÇF°Ğ ––çFW'fÂæVæB³ÒFVÇF°Ğ —ĞĞ —v†–ÆR†Æ—7Bæg&öçB‚’ç7F'BÂ’°Ğ –6öç7FW‡"WFòµvVV²ÒFF£¥v÷&¶–æt–çFW'fÃ£¦µvVV³°Ğ –6öç7BWFòf—'7BÒÆ—7Bæg&öçB‚“°Ğ ––b†f—'7BæVæBâ’°Ğ –Æ—7BçW6…ö&6²‡²f—'7Bç7F'B²µvVV²ÂµvVV²Ò“°Ğ –Æ—7Bæg&öçB‚’ç7F'BÒ°Ğ —ÒVÇ6R°Ğ –Æ—7BçW6…ö&6²†f—'7Bç6†–gFVB†µvVV²’“°Ğ –Æ—7BæW&6R†Æ—7Bæ&Vv–â‚’“°Ğ —ĞĞ —ĞĞ —&WGW&â–çFW'fÇ2ææ÷&ÖÆ—¦VB‚“°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒö&¦V7E÷G#ÅV“£¥6Æ–FUw&Ããâ7&VFUv÷&¶–æt†÷W'2€Ğ –æ÷EöçVÆÃÅv–FvWB£â&VçBÀĞ –æ÷EöçVÆÃÅW6W$FF£âW6W"’°Ğ —W6–æræÖW76RFF°Ğ Ğ –WFò&W7VÇBÒö&¦V7E÷G#ÅV“£¥6Æ–FUw&ÅV“£¥&÷VæD'WGFöããâ€Ğ —&VçBÀĞ –ö&¦V7E÷G#ÅV“£¥&÷VæD'WGFöãâ€Ğ —&VçBÀĞ —'Ã£§6–ævÆR…7G&–ær‚’’ÀĞ —7C£¦–æfô†÷W'4÷WFW"’ÀĞ —7C£¦–æfõ&öf–ÆTÆ&VÆVEFF–ærÒ7C£¦–æfô†÷W'4÷WFW$Ö&v–â“°Ğ –6öç7BWFò'WGFöâÒ&W7VÇBÓæVçF—G’‚“°Ğ –'WGFöâÓç6WEFW‡EG&ç6f÷&Ò…V“£¥&÷VæD'WGFöåFW‡EG&ç6f÷&Ó£¥FõWW"“°Ğ –6öç7BWFò–ææW"ÒV“£¤7&VFT6†–ÆCÅV“£¥fW'F–6ÄÆ–÷WCâ†'WGFöâ“°Ğ –'WGFöâÓçv–GF…fÇVR‚’Â'Ã£¦öåöæW‡B…³ÕÒ†–çBv–GF‚’°Ğ –6öç7BWFòÖ&v–âÒ7C£¦–æfô†÷W'4÷WFW$Ö&v–ã°Ğ ––ææW"Óç&W6—¦UFõv–GF‚‡v–GF‚ÒÖ&v–âæÆVgB‚’ÒÖ&v–âç&–v‡B‚’“°Ğ ––ææW"ÓæÖ÷fR†Ö&v–âæÆVgB‚’ÂÖ&v–âçF÷‚’“°Ğ —ÒÂ–ææW"ÓæÆ–fWF–ÖR‚’“°Ğ ––ææW"Óæ†V–v‡EfÇVR‚’Â'Ã£¦öåöæW‡B…³ÕÒ†–çB†V–v‡B’°Ğ –6öç7BWFòÖ&v–âÒ7C£¦–æfô†÷W'4÷WFW$Ö&v–ã°Ğ –†V–v‡B³ÒÖ&v–âçF÷‚’²Ö&v–âæ&÷GFöÒ‚“°Ğ –'WGFöâÓç&W6—¦R†'WGFöâÓçv–GF‚‚’Â†V–v‡B“°Ğ —ÒÂ–ææW"ÓæÆ–fWF–ÖR‚’“°Ğ Ğ –6öç7BWFò–æfòÒgW6W"Óæ÷væW"‚’æ'W6–æW74–æfò‚“°Ğ Ğ —7G'V7B7FFR°Ğ —'Ã£§f&–&ÆSÅv÷&¶–æt†÷W'3â†÷W'3°Ğ —'Ã£§f&–&ÆSÅF–ÖT–CâF–ÖS°Ğ —'Ã£§f&–&ÆSÆ–çCâF“°Ğ —'Ã£§f&–&ÆSÆ–çCâF–ÖW¦öæTFVÇF°Ğ Ğ —'Ã£§f&–&ÆSÅv÷&¶–æt–çFW'fÇ3âÖ–æS°Ğ —'Ã£§f&–&ÆSÅv÷&¶–æt–çFW'fÇ3âÖ–æT'”F—3°Ğ —'Ã£§f&–&ÆSÅF–ÖT–Câ÷Vç4–ã°Ğ —'Ã£§f&–&ÆSÆ&ööÃâ÷VæVC°Ğ —'Ã£§f&–&ÆSÆ&ööÃâW‡æFVC°Ğ —'Ã£§f&–&ÆSÆ&ööÃâæöåG&—f–Ã°Ğ —'Ã£§f&–&ÆSÆ&ööÃâ×•F–ÖW¦öæS°Ğ Ğ —'Ã£¦WfVçE÷7G&VÓÃâ&V6÷VçG3°Ğ —Ó°Ğ –6öç7BWFò7FFRÒ–ææW"ÓæÆ–fWF–ÖR‚’æÖ¶U÷7FFSÅ7FFSâ‚“°Ğ Ğ –WFò&V6÷VçG2Ò7FFRÓç&V6÷VçG2æWfVçG5÷7F'F–æu÷v—F…ö6÷’‡'Ã£¦V×G’“°Ğ –6öç7BWFò&V6÷VçBÒ³ÕÒ°Ğ —7FFRÓç&V6÷VçG2æf—&R‡·Ò“°Ğ —Ó°Ğ Ğ —7FFRÓæ†÷W'2ÒW6W"Óç6W76–öâ‚’æ6†ævW2‚’çVW$fÆw5fÇVR€Ğ —W6W"ÀĞ •VW%WFFS£¤fÆs£¤'W6–æW74FWF–Ç0Ğ ’’Â'Ã£¦Ö…³ÕÒ°Ğ —&WGW&âW6W"Óæ'W6–æW74FWF–Ç2‚’æ†÷W'3°Ğ —Ò“°Ğ —7FFRÓææöåG&—f–ÂÒ7FFRÓæ†÷W'2çfÇVR‚’Â'Ã£¦Ö„&TæöåG&—f–Ä†÷W'2“°Ğ Ğ –6öç7BWFò6V6öæG2ÒF–ÖS£¦7W'&VçEF–ÖR‚’æ×6V756–æ6U7F'DödF’‚’ò°Ğ –6öç7BWFò–äÖ–çWFRÒ6V6öæG2Rc°Ğ –6öç7BWFòf—'7EF–6²Ò–äÖ–çWFRòƒcÒ–äÖ–çWFR’¢°Ğ —7FFRÓçF–ÖRÒ'Ã£§6–ævÆR‡'Ã£¦V×G’’Â'Ã£§F†Vâ€Ğ –&6S£§F–ÖW%ööæ6R†f—'7EF–6²¢7&Ã£§F–ÖRƒ’Ğ ’’Â'Ã£§F†Vâ€Ğ –&6S£§F–ÖW%öV6‚ƒc¢7&Ã£§F–ÖRƒ’Ğ ’’Â'Ã£¦Ö…µÒ°Ğ –6öç7BWFòÆö6ÂÒFFUF–ÖS£¦7W'&VçDFFUF–ÖR‚“°Ğ –6öç7BWFòF’ÒÆö6ÂæFFR‚’æF”öevVV²‚’Ò°Ğ –6öç7BWFò6V6öæG2ÒÆö6ÂçF–ÖR‚’æ×6V756–æ6U7F'DödF’‚’ò°Ğ —&WGW&âF’¢´F’²6V6öæG3°Ğ —Ò“°Ğ Ğ —7FFRÓæF’Ò7FFRÓçF–ÖRçfÇVR‚’Â'Ã£¦Ö…µÒ…F–ÖT–BF–ÖR’°Ğ —&WGW&âF–ÖRò´F“°Ğ —Ò“°Ğ —7FFRÓçF–ÖW¦öæTFVÇFÒ'Ã£¦6öÖ&–æR€Ğ —7FFRÓæ†÷W'2çfÇVR‚’ÀĞ ––æfòÓçF–ÖW¦öæW5fÇVR‚Ğ ’’Â'Ã£¦f–ÇFW"…µÒ€Ğ –6öç7Bv÷&¶–æt†÷W'2f†÷W'2ÀĞ –6öç7BF–ÖW¦öæW2gF–ÖW¦öæW2’°Ğ —&WGW&â&ævW3£¦6öçF–ç2€Ğ —F–ÖW¦öæW2æÆ—7BÀĞ –†÷W'2çF–ÖW¦öæT–BÀĞ ’eF–ÖW¦öæS£¦–B“°Ğ —Ò’Â'Ã£¦Ö…µÒ…v÷&¶–æt†÷W'2bf†÷W'2Â6öç7BF–ÖW¦öæW2gF–ÖW¦öæW2’°Ğ –6öç7BWFòfÆ—7BÒF–ÖW¦öæW2æÆ—7C°Ğ –6öç7BWFò6Æ÷6W7BÒf–æD6Æ÷6W7EF–ÖW¦öæT–B†Æ—7B“°Ğ –6öç7BWFò’Ò&ævW3£¦f–æB†Æ—7BÂ6Æ÷6W7BÂeF–ÖW¦öæS£¦–B“°Ğ –6öç7BWFò¢Ò&ævW3£¦f–æB†Æ—7BÂ†÷W'2çF–ÖW¦öæT–BÂeF–ÖW¦öæS£¦–B“°Ğ ”76W'B†’ÒVæB†Æ—7B’“°Ğ ”76W'B†¢ÒVæB†Æ—7B’“°Ğ —&WGW&â’ÓçWF4öfg6WBÒ¢ÓçWF4öfg6WC°Ğ —Ò“°Ğ Ğ —7FFRÓæÖ–æRÒ'Ã£¦6öÖ&–æR€Ğ —7FFRÓæ†÷W'2çfÇVR‚’ÀĞ —7FFRÓçF–ÖW¦öæTFVÇFçfÇVR‚Ğ ’’Â'Ã£¦Ö…µÒ…v÷&¶–æt†÷W'2bf†÷W'2Â–çBFVÇF’°Ğ —&WGW&â6†–gFVD–çFW'fÇ2††÷W'2æ–çFW'fÇ2ÂFVÇF“°Ğ —Ò“°Ğ Ğ —7FFRÓæ÷Vç4–âÒ'Ã£¦6öÖ&–æR€Ğ —7FFRÓæÖ–æRçfÇVR‚’ÀĞ —7FFRÓçF–ÖRçfÇVR‚Ğ ’’Â'Ã£¦Ö…µÒ†6öç7Bv÷&¶–æt–çFW'fÇ2fÖ–æRÂF–ÖT–BF–ÖR’°Ğ —&WGW&â÷Vç4–â†Ö–æRÂF–ÖR“°Ğ —Ò“°Ğ —7FFRÓæ÷VæVBÒ7FFRÓæ÷Vç4–âçfÇVR‚’Â'Ã£¦Ö‡'Ã£¦ÖW'3£¥óÓÒ“°Ğ Ğ —7FFRÓæÖ–æT'”F—2Ò'Ã£¦6öÖ&–æR€Ğ —7FFRÓæ†÷W'2çfÇVR‚’ÀĞ —7FFRÓçF–ÖW¦öæTFVÇFçfÇVR‚Ğ ’’Â'Ã£¦Ö…µÒ…v÷&¶–æt†÷W'2bf†÷W'2Â–çBFVÇF’°Ğ –WFògVÆÂÒ7FC£¦'&“Æ&ööÂÂsâ‚“°Ğ –WFòv—F†÷WDgVÆÄF—2Ò†÷W'2æ–çFW'fÇ3°Ğ –f÷"†WFò’Ò²’Òs²²¶’’°Ğ ––b„—4gVÆÄ÷Vâ„W‡G&7DF”–çFW'fÇ2††÷W'2æ–çFW'fÇ2Â’’’’°Ğ –gVÆÅ¶•ÒÒG'VS°Ğ —v—F†÷WDgVÆÄF—2Ò&WÆ6TF”–çFW'fÇ2€Ğ —v—F†÷WDgVÆÄF—2ÀĞ –’ÀĞ ”FF£¥v÷&¶–æt–çFW'fÇ2‚’“°Ğ —ĞĞ —ĞĞ –WFò&W7VÇBÒ6†–gFVD–çFW'fÇ2‡v—F†÷WDgVÆÄF—2ÂFVÇF“°Ğ –f÷"†WFò’Ò²’Òs²²¶’’°Ğ ––b†gVÆÅ¶•Ò’°Ğ —&W7VÇBÒ&WÆ6TF”–çFW'fÇ2€Ğ —&W7VÇBÀĞ –’ÀĞ ”FF£¥v÷&¶–æt–çFW'fÇ7²²²Â´F’ÒÒÒ“°Ğ —ĞĞ —ĞĞ —&WGW&â&W7VÇC°Ğ —Ò“°Ğ Ğ –6öç7BWFòF”†÷W'5FW‡BÒ³ÕÒ†–çBF’’°Ğ —&WGW&â'Ã£¦6öÖ&–æR€Ğ —7FFRÓæ†÷W'2çfÇVR‚’ÀĞ —7FFRÓæÖ–æT'”F—2çfÇVR‚’ÀĞ —7FFRÓæ×•F–ÖW¦öæRçfÇVR‚Ğ ’’Â'Ã£¦Ö…³ÕÒ€Ğ –6öç7Bv÷&¶–æt†÷W'2f†÷W'2ÀĞ –6öç7Bv÷&¶–æt–çFW'fÇ2fÖ–æRÀĞ –&ööÂ×’’°Ğ —&WGW&âf÷&ÖDF”†÷W'2††÷W'2ÂÖ–æRÂ×’ÂF’“°Ğ —Ò“°Ğ —Ó°Ğ –6öç7BWFòF”†÷W'5FW‡EfÇVRÒ³ÕÒ‡'Ã£§&öGV6W#Æ–çCâF’’°Ğ —&WGW&â7FC£¦Ö÷fR†F’Ğ —Â'Ã£¦Ö†F”†÷W'5FW‡BĞ —Â'Ã£¦fÆGFVåöÆFW7B‚“°Ğ —Ó°Ğ Ğ –6öç7BWFò÷VæVEw&Ò–ææW"ÓæFB†ö&¦V7E÷G#ÅV“£¥'v–FvWCâ†–ææW"’“°Ğ –6öç7BWFò÷VæVBÒV“£¤7&VFT6†–ÆCÅV“£¤fÆDÆ&VÃâ€Ğ –÷VæVEw&ÀĞ —'Ã£¦6öæF—F–öæÂ€Ğ —7FFRÓæ÷VæVBçfÇVR‚’ÀĞ —G#£¦Ææuö–æfõ÷v÷&µö÷Vâ‚’ÀĞ —G#£¦Ææuö–æfõ÷v÷&µö6Æ÷6VB‚Ğ ’’Â'Ã£¦gFW%öæW‡B‡&V6÷VçB’ÀĞ —7C£¦–æfô†÷W'57FFR“°Ğ –÷VæVBÓç6WDGG&–'WFR…C£¥tõG&ç7&VçDf÷$Ö÷W6TWfVçG2“°Ğ –6öç7BWFòF–Ö–ærÒV“£¤7&VFT6†–ÆCÅV“£¤fÆDÆ&VÃâ€Ğ –÷VæVEw&ÀĞ ”÷Vç4–åFW‡B€Ğ —7FFRÓæ÷Vç4–âçfÇVR‚’ÀĞ —7FFRÓæW‡æFVBçfÇVR‚’ÀĞ –F”†÷W'5FW‡EfÇVR‡7FFRÓæF’çfÇVR‚’Ğ ’’Â'Ã£¦gFW%öæW‡B‡&V6÷VçB’ÀĞ —7C£¦–æfô†÷W'5fÇVR“°Ğ –6öç7BWFòF–Ö–æt'&÷rÒV“£¤7&VFT6†–ÆCÅV“£¥'v–FvWCâ†÷VæVEw&“°Ğ —F–Ö–æt'&÷rÓç&W6—¦R…6—¦R‡F–Ö–ærÓç7B‚’ç7G–ÆRæföçBÓæ†V–v‡B’“°Ğ —F–Ö–ærÓç6WDGG&–'WFR…C£¥tõG&ç7&VçDf÷$Ö÷W6TWfVçG2“°Ğ —7FFRÓæ÷VæVBçfÇVR‚’Â'Ã£¦öåöæW‡B…³ÕÒ†&ööÂfÇVR’°Ğ –÷VæVBÓç6WEFW‡D6öÆ÷$÷fW'&–FR‡fÇVPĞ “ò7C£¦&÷…FW‡DftvööBÓæ0Ğ “¢7C£¦&÷…FW‡DftW'&÷"Óæ2“°Ğ —ÒÂ÷VæVBÓæÆ–fWF–ÖR‚’“°Ğ Ğ —'Ã£¦6öÖ&–æR€Ğ –÷VæVEw&Óçv–GF…fÇVR‚’ÀĞ –÷VæVBÓæ†V–v‡EfÇVR‚’ÀĞ —F–Ö–ærÓç6—¦UfÇVR‚Ğ ’’Â'Ã£¦öåöæW‡B…³ÕÒ†–çBv–GF‚Â–çBƒÂ6—¦R6—¦R’°Ğ –÷VæVBÓæÖ÷fUFôÆVgBƒÂÂv–GF‚“°Ğ —F–Ö–æt'&÷rÓæÖ÷fUFõ&–v‡BƒÂÂv–GF‚“°Ğ —F–Ö–ærÓæÖ÷fUFõ&–v‡B‡F–Ö–æt'&÷rÓçv–GF‚‚’ÂÂv–GF‚“°Ğ Ğ –6öç7BWFòÖ&v–ç2Ò÷VæVBÓævWDÖ&v–ç2‚“°Ğ –6öç7BWFòFFVBÒÖ&v–ç2çF÷‚’²Ö&v–ç2æ&÷GFöÒ‚“°Ğ –÷VæVEw&Óç&W6—¦R‡v–GF‚Â7FC£¦Ö‚†ƒÂ6—¦Ræ†V–v‡B‚’’ÒFFVB“°Ğ —ÒÂ÷VæVEw&ÓæÆ–fWF–ÖR‚’“°Ğ Ğ —'Ã£¦6öÖ&–æR€Ğ —7FFRÓæ÷VæVBçfÇVR‚’ÀĞ —7FFRÓæ÷Vç4–âçfÇVR‚’ÀĞ —7FFRÓæW‡æFVBçfÇVR‚’ÀĞ –F”†÷W'5FW‡EfÇVR‡7FFRÓæF’çfÇVR‚’Ğ ’’Â'Ã£¦öåöæW‡B…³ÕÒ€Ğ –&ööÂ÷VæVBÀĞ •F–ÖT–B÷Vç4–âÀĞ –&ööÂW‡æFVBÀĞ –6öç7B7G&–ærgF–Ö–ær’°Ğ –6öç7BWFò7FGW2Ò†÷VæV@Ğ “òG#£¦Ææuö–æfõ÷v÷&µö÷VàĞ “¢G#£¦Ææuö–æfõ÷v÷&µö6Æ÷6VB’‡G#£¦æ÷r“°Ğ –6öç7BWFòv†VâÒ‚÷Vç4–âÇÂW‡æFVBĞ “òF–Ö–æpĞ “¢†÷Vç4–âãÒƒcCĞ “òG#£¦Ææuö–æfõö†÷W'5ö÷Vç5ö–åöF—2‡G#£¦æ÷rÂÇEö6÷VçBÂ÷Vç4–âòƒcCĞ “¢†÷Vç4–âãÒ3cĞ “òG#£¦Ææuö–æfõö†÷W'5ö÷Vç5ö–åö†÷W'2‡G#£¦æ÷rÂÇEö6÷VçBÂ÷Vç4–âò3cĞ “¢G#£¦Ææuö–æfõö†÷W'5ö÷Vç5ö–åöÖ–çWFW2€Ğ —G#£¦æ÷rÀĞ –ÇEö6÷VçBÀĞ —7FC£¦Ö‚†÷Vç4–âòcÂ’“°Ğ –'WGFöâÓç6WD66W76–&ÆTæÖR€Ğ —G#£¦Ææuö–æfõö†÷W'5öÆ&VÂ‡G#£¦æ÷r’²#¢"²7FGW2²"Â"²v†Vâ“°Ğ —ÒÂ–ææW"ÓæÆ–fWF–ÖR‚’“°Ğ Ğ –6öç7BWFòÆ&VÅw&Ò–ææW"ÓæFB†ö&¦V7E÷G#ÅV“£¥'v–FvWCâ†–ææW"’“°Ğ –6öç7BWFòÆ&VÂÒV“£¤7&VFT6†–ÆCÅV“£¤fÆDÆ&VÃâ€Ğ –Æ&VÅw&ÀĞ —G#£¦Ææuö–æfõö†÷W'5öÆ&VÂ‚’ÀĞ —7C£¦–æfôÆ&VÂ“°Ğ –Æ&VÂÓç6WDGG&–'WFR…C£¥tõG&ç7&VçDf÷$Ö÷W6TWfVçG2“°Ğ –WFòÆ–æµFW‡BÒ'Ã£¦6öÖ&–æR€Ğ —7FFRÓææöåG&—f–ÂçfÇVR‚’ÀĞ —7FFRÓæ†÷W'2çfÇVR‚’ÀĞ —7FFRÓæÖ–æRçfÇVR‚’ÀĞ —7FFRÓæ×•F–ÖW¦öæRçfÇVR‚Ğ ’’Â'Ã£¦Ö…³ÕÒ€Ğ –&ööÂ6ö×ÆW‚ÀĞ –6öç7Bv÷&¶–æt†÷W'2f†÷W'2ÀĞ –6öç7Bv÷&¶–æt–çFW'fÇ2fÖ–æRÀĞ –&ööÂ×’’°Ğ —&WGW&â‚6ö×ÆW‚ÇÂ†÷W'2æ–çFW'fÇ2ÓÒÖ–æRĞ “ò'Ã£§6–ævÆR…7G&–ær‚’Ğ “¢×Ğ “òG#£¦Ææuö–æfõö†÷W'5ö×•÷F–ÖR‚Ğ “¢G#£¦Ææuö–æfõö†÷W'5öÆö6Å÷F–ÖR‚“°Ğ —Ò’Â'Ã£¦fÆGFVåöÆFW7B‚“°Ğ –6öç7BWFòÆ–æ²ÒV“£¤7&VFT6†–ÆCÅV“£¥&÷VæD'WGFöãâ€Ğ –Æ&VÅw&ÀĞ —7FC£¦Ö÷fR†Æ–æµFW‡B’ÀĞ —7C£¦FVfVÇEF&ÆU6ÖÆÄ'WGFöâ“°Ğ –Æ–æ²Óç6WD6Æ–6¶VD6ÆÆ&6²…³ÕÒ°Ğ —7FFRÓæ×•F–ÖW¦öæRÒ7FFRÓæ×•F–ÖW¦öæRæ7W'&VçB‚“°Ğ —7FFRÓæW‡æFVBÒG'VS°Ğ —Ò“°Ğ Ğ —'Ã£¦6öÖ&–æR€Ğ –Æ&VÅw&Óçv–GF…fÇVR‚’ÀĞ –Æ&VÂÓæ†V–v‡EfÇVR‚’ÀĞ –Æ–æ²Óç6—¦UfÇVR‚Ğ ’’Â'Ã£¦öåöæW‡B…³ÕÒ†–çBv–GF‚Â–çBƒÂ6—¦R6—¦R’°Ğ –Æ&VÂÓæÖ÷fUFôÆVgBƒÂÂv–GF‚“°Ğ –Æ–æ²ÓæÖ÷fUFõ&–v‡BƒÂÂv–GF‚“°Ğ Ğ –6öç7BWFòÖ&v–ç2ÒÆ&VÂÓævWDÖ&v–ç2‚“°Ğ –6öç7BWFòFFVBÒÖ&v–ç2çF÷‚’²Ö&v–ç2æ&÷GFöÒ‚“°Ğ –Æ&VÅw&Óç&W6—¦R‡v–GF‚Â7FC£¦Ö‚†ƒÂ6—¦Ræ†V–v‡B‚’’ÒFFVB“°Ğ —ÒÂÆ&VÅw&ÓæÆ–fWF–ÖR‚’“°Ğ Ğ –6öç7BWFò÷F†W"Ò–ææW"ÓæFB€Ğ –ö&¦V7E÷G#ÅV“£¥6Æ–FUw&ÅV“£¥fW'F–6ÄÆ–÷WCãâ€Ğ ––ææW"ÀĞ –ö&¦V7E÷G#ÅV“£¥fW'F–6ÄÆ–÷WCâ†–ææW"’’“°Ğ –÷F†W"ÓçFövvÆTöâ‡7FFRÓæW‡æFVBçfÇVR‚’Âæ–Ó£§G—S£¦æ÷&ÖÂ“°Ğ –6öç7FW‡"WFòµ6Æ–FTGW&F–öâÒfÆöCcB‡7C£§6Æ–FUw&GW&F–öâ“°Ğ –÷F†W"Óç6WDGW&F–öâ†µ6Æ–FTGW&F–öâ“°Ğ —°Ğ –6öç7BWFò'&÷tæ–ÖF–öàĞ “Ò÷F†W"ÓæÆ–fWF–ÖR‚’æÖ¶U÷7FFSÅV“£¤æ–ÖF–öç3£¤&6–3â‚“°Ğ –'&÷tæ–ÖF–öâÓæ–æ—B…³ÕÒ°Ğ —F–Ö–æt'&÷rÓçWFFR‚“°Ğ ––b‚÷F†W"Óææ–ÖF–ær‚’’°Ğ –'&÷tæ–ÖF–öâÓç7F÷‚“°Ğ —ĞĞ —Ò“°Ğ —F–Ö–æt'&÷rÓç–çE&WVW7B‚’Â'Ã£¦öåöæW‡B…³ÕÒ°Ğ –WFòÒ–çFW"‡F–Ö–æt'&÷r“°Ğ –6öç7BWFò&öw&W72Ò÷F†W"Óææ–ÖF–ær‚Ğ “ò†7&Ã£¦æ÷r‚’Ò'&÷tæ–ÖF–öâÓç7F'FVB‚’’òµ6Æ–FTGW&F–öàĞ “¢ã°Ğ Ğ –6öç7BWFòF‚ÒV“£¥FövvÆUWF÷vä'&÷uF‚€Ğ —F–Ö–æt'&÷rÓçv–GF‚‚’ò"ÀĞ —F–Ö–æt'&÷rÓæ†V–v‡B‚’ò"ÀĞ —7C£¦–æfô†÷W'4'&÷u6—¦RÀĞ —7C£¦Ö–äÖVçUFövvÆTf÷W%7G&ö¶W2ÀĞ –÷F†W"ÓçFövvÆVB‚’ò&öw&W72¢Ò&öw&W72“°Ğ Ğ –WFò‡Ò–çFW$†–v…VÆ—G”Væ&ÆW"‡“°Ğ —æf–ÆÅF‚‡F‚ÂF–Ö–ærÓç7B‚’çFW‡Dfr“°Ğ —ÒÂF–Ö–æt'&÷rÓæÆ–fWF–ÖR‚’“°Ğ —7FFRÓæW‡æFVBçfÇVR‚’Â'Ã£¦öåöæW‡B…³ÕÒ°Ğ –'&÷tæ–ÖF–öâÓç7F'B‚“°Ğ —ÒÂ÷F†W"ÓæÆ–fWF–ÖR‚’“°Ğ —ĞĞ Ğ –÷F†W"Óæf–æ—6„æ–ÖF–ær‚“°Ğ –6öç7BWFòF—2Ò÷F†W"ÓæVçF—G’‚“°Ğ Ğ –f÷"†WFò’Ò²’Òs²²¶’’°Ğ –6öç7BWFòF•w&ÒF—2ÓæFB€Ğ –ö&¦V7E÷G#ÅV“£¥'v–FvWCâ†÷F†W"’ÀĞ •Ö&v–ç2ƒÂ7C£¦–æfô†÷W'4F•6¶—ÂÂ’“°Ğ –WFòÆ&VÂÒ7FFRÓæF’çfÇVR‚’Â'Ã£¦Ö…³ÕÒ†–çBF’’°Ğ —7v—F6‚‚†F’²’’Rr’°Ğ –66R¢&WGW&âG#£¦Ææuö†÷W'5öÖöæF’‚“°Ğ –66R¢&WGW&âG#£¦Ææuö†÷W'5÷GVW6F’‚“°Ğ –66R#¢&WGW&âG#£¦Ææuö†÷W'5÷vVFæW6F’‚“°Ğ –66R3¢&WGW&âG#£¦Ææuö†÷W'5÷F‡W'6F’‚“°Ğ –66RC¢&WGW&âG#£¦Ææuö†÷W'5ög&–F’‚“°Ğ –66RS¢&WGW&âG#£¦Ææuö†÷W'5÷6GW&F’‚“°Ğ –66Rc¢&WGW&âG#£¦Ææuö†÷W'5÷7VæF’‚“°Ğ —ĞĞ •VæW‡V7FVB‚$–æFW‚–âv÷&¶–ær†÷W'2â"“°Ğ —Ò’Â'Ã£¦fÆGFVåöÆFW7B‚“°Ğ –6öç7BWFòF”Æ&VÂÒV“£¤7&VFT6†–ÆCÅV“£¤fÆDÆ&VÃâ€Ğ –F•w&ÀĞ —7FC£¦Ö÷fR†Æ&VÂ’ÀĞ —7C£¦–æfô†÷W'4F”Æ&VÂ“°Ğ –F”Æ&VÂÓç6WDGG&–'WFR…C£¥tõG&ç7&VçDf÷$Ö÷W6TWfVçG2“°Ğ –6öç7BWFòF”†÷W'2ÒV“£¤7&VFT6†–ÆCÅV“£¤fÆDÆ&VÃâ€Ğ –F•w&ÀĞ –F”†÷W'5FW‡EfÇVR‡7FFRÓæF’çfÇVR‚Ğ —Â'Ã£¦Ö‚‡'Ã£¦ÖW'3£¥ó²’’Rr’’ÀĞ —7C£¦–æfô†÷W'5fÇVR“°Ğ –F”†÷W'2Óç6WDGG&–'WFR…C£¥tõG&ç7&VçDf÷$Ö÷W6TWfVçG2“°Ğ —'Ã£¦6öÖ&–æR€Ğ –F•w&Óçv–GF…fÇVR‚’ÀĞ –F”Æ&VÂÓæ†V–v‡EfÇVR‚’ÀĞ –F”†÷W'2Óç6—¦UfÇVR‚Ğ ’’Â'Ã£¦öåöæW‡B…³ÕÒ†–çBv–GF‚Â–çBƒÂ6—¦R6—¦R’°Ğ –F”Æ&VÂÓæÖ÷fUFôÆVgBƒÂÂv–GF‚“°Ğ –F”†÷W'2ÓæÖ÷fUFõ&–v‡BƒÂÂv–GF‚“°Ğ Ğ –6öç7BWFòÖ&v–ç2ÒF”Æ&VÂÓævWDÖ&v–ç2‚“°Ğ –6öç7BWFòFFVBÒÖ&v–ç2çF÷‚’²Ö&v–ç2æ&÷GFöÒ‚“°Ğ –F•w&Óç&W6—¦R‡v–GF‚Â7FC£¦Ö‚†ƒÂ6—¦Ræ†V–v‡B‚’’ÒFFVB“°Ğ —ÒÂF•w&ÓæÆ–fWF–ÖR‚’“°Ğ —ĞĞ Ğ –'WGFöâÓç6WD6Æ–6¶VD6ÆÆ&6²…³ÕÒ°Ğ —7FFRÓæW‡æFVBÒ7FFRÓæW‡æFVBæ7W'&VçB‚“°Ğ —Ò“°Ğ Ğ —&W7VÇBÓçFövvÆTöâ‡7FFRÓæ†÷W'2çfÇVR€Ğ ’’Â'Ã£¦Ö…µÒ†6öç7Bv÷&¶–æt†÷W'2fFF’°Ğ —&WGW&â&ööÂ†FF“°Ğ —Ò’“°Ğ Ğ —&WGW&â&W7VÇC°Ğ§ĞĞ Ğ§fö–BFVÆWFT6öçF7Dæ÷FR€Ğ –æ÷EöçVÆÃÅW6W$FF£âW6W"ÀĞ ”fãÇfö–B†6öç7B7G&–ærb“â6†÷tW'&÷"ÒçVÆÇG"’°Ğ —W6W"Óç6W76–öâ‚’æ’‚’ç&WVW7B„ÕE6öçF7G5õWFFT6öçF7Dæ÷FR€Ğ —W6W"Óæ–çWEW6W"‚’ÀĞ ”ÕE÷FW‡Ev—F„VçF—F–W2„ÕE÷7G&–ær‚’ÂÕE÷fV7F÷#ÄÕEÖW76vTVçF—G“â‚’Ğ ’’’æFöæR…³ÕÒ°Ğ —W6W"Óç6WDæ÷FR…FW‡Ev—F„VçF—F–W2‚’“°Ğ —Ò’æf–Â…³ÕÒ†6öç7BÕE£¤W'&÷"fW'&÷"’°Ğ ––b‡6†÷tW'&÷"’°Ğ —6†÷tW'&÷"†W'&÷"æFW67&—F–öâ‚’“°Ğ —ĞĞ —Ò’ç6VæB‚“°Ğ§ĞĞ Ğ¥µ¶æöF—66&EÕÒö&¦V7E÷G#ÅV“£¥6Æ–FUw&Ããâ7&VFTæ÷FW2€Ğ –æ÷EöçVÆÃÅv–FvWB£â&VçBÀĞ –æ÷EöçVÆÃÅv–æF÷s£¥6W76–öä6öçG&öÆÆW"£â6öçG&öÆÆW"ÀĞ –æ÷EöçVÆÃÅW6W$FF£âW6W"’°Ğ –WFòÆÄæ÷FW5FW‡BÒW6W"Óç6W76–öâ‚’æ6†ævW2‚’çVW$fÆw5fÇVR€Ğ —W6W"ÀĞ ”FF£¥VW%WFFS£¤fÆs£¤gVÆÄ–æfğĞ ’’Â'Ã£¦Ö…³ÕÒ°Ğ —&WGW&âW6W"Óææ÷FR‚“°Ğ —Ò“°Ğ Ğ –WFòæ÷FW5FW‡BÒ'Ã£¦GWÆ–6FR€Ğ –ÆÄæ÷FW5FW‡@Ğ ’’Â'Ã£¦f–ÇFW"…µÒ†6öç7BFW‡Ev—F„VçF—F–W2fæ÷FR’°Ğ —&WGW&âæ÷FRçFW‡Bæ—4V×G’‚“°Ğ —Ò“°Ğ Ğ –WFò&W7VÇBÒö&¦V7E÷G#ÅV“£¥6Æ–FUw&ÅV“£¥fW'F–6ÄÆ–÷WCãâ€Ğ —&VçBÀĞ –ö&¦V7E÷G#ÅV“£¥fW'F–6ÄÆ–÷WCâ‡&VçB’“°Ğ —&W7VÇBÓçFövvÆTöâ‡'Ã£¦GWÆ–6FR€Ğ –ÆÄæ÷FW5FW‡@Ğ ’’Â'Ã£¦Ö…µÒ†6öç7BFW‡Ev—F„VçF—F–W2fæ÷FR’°Ğ —&WGW&âæ÷FRçFW‡Bæ—4V×G’‚“°Ğ —Ò’“°Ğ —&W7VÇBÓæf–æ—6„æ–ÖF–ær‚“°Ğ Ğ –6öç7BWFòæ÷FW46öçF–æW"Ò&W7VÇBÓæVçF—G’‚“°Ğ Ğ –6öç7BWFò6öçFW‡BÒV“£¥FW‡C£¤Ö&¶VD6öçFW‡G°Ğ ’æ7W7FöÔVÖö¦”f7F÷'’ÒW6W"Óæ÷væW"‚’æ7W7FöÔVÖö¦”ÖævW"‚’æf7F÷'’€Ğ ”FF£¤7W7FöÔVÖö¦”ÖævW#£¥6—¦UFs£¤æ÷&ÖÂĞ —Ó°Ğ Ğ –WFòæ÷FW4Æ–æRÒ7&VFUFW‡Ev—F„Æ&VÂ€Ğ –æ÷FW46öçF–æW"ÀĞ —G#£¦Ææuö–æfõöæ÷FW5öÆ&VÂ…FW‡Ev—F„VçF—F–W3£¥6–×ÆR’ÀĞ —'Ã£¦GWÆ–6FR†æ÷FW5FW‡B’ÀĞ —7C£¦–æfôÆ&VÂÀĞ —7C£¦–æfôÆ&VÆVBÀĞ —7C£¦–æfõ&öf–ÆTÆ&VÆVEFF–ær“°Ğ Ğ —7FC£¦Ö÷fR€Ğ –æ÷FW5FW‡@Ğ ’’Â'Ã£¦öåöæW‡B…³ÒÂ&rÒæ÷FW4Æ–æRçFW‡EÒ€Ğ •FW‡Ev—F„VçF—F–W2æ÷FR’°Ğ •FW‡EWF–Æ—F–W3£¥'6TVçF—F–W2†æ÷FRÂFW‡E'6TÆ–æ·2“°Ğ —&rÓç6WDÖ&¶VEFW‡B†æ÷FRÂ6öçFW‡B“°Ğ —ÒÂæ÷FW4Æ–æRçFW‡BÓæÆ–fWF–ÖR‚’“°Ğ Ğ –æ÷FW4Æ–æRçFW‡BÓç6WD6öçFW‡DÖVçT†öö²…³ÒÂ&rÒæ÷FW4Æ–æRçFW‡EÒ€Ğ •V“£¤fÆDÆ&VÃ£¤6öçFW‡DÖVçU&WVW7B&WVW7B’°Ğ —&rÓæf–ÆÄ6öçFW‡DÖVçR‡&WVW7B“°Ğ –6öç7BWFòFD7F–öâÒV“£¤ÖVçS£¤7&VFTFD7F–öä6ÆÆ&6²€Ğ —&WVW7BæÖVçR“°Ğ –FD7F–öâ‡°Ğ ’çFW‡BÒG#£¦ÆæuöVF—Eöæ÷FR‡G#£¦æ÷r’ÀĞ ’æ†æFÆW"Ò³ÕÒ°Ğ –6öçG&öÆÆW"Óçv–æF÷r‚’ç6†÷r€Ğ ”&÷‚„VF—D6öçF7Dæ÷FT&÷‚Â6öçG&öÆÆW"ÂW6W"’“°Ğ —ÒÀĞ —Ò“°Ğ –FD7F–öâ‡°Ğ ’çFW‡BÒG#£¦ÆæuöFVÆWFUöæ÷FR‡G#£¦æ÷r’ÀĞ ’æ†æFÆW"Ò³ÕÒ°Ğ ”FVÆWFT6öçF7Dæ÷FR‡W6W"Â³ÕÒ†6öç7B7G&–ærfW'&÷"’°Ğ –6öçG&öÆÆW"Óç6†÷uFö7B†W'&÷"“°Ğ —Ò“°Ğ —ÒÀĞ ’æ—4GFVçF–öâÒG'VRÀĞ —Ò“°Ğ —Ò“°Ğ Ğ —'Ã£¦ÖW&vR€Ğ –æ÷FW4Æ–æRçw&ÓæWfVçG2‚’ÀĞ –æ÷FW4Æ–æRç7V'FW‡BÓæWfVçG2‚Ğ ’’Â'Ã£¦öåöæW‡B…³ÒÂ&rÒæ÷FW4Æ–æRçFW‡EÒ†æ÷EöçVÆÃÅWfVçB£âR’°Ğ ––b†RÓçG—R{ß®í¢G§²ÚîÆ­yÕt();
+/*
+This file is part of Telegram Desktop,
+the official desktop application for the Telegram messaging service.
+
+For license and copyright information please follow this link:
+https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
+*/
+#include "info/profile/info_profile_actions.h"
+
+#include "extera/extera_config.h"
+#include "extera/extera_icon_button.h"
+#include "extera/extera_icon_pack.h"
+#include "extera/extera_regdate.h"
+#include "extera/extera_streamer.h"
+
+#include "api/api_blocked_peers.h"
+#include "api/api_chat_participants.h"
+#include "api/api_credits.h"
+#include "api/api_report.h"
+#include "api/api_statistics.h"
+#include "apiwrap.h"
+#include "base/call_delayed.h"
+#include "base/event_filter.h"
+#include "base/options.h"
+#include "base/qt/qt_key_modifiers.h"
+#include "base/timer_rpl.h"
+#include "base/unixtime.h"
+#include "boxes/choose_filter_box.h"
+#include "boxes/moderate_messages_box.h"
+#include "boxes/peer_list_box.h"
+#include "boxes/peers/add_bot_to_chat_box.h"
+#include "boxes/peers/edit_contact_box.h"
+#include "boxes/peers/edit_participants_box.h"
+#include "boxes/peers/edit_peer_info_box.h"
+#include "boxes/peers/verify_peers_box.h"
+#include "boxes/report_messages_box.h"
+#include "boxes/share_box.h"
+#include "boxes/star_gift_box.h"
+#include "boxes/translate_box.h"
+#include "core/application.h"
+#include "core/click_handler_types.h"
+#include "core/ui_integration.h"
+#include "data/business/data_business_common.h"
+#include "data/business/data_business_info.h"
+#include "data/components/credits.h"
+#include "data/data_changes.h"
+#include "data/data_channel.h"
+#include "data/data_chat.h"
+#include "data/data_chat_filters.h"
+#include "data/data_folder.h"
+#include "data/data_forum.h"
+#include "data/data_forum_topic.h"
+#include "data/data_peer_values.h"
+#include "data/data_saved_sublist.h"
+#include "data/data_session.h"
+#include "data/data_user.h"
+#include "data/notify/data_notify_settings.h"
+#include "data/stickers/data_custom_emoji.h"
+#include "dialogs/ui/dialogs_layout.h"
+#include "dialogs/ui/dialogs_message_view.h"
+#include "history/history.h"
+#include "history/history_item.h"
+#include "history/history_item_components.h"
+#include "history/history_item_helpers.h"
+#include "history/view/history_view_item_preview.h"
+#include "history/view/reactions/history_view_reactions_list.h"
+#include "info/bot/earn/info_bot_earn_widget.h"
+#include "info/bot/starref/info_bot_starref_common.h"
+#include "info/channel_statistics/earn/earn_format.h"
+#include "info/channel_statistics/earn/earn_icons.h"
+#include "info/channel_statistics/earn/info_channel_earn_list.h"
+#include "info/profile/info_profile_icon.h"
+#include "info/profile/info_profile_phone_menu.h"
+#include "info/profile/info_profile_text.h"
+#include "info/profile/info_profile_values.h"
+#include "info/profile/info_profile_widget.h"
+#include "info/info_controller.h"
+#include "info/info_memento.h"
+#include "inline_bots/bot_attach_web_view.h"
+#include "iv/iv_instance.h"
+#include "lang/lang_keys.h"
+#include "main/main_session.h"
+#include "menu/menu_mute.h"
+#include "settings/settings_common.h"
+#include "support/support_helper.h"
+#include "ui/boxes/peer_qr_box.h"
+#include "ui/boxes/report_box_graphics.h"
+#include "ui/controls/userpic_button.h"
+#include "ui/effects/credits_graphics.h"
+#include "ui/effects/toggle_arrow.h"
+#include "ui/painter.h"
+#include "ui/rect.h"
+#include "ui/ui_utility.h"
+#include "ui/text/format_values.h"
+#include "ui/text/text_custom_emoji.h"
+#include "ui/text/text_utilities.h"
+#include "ui/text/text_variant.h"
+#include "ui/toast/toast.h"
+#include "ui/vertical_list.h"
+#include "ui/widgets/buttons.h"
+#include "ui/widgets/checkbox.h"
+#include "ui/widgets/labels.h"
+#include "ui/widgets/menu/menu_add_action_callback.h"
+#include "ui/widgets/menu/menu_add_action_callback_factory.h"
+#include "ui/widgets/popup_menu.h"
+#include "ui/widgets/shadow.h"
+#include "ui/wrap/padding_wrap.h"
+#include "ui/wrap/slide_wrap.h"
+#include "ui/wrap/vertical_layout.h"
+#include "window/window_controller.h" // Window::Controller::show.
+#include "window/window_peer_menu.h"
+#include "window/window_separate_id.h"
+#include "window/window_session_controller.h"
+#include "styles/style_boxes.h"
+#include "styles/style_channel_earn.h" // st::channelEarnCurrencyCommonMargins
+#include "styles/style_chat_helpers.h"
+#include "styles/style_info.h"
+#include "styles/style_info_profile_actions.h"
+#include "styles/style_layers.h"
+#include "styles/style_menu_icons.h"
+#include "styles/style_settings.h" // settingsButtonRightSkip.
+#include "styles/style_window.h" // mainMenuToggleFourStrokes.
+
+#include <QtGui/QGuiApplication>
+#include <QtGui/QClipboard>
+
+namespace Info {
+namespace Profile {
+namespace {
+
+void SetIconPackPainter(Ui::IconButton *button, QString resourceName) {
+	Extera::SetIconPainter(button, [resourceName = std::move(resourceName)](
+			QPainter &p,
+			QRect rect,
+			QColor) {
+		return Extera::IconPacks::Paint(p, resourceName, rect);
+	});
+}
+
+constexpr auto kDay = Data::WorkingInterval::kDay;
+constexpr auto kPeerIdLinkIndex = uint16(1);
+
+class DraggableUrlClickHandler final : public UrlClickHandler {
+public:
+	DraggableUrlClickHandler(const QString &url, QString drag)
+	: UrlClickHandler(url, false)
+	, _drag(std::move(drag)) {
+	}
+	QString dragText() const override {
+		return _drag;
+	}
+
+private:
+	const QString _drag;
+
+};
+
+base::options::toggle ShowPeerIdBelowAbout({
+	.id = kOptionShowPeerIdBelowAbout,
+	.name = "Show Peer IDs in Profile",
+	.description = "Show peer IDs from API below their Bio / Description."
+		" Add contact IDs to exported data.",
+});
+
+base::options::toggle ShowChannelJoinedBelowAbout({
+	.id = kOptionShowChannelJoinedBelowAbout,
+	.name = "Show Channel Joined Date in Profile",
+	.description = "Show when you join Channel under its Description.",
+});
+
+[[nodiscard]] bool ShowPeerId() {
+	return ShowPeerIdBelowAbout.value();
+}
+
+[[nodiscard]] QString PeerIdText(not_null<PeerData*> peer) {
+	auto raw = QString::number(peer->id.value & PeerId::kChatTypeMask);
+	if (peer->isSelf()) {
+		raw = Extera::Streamer::MaskId(raw);
+	}
+	if (Extera::Int(u"show_id_dc"_q) != 2) {
+		return raw;
+	} else if (peer->isChat()) {
+		return u"-"_q + raw;
+	} else if (peer->isChannel() || peer->isMegagroup()) {
+		return u"-100"_q + raw;
+	}
+	return raw;
+}
+
+[[nodiscard]] int PeerDcId(not_null<PeerData*> peer) {
+	const auto &data = peer->userpicLocation().file().data;
+	if (const auto storage = std::get_if<StorageFileLocation>(&data)) {
+		return storage->dcId();
+	}
+	return 0;
+}
+
+[[nodiscard]] QString RegistrationText(not_null<UserData*> user) {
+	return Extera::RegDate::FormatEstimation(user->id.value & PeerId::kChatTypeMask);
+}
+
+[[nodiscard]] QString PeerDcText(not_null<PeerData*> peer) {
+	auto dc = int(peer->owner().statsDcId(peer));
+	if (!dc) {
+		dc = PeerDcId(peer);
+	}
+	if (!dc && peer->isSelf()) {
+		dc = peer->session().mainDcId();
+	}
+	if (dc < 1) {
+		return u"ID"_q;
+	}
+	const auto location = [&] {
+		switch (dc) {
+		case 1:
+		case 3: return u"Miami FL, USA"_q;
+		case 2:
+		case 4: return u"Amsterdam, NL"_q;
+		case 5: return u"Singapore, SG"_q;
+		}
+		return QString();
+	}();
+	return location.isEmpty()
+		? (u"DC"_q + QString::number(dc))
+		: (u"DC"_q + QString::number(dc) + u", "_q + location);
+}
+
+[[nodiscard]] rpl::producer<TextWithEntities> UsernamesSubtext(
+		not_null<PeerData*> peer,
+		rpl::producer<QString> fallback) {
+	return rpl::combine(
+		UsernamesValue(peer),
+		std::move(fallback)
+	) | rpl::map([](std::vector<TextWithEntities> usernames, QString text) {
+		if (usernames.size() < 2) {
+			return TextWithEntities{ .text = text };
+		} else {
+			auto result = TextWithEntities();
+			result.append(tr::lng_info_usernames_label(tr::now));
+			result.append(' ');
+			auto &&subrange = ranges::make_subrange(
+				begin(usernames) + 1,
+				end(usernames));
+			for (auto &username : std::move(subrange)) {
+				const auto isLast = (usernames.back() == username);
+				result.append(tr::link(
+					'@' + base::take(username.text),
+					username.entities.front().data()));
+				if (!isLast) {
+					result.append(u", "_q);
+				}
+			}
+			return result;
+		}
+	});
+}
+
+[[nodiscard]] rpl::producer<TextWithEntities> TopicSubtext(
+		not_null<PeerData*> peer) {
+	return rpl::conditional(
+		UsernamesValue(peer) | rpl::map([](std::vector<TextWithEntities> v) {
+			return !v.empty();
+		}),
+		tr::lng_filters_link_subtitle(tr::marked),
+		tr::lng_info_link_topic_label(tr::marked));
+}
+
+[[nodiscard]] Fn<void(QString)> UsernamesLinkCallback(
+		not_null<PeerData*> peer,
+		not_null<Window::SessionController*> controller,
+		const QString &addToLink) {
+	const auto weak = base::make_weak(controller);
+	return [=](QString link) {
+		if (link.startsWith(u"internal:"_q)) {
+			Core::App().openInternalUrl(link,
+				QVariant::fromValue(ClickHandlerContext{
+					.sessionWindow = weak,
+				}));
+			return;
+		} else if (!link.startsWith(u"https://"_q)) {
+			link = peer->session().createInternalLinkFull(peer->username())
+				+ addToLink;
+		}
+		if (!link.isEmpty()) {
+			TextUtilities::SetClipboardText({ link });
+			if (const auto strong = weak.get()) {
+				strong->showToast({
+					.text = {
+						tr::lng_channel_public_link_copied(tr::now),
+					},
+					.iconLottie = u"toast/voip_invite"_q,
+					.iconLottieSize = st::toastLottieIconSize,
+				});
+			}
+		}
+	};
+}
+
+[[nodiscard]] object_ptr<Ui::RpWidget> CreateSkipWidget(
+		not_null<Ui::RpWidget*> parent) {
+	return Ui::CreateSkipWidget(parent, st::infoProfileSkip);
+}
+
+[[nodiscard]] rpl::producer<TextWithEntities> AboutWithAdvancedValue(
+		not_null<PeerData*> peer) {
+
+	return AboutValue(
+		peer
+	) | rpl::map([=](TextWithEntities &&value) {
+		if (ShowPeerId()) {
+			using namespace Ui::Text;
+			if (!value.empty()) {
+				value.append("\n\n");
+			}
+			value.append(Italic(u"id: "_q));
+			value.append(Link(Italic(PeerIdText(peer)), kPeerIdLinkIndex));
+			if (const auto dc = PeerDcId(peer)) {
+				value.append(Italic(u" Â· DC "_q + QString::number(dc)));
+			}
+		}
+		if (ShowChannelJoinedBelowAbout.value()) {
+			if (const auto channel = peer->asChannel()) {
+				if (!channel->amCreator() && channel->inviteDate) {
+					if (!value.empty()) {
+						if (ShowPeerId()) {
+							value.append("\n");
+						} else {
+							value.append("\n\n");
+						}
+					}
+					using namespace Ui::Text;
+					value.append((channel->isMegagroup()
+						? tr::lng_you_joined_group
+						: tr::lng_action_you_joined)(
+							tr::now,
+							tr::italic));
+					value.append(Italic(": "));
+					const auto raw = channel->inviteDate;
+					value.append(Link(
+						Italic(langDateTimeFull(base::unixtime::parse(raw))),
+						"internal:~join_date~:show:" + QString::number(raw)));
+				}
+			}
+		}
+		if (const auto channel = peer->asChannel()
+				; channel && peerToChannel(peer->id).bare == 1571726392ULL) {
+			if (!value.empty()) {
+				value.append("\n\n");
+			}
+			const auto lang = Lang::Id().trimmed().toLower();
+			const auto isRu = lang.startsWith(u"ru"_q)
+				|| lang.startsWith(u"uk"_q)
+				|| lang.startsWith(u"be"_q);
+			value.append(Ui::Text::Italic(isRu
+				? u"5 Ğ»ĞµÑ‚ Ğ¿Ñ€Ğ¾ĞµĞºÑ‚Ñƒ exteraGram â€” Ğ¿Ğ¾Ğ·Ğ´Ñ€Ğ°Ğ²Ğ»ÑĞµĞ¼ ĞºĞ¾Ğ¼Ğ°Ğ½Ğ´Ñƒ Ğ¸ ÑĞ¾Ğ¾Ğ±Ñ‰ĞµÑÑ‚Ğ²Ğ¾!"_q
+				: u"exteraGram 5th Anniversary â€” congrats to the team and community!"_q));
+		}
+		return std::move(value);
+	});
+}
+
+void SetupAboutPeerIdDrag(
+		not_null<Ui::FlatLabel*> label,
+		not_null<PeerData*> peer) {
+	if (!ShowPeerId()) {
+		return;
+	}
+	const auto id = PeerIdText(peer);
+	AboutValue(
+		peer
+	) | rpl::on_next([=] {
+		label->setLink(
+			kPeerIdLinkIndex,
+			std::make_shared<DraggableUrlClickHandler>(
+				u"internal:~peer_id~:copy:"_q + id,
+				id));
+	}, label->lifetime());
+}
+
+[[nodiscard]] bool AreNonTrivialHours(const Data::WorkingHours &hours) {
+	if (!hours) {
+		return false;
+	}
+	const auto &intervals = hours.intervals.list;
+	for (auto i = 0; i != 7; ++i) {
+		const auto day = Data::WorkingInterval{ i * kDay, (i + 1) * kDay };
+		for (const auto &interval : intervals) {
+			const auto intersection = interval.intersected(day);
+			if (intersection && intersection != day) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+[[nodiscard]] TimeId OpensIn(
+		const Data::WorkingIntervals &intervals,
+		TimeId now) {
+	using namespace Data;
+
+	while (now < 0) {
+		now += WorkingInterval::kWeek;
+	}
+	while (now > WorkingInterval::kWeek) {
+		now -= WorkingInterval::kWeek;
+	}
+	auto closest = WorkingInterval::kWeek;
+	for (const auto &interval : intervals.list) {
+		if (interval.start <= now && interval.end > now) {
+			return TimeId(0);
+		} else if (interval.start > now && interval.start - now < closest) {
+			closest = interval.start - now;
+		} else if (interval.start < now) {
+			const auto next = interval.start + WorkingInterval::kWeek - now;
+			if (next < closest) {
+				closest = next;
+			}
+		}
+	}
+	return closest;
+}
+
+[[nodiscard]] rpl::producer<QString> OpensInText(
+		rpl::producer<TimeId> in,
+		rpl::producer<bool> hoursExpanded,
+		rpl::producer<QString> fallback) {
+	return rpl::combine(
+		std::move(in),
+		std::move(hoursExpanded),
+		std::move(fallback)
+	) | rpl::map([](TimeId in, bool hoursExpanded, QString fallback) {
+		return (!in || hoursExpanded)
+			? std::move(fallback)
+			: (in >= 86400)
+			? tr::lng_info_hours_opens_in_days(tr::now, lt_count, in / 86400)
+			: (in >= 3600)
+			? tr::lng_info_hours_opens_in_hours(tr::now, lt_count, in / 3600)
+			: tr::lng_info_hours_opens_in_minutes(
+				tr::now,
+				lt_count,
+				std::max(in / 60, 1));
+	});
+}
+
+[[nodiscard]] QString FormatDayTime(TimeId time) {
+	const auto wrap = [](TimeId value) {
+		const auto hours = value / 3600;
+		const auto minutes = (value % 3600) / 60;
+		return QString::number(hours).rightJustified(2, u'0')
+			+ ':'
+			+ QString::number(minutes).rightJustified(2, u'0');
+	};
+	return (time > kDay)
+		? tr::lng_info_hours_next_day(tr::now, lt_time, wrap(time - kDay))
+		: wrap(time == kDay ? 0 : time);
+}
+
+[[nodiscard]] QString JoinIntervals(const Data::WorkingIntervals &data) {
+	auto result = QStringList();
+	result.reserve(data.list.size());
+	for (const auto &interval : data.list) {
+		const auto start = FormatDayTime(interval.start);
+		const auto end = FormatDayTime(interval.end);
+		result.push_back(start + u" - "_q + end);
+	}
+	return result.join('\n');
+}
+
+[[nodiscard]] QString FormatDayHours(
+		const Data::WorkingHours &hours,
+		const Data::WorkingIntervals &mine,
+		bool my,
+		int day) {
+	using namespace Data;
+
+	const auto local = ExtractDayIntervals(hours.intervals, day);
+	if (IsFullOpen(local)) {
+		return tr::lng_info_hours_open_full(tr::now);
+	}
+	const auto use = my ? ExtractDayIntervals(mine, day) : local;
+	if (!use) {
+		return tr::lng_info_hours_closed(tr::now);
+	}
+	return JoinIntervals(use);
+}
+
+[[nodiscard]] Data::WorkingIntervals ShiftedIntervals(
+		Data::WorkingIntervals intervals,
+		int delta) {
+	auto &list = intervals.list;
+	if (!delta || list.empty()) {
+		return { std::move(list) };
+	}
+	for (auto &interval : list) {
+		interval.start += delta;
+		interval.end += delta;
+	}
+	while (list.front().start < 0) {
+		constexpr auto kWeek = Data::WorkingInterval::kWeek;
+		const auto first = list.front();
+		if (first.end > 0) {
+			list.push_back({ first.start + kWeek, kWeek });
+			list.front().start = 0;
+		} else {
+			list.push_back(first.shifted(kWeek));
+			list.erase(list.begin());
+		}
+	}
+	return intervals.normalized();
+}
+
+[[nodiscard]] object_ptr<Ui::SlideWrap<>> CreateWorkingHours(
+		not_null<QWidget*> parent,
+		not_null<UserData*> user) {
+	using namespace Data;
+
+	auto result = object_ptr<Ui::SlideWrap<Ui::RoundButton>>(
+		parent,
+		object_ptr<Ui::RoundButton>(
+			parent,
+			rpl::single(QString()),
+			st::infoHoursOuter),
+		st::infoProfileLabeledPadding - st::infoHoursOuterMargin);
+	const auto button = result->entity();
+	button->setTextTransform(Ui::RoundButtonTextTransform::ToUpper);
+	const auto inner = Ui::CreateChild<Ui::VerticalLayout>(button);
+	button->widthValue() | rpl::on_next([=](int width) {
+		const auto margin = st::infoHoursOuterMargin;
+		inner->resizeToWidth(width - margin.left() - margin.right());
+		inner->move(margin.left(), margin.top());
+	}, inner->lifetime());
+	inner->heightValue() | rpl::on_next([=](int height) {
+		const auto margin = st::infoHoursOuterMargin;
+		height += margin.top() + margin.bottom();
+		button->resize(button->width(), height);
+	}, inner->lifetime());
+
+	const auto info = &user->owner().businessInfo();
+
+	struct State {
+		rpl::variable<WorkingHours> hours;
+		rpl::variable<TimeId> time;
+		rpl::variable<int> day;
+		rpl::variable<int> timezoneDelta;
+
+		rpl::variable<WorkingIntervals> mine;
+		rpl::variable<WorkingIntervals> mineByDays;
+		rpl::variable<TimeId> opensIn;
+		rpl::variable<bool> opened;
+		rpl::variable<bool> expanded;
+		rpl::variable<bool> nonTrivial;
+		rpl::variable<bool> myTimezone;
+
+		rpl::event_stream<> recounts;
+	};
+	const auto state = inner->lifetime().make_state<State>();
+
+	auto recounts = state->recounts.events_starting_with_copy(rpl::empty);
+	const auto recount = [=] {
+		state->recounts.fire({});
+	};
+
+	state->hours = user->session().changes().peerFlagsValue(
+		user,
+		PeerUpdate::Flag::BusinessDetails
+	) | rpl::map([=] {
+		return user->businessDetails().hours;
+	});
+	state->nonTrivial = state->hours.value() | rpl::map(AreNonTrivialHours);
+
+	const auto seconds = QTime::currentTime().msecsSinceStartOfDay() / 1000;
+	const auto inMinute = seconds % 60;
+	const auto firstTick = inMinute ? (61 - inMinute) : 1;
+	state->time = rpl::single(rpl::empty) | rpl::then(
+		base::timer_once(firstTick * crl::time(1000))
+	) | rpl::then(
+		base::timer_each(60 * crl::time(1000))
+	) | rpl::map([] {
+		const auto local = QDateTime::currentDateTime();
+		const auto day = local.date().dayOfWeek() - 1;
+		const auto seconds = local.time().msecsSinceStartOfDay() / 1000;
+		return day * kDay + seconds;
+	});
+
+	state->day = state->time.value() | rpl::map([](TimeId time) {
+		return time / kDay;
+	});
+	state->timezoneDelta = rpl::combine(
+		state->hours.value(),
+		info->timezonesValue()
+	) | rpl::filter([](
+			const WorkingHours &hours,
+			const Timezones &timezones) {
+		return ranges::contains(
+			timezones.list,
+			hours.timezoneId,
+			&Timezone::id);
+	}) | rpl::map([](WorkingHours &&hours, const Timezones &timezones) {
+		const auto &list = timezones.list;
+		const auto closest = FindClosestTimezoneId(list);
+		const auto i = ranges::find(list, closest, &Timezone::id);
+		const auto j = ranges::find(list, hours.timezoneId, &Timezone::id);
+		Assert(i != end(list));
+		Assert(j != end(list));
+		return i->utcOffset - j->utcOffset;
+	});
+
+	state->mine = rpl::combine(
+		state->hours.value(),
+		state->timezoneDelta.value()
+	) | rpl::map([](WorkingHours &&hours, int delta) {
+		return ShiftedIntervals(hours.intervals, delta);
+	});
+
+	state->opensIn = rpl::combine(
+		state->mine.value(),
+		state->time.value()
+	) | rpl::map([](const WorkingIntervals &mine, TimeId time) {
+		return OpensIn(mine, time);
+	});
+	state->opened = state->opensIn.value() | rpl::map(rpl::mappers::_1 == 0);
+
+	state->mineByDays = rpl::combine(
+		state->hours.value(),
+		state->timezoneDelta.value()
+	) | rpl::map([](WorkingHours &&hours, int delta) {
+		auto full = std::array<bool, 7>();
+		auto withoutFullDays = hours.intervals;
+		for (auto i = 0; i != 7; ++i) {
+			if (IsFullOpen(ExtractDayIntervals(hours.intervals, i))) {
+				full[i] = true;
+				withoutFullDays = ReplaceDayIntervals(
+					withoutFullDays,
+					i,
+					Data::WorkingIntervals());
+			}
+		}
+		auto result = ShiftedIntervals(withoutFullDays, delta);
+		for (auto i = 0; i != 7; ++i) {
+			if (full[i]) {
+				result = ReplaceDayIntervals(
+					result,
+					i,
+					Data::WorkingIntervals{ { { 0, kDay } } });
+			}
+		}
+		return result;
+	});
+
+	const auto dayHoursText = [=](int day) {
+		return rpl::combine(
+			state->hours.value(),
+			state->mineByDays.value(),
+			state->myTimezone.value()
+		) | rpl::map([=](
+				const WorkingHours &hours,
+				const WorkingIntervals &mine,
+				bool my) {
+			return FormatDayHours(hours, mine, my, day);
+		});
+	};
+	const auto dayHoursTextValue = [=](rpl::producer<int> day) {
+		return std::move(day)
+			| rpl::map(dayHoursText)
+			| rpl::flatten_latest();
+	};
+
+	const auto openedWrap = inner->add(object_ptr<Ui::RpWidget>(inner));
+	const auto opened = Ui::CreateChild<Ui::FlatLabel>(
+		openedWrap,
+		rpl::conditional(
+			state->opened.value(),
+			tr::lng_info_work_open(),
+			tr::lng_info_work_closed()
+		) | rpl::after_next(recount),
+		st::infoHoursState);
+	opened->setAttribute(Qt::WA_TransparentForMouseEvents);
+	const auto timing = Ui::CreateChild<Ui::FlatLabel>(
+		openedWrap,
+		OpensInText(
+			state->opensIn.value(),
+			state->expanded.value(),
+			dayHoursTextValue(state->day.value())
+		) | rpl::after_next(recount),
+		st::infoHoursValue);
+	const auto timingArrow = Ui::CreateChild<Ui::RpWidget>(openedWrap);
+	timingArrow->resize(Size(timing->st().style.font->height));
+	timing->setAttribute(Qt::WA_TransparentForMouseEvents);
+	state->opened.value() | rpl::on_next([=](bool value) {
+		opened->setTextColorOverride(value
+			? st::boxTextFgGood->c
+			: st::boxTextFgError->c);
+	}, opened->lifetime());
+
+	rpl::combine(
+		openedWrap->widthValue(),
+		opened->heightValue(),
+		timing->sizeValue()
+	) | rpl::on_next([=](int width, int h1, QSize size) {
+		opened->moveToLeft(0, 0, width);
+		timingArrow->moveToRight(0, 0, width);
+		timing->moveToRight(timingArrow->width(), 0, width);
+
+		const auto margins = opened->getMargins();
+		const auto added = margins.top() + margins.bottom();
+		openedWrap->resize(width, std::max(h1, size.height()) - added);
+	}, openedWrap->lifetime());
+
+	rpl::combine(
+		state->opened.value(),
+		state->opensIn.value(),
+		state->expanded.value(),
+		dayHoursTextValue(state->day.value())
+	) | rpl::on_next([=](
+			bool opened,
+			TimeId opensIn,
+			bool expanded,
+			const QString &timing) {
+		const auto status = (opened
+			? tr::lng_info_work_open
+			: tr::lng_info_work_closed)(tr::now);
+		const auto when = (!opensIn || expanded)
+			? timing
+			: (opensIn >= 86400)
+			? tr::lng_info_hours_opens_in_days(tr::now, lt_count, opensIn / 86400)
+			: (opensIn >= 3600)
+			? tr::lng_info_hours_opens_in_hours(tr::now, lt_count, opensIn / 3600)
+			: tr::lng_info_hours_opens_in_minutes(
+				tr::now,
+				lt_count,
+				std::max(opensIn / 60, 1));
+		button->setAccessibleName(
+			tr::lng_info_hours_label(tr::now) + ": " + status + ", " + when);
+	}, inner->lifetime());
+
+	const auto labelWrap = inner->add(object_ptr<Ui::RpWidget>(inner));
+	const auto label = Ui::CreateChild<Ui::FlatLabel>(
+		labelWrap,
+		tr::lng_info_hours_label(),
+		st::infoLabel);
+	label->setAttribute(Qt::WA_TransparentForMouseEvents);
+	auto linkText = rpl::combine(
+		state->nonTrivial.value(),
+		state->hours.value(),
+		state->mine.value(),
+		state->myTimezone.value()
+	) | rpl::map([=](
+			bool complex,
+			const WorkingHours &hours,
+			const WorkingIntervals &mine,
+			bool my) {
+		return (!complex || hours.intervals == mine)
+			? rpl::single(QString())
+			: my
+			? tr::lng_info_hours_my_time()
+			: tr::lng_info_hours_local_time();
+	}) | rpl::flatten_latest();
+	const auto link = Ui::CreateChild<Ui::RoundButton>(
+		labelWrap,
+		std::move(linkText),
+		st::defaultTableSmallButton);
+	link->setClickedCallback([=] {
+		state->myTimezone = !state->myTimezone.current();
+		state->expanded = true;
+	});
+
+	rpl::combine(
+		labelWrap->widthValue(),
+		label->heightValue(),
+		link->sizeValue()
+	) | rpl::on_next([=](int width, int h1, QSize size) {
+		label->moveToLeft(0, 0, width);
+		link->moveToRight(0, 0, width);
+
+		const auto margins = label->getMargins();
+		const auto added = margins.top() + margins.bottom();
+		labelWrap->resize(width, std::max(h1, size.height()) - added);
+	}, labelWrap->lifetime());
+
+	const auto other = inner->add(
+		object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
+			inner,
+			object_ptr<Ui::VerticalLayout>(inner)));
+	other->toggleOn(state->expanded.value(), anim::type::normal);
+	constexpr auto kSlideDuration = float64(st::slideWrapDuration);
+	other->setDuration(kSlideDuration);
+	{
+		const auto arrowAnimation
+			= other->lifetime().make_state<Ui::Animations::Basic>();
+		arrowAnimation->init([=] {
+			timingArrow->update();
+			if (!other->animating()) {
+				arrowAnimation->stop();
+			}
+		});
+		timingArrow->paintRequest() | rpl::on_next([=] {
+			auto p = QPainter(timingArrow);
+			const auto progress = other->animating()
+				? (crl::now() - arrowAnimation->started()) / kSlideDuration
+				: 1.;
+
+			const auto path = Ui::ToggleUpDownArrowPath(
+				timingArrow->width() / 2,
+				timingArrow->height() / 2,
+				st::infoHoursArrowSize,
+				st::mainMenuToggleFourStrokes,
+				other->toggled() ? progress : 1 - progress);
+
+			auto hq = PainterHighQualityEnabler(p);
+			p.fillPath(path, timing->st().textFg);
+		}, timingArrow->lifetime());
+		state->expanded.value() | rpl::on_next([=] {
+			arrowAnimation->start();
+		}, other->lifetime());
+	}
+
+	other->finishAnimating();
+	const auto days = other->entity();
+
+	for (auto i = 1; i != 7; ++i) {
+		const auto dayWrap = days->add(
+			object_ptr<Ui::RpWidget>(other),
+			QMargins(0, st::infoHoursDaySkip, 0, 0));
+		auto label = state->day.value() | rpl::map([=](int day) {
+			switch ((day + i) % 7) {
+			case 0: return tr::lng_hours_monday();
+			case 1: return tr::lng_hours_tuesday();
+			case 2: return tr::lng_hours_wednesday();
+			case 3: return tr::lng_hours_thursday();
+			case 4: return tr::lng_hours_friday();
+			case 5: return tr::lng_hours_saturday();
+			case 6: return tr::lng_hours_sunday();
+			}
+			Unexpected("Index in working hours.");
+		}) | rpl::flatten_latest();
+		const auto dayLabel = Ui::CreateChild<Ui::FlatLabel>(
+			dayWrap,
+			std::move(label),
+			st::infoHoursDayLabel);
+		dayLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+		const auto dayHours = Ui::CreateChild<Ui::FlatLabel>(
+			dayWrap,
+			dayHoursTextValue(state->day.value()
+				| rpl::map((rpl::mappers::_1 + i) % 7)),
+			st::infoHoursValue);
+		dayHours->setAttribute(Qt::WA_TransparentForMouseEvents);
+		rpl::combine(
+			dayWrap->widthValue(),
+			dayLabel->heightValue(),
+			dayHours->sizeValue()
+		) | rpl::on_next([=](int width, int h1, QSize size) {
+			dayLabel->moveToLeft(0, 0, width);
+			dayHours->moveToRight(0, 0, width);
+
+			const auto margins = dayLabel->getMargins();
+			const auto added = margins.top() + margins.bottom();
+			dayWrap->resize(width, std::max(h1, size.height()) - added);
+		}, dayWrap->lifetime());
+	}
+
+	button->setClickedCallback([=] {
+		state->expanded = !state->expanded.current();
+	});
+
+	result->toggleOn(state->hours.value(
+	) | rpl::map([](const WorkingHours &data) {
+		return bool(data);
+	}));
+
+	return result;
+}
+
+void DeleteContactNote(
+		not_null<UserData*> user,
+		Fn<void(const QString &)> showError = nullptr) {
+	user->session().api().request(MTPcontacts_UpdateContactNote(
+		user->inputUser(),
+		MTP_textWithEntities(MTP_string(), MTP_vector<MTPMessageEntity>())
+	)).done([=] {
+		user->setNote(TextWithEntities());
+	}).fail([=](const MTP::Error &error) {
+		if (showError) {
+			showError(error.description());
+		}
+	}).send();
+}
+
+[[nodiscard]] object_ptr<Ui::SlideWrap<>> CreateNotes(
+		not_null<QWidget*> parent,
+		not_null<Window::SessionController*> controller,
+		not_null<UserData*> user) {
+	auto allNotesText = user->session().changes().peerFlagsValue(
+		user,
+		Data::PeerUpdate::Flag::FullInfo
+	) | rpl::map([=] {
+		return user->note();
+	});
+
+	auto notesText = rpl::duplicate(
+		allNotesText
+	) | rpl::filter([](const TextWithEntities &note) {
+		return !note.text.isEmpty();
+	});
+
+	auto result = object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
+		parent,
+		object_ptr<Ui::VerticalLayout>(parent));
+	result->toggleOn(rpl::duplicate(
+		allNotesText
+	) | rpl::map([](const TextWithEntities &note) {
+		return !note.text.isEmpty();
+	}));
+	result->finishAnimating();
+
+	const auto notesContainer = result->entity();
+
+	const auto context = Ui::Text::MarkedContext{
+		.customEmojiFactory = user->owner().customEmojiManager().factory(
+			Data::CustomEmojiManager::SizeTag::Normal)
+	};
+
+	auto notesLine = CreateTextWithLabel(
+		notesContainer,
+		tr::lng_info_notes_label(TextWithEntities::Simple),
+		rpl::duplicate(notesText),
+		st::infoLabel,
+		st::infoLabeled,
+		st::infoProfileLabeledPadding);
+
+	std::move(
+		notesText
+	) | rpl::on_next([=, raw = notesLine.text](
+			TextWithEntities note) {
+		TextUtilities::ParseEntities(note, TextParseLinks);
+		raw->setMarkedText(note, context);
+	}, notesLine.text->lifetime());
+
+	notesLine.text->setContextMenuHook([=, raw = notesLine.text](
+			Ui::FlatLabel::ContextMenuRequest request) {
+		raw->fillContextMenu(request);
+		const auto addAction = Ui::Menu::CreateAddActionCallback(
+			request.menu);
+		addAction({
+			.text = tr::lng_edit_note(tr::now),
+			.handler = [=] {
+				controller->window().show(
+					Box(EditContactNoteBox, controller, user));
+			},
+		});
+		addAction({
+			.text = tr::lng_delete_note(tr::now),
+			.handler = [=] {
+				DeleteContactNote(user, [=](const QString &error) {
+					controller->showToast(error);
+				});
+			},
+			.isAttention = true,
+		});
+	});
+
+	rpl::merge(
+		notesLine.wrap->events(),
+		notesLine.subtext->events()
+	) | rpl::on_next([=, raw = notesLine.text](not_null<QEvent*> e) {
+		if (e->type() == QEvent::ContextMenu) {
+			const auto ce = static_cast<QContextMenuEvent*>(e.get());
+			QCoreApplication::postEvent(
+				raw,
+				new QContextMenuEvent(
+					ce->reason(),
+					ce->pos(),
+					ce->globalPos()));
+		}
+	}, notesLine.wrap->lifetime());
+
+	const auto subtextLabel = Ui::CreateChild<Ui::FlatLabel>(
+		notesLine.wrap->entity(),
+		tr::lng_info_notes_private(tr::now),
+		st::infoLabel);
+	subtextLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+
+	rpl::combine(
+		notesLine.wrap->entity()->widthValue(),
+		notesLine.subtext->geometryValue()
+	) | rpl::on_next([=, skip = st::lineWidth * 5](
+			int width,
+			const QRect &subtextGeometry) {
+		subtextLabel->moveToRight(
+			0,
+			subtextGeometry.y() + skip,
+			width);
+	}, subtextLabel->lifetime());
+
+	notesContainer->add(std::move(notesLine.wrap));
+
+	return result;
+}
+
+[[nodiscard]] object_ptr<Ui::SlideWrap<>> CreateBirthday(
+		not_null<QWidget*> parent,
+		not_null<Window::SessionController*> controller,
+		not_null<UserData*> user) {
+	using namespace Data;
+
+	auto result = object_ptr<Ui::SlideWrap<Ui::RoundButton>>(
+		parent,
+		object_ptr<Ui::RoundButton>(
+			parent,
+			rpl::single(QString()),
+			st::infoHoursOuter),
+		st::infoProfileLabeledPadding - st::infoHoursOuterMargin);
+	result->setDuration(st::infoSlideDuration);
+	const auto button = result->entity();
+	button->setTextTransform(Ui::RoundButtonTextTransform::ToUpper);
+
+	auto outer = Ui::CreateChild<Ui::SlideWrap<Ui::VerticalLayout>>(
+		button,
+		object_ptr<Ui::VerticalLayout>(button),
+		st::infoHoursOuterMargin);
+	const auto layout = outer->entity();
+	layout->setAttribute(Qt::WA_TransparentForMouseEvents);
+
+	auto birthday = BirthdayValue(
+		user
+	) | rpl::start_spawning(result->lifetime());
+
+	auto label = BirthdayLabelText(rpl::duplicate(birthday));
+	auto text = BirthdayValueMarkedText(user, rpl::duplicate(birthday));
+
+	const auto giftIcon = Ui::CreateChild<Ui::RpWidget>(layout);
+	giftIcon->resize(st::birthdayTodayIcon.size());
+	layout->sizeValue() | rpl::on_next([=](QSize size) {
+		giftIcon->moveToRight(
+			0,
+			(size.height() - giftIcon->height()) / 2,
+			size.width());
+	}, giftIcon->lifetime());
+	giftIcon->paintRequest() | rpl::on_next([=] {
+		auto p = QPainter(giftIcon);
+		st::birthdayTodayIcon.paint(p, 0, 0, giftIcon->width());
+	}, giftIcon->lifetime());
+
+	rpl::duplicate(
+		birthday
+	) | rpl::map([](Data::Birthday value) {
+		return Data::IsBirthdayTodayValue(value);
+	}) | rpl::flatten_latest(
+	) | rpl::distinct_until_changed(
+	) | rpl::on_next([=](bool today) {
+		const auto disable = !today && user->session().premiumCanBuy();
+		button->setDisabled(disable);
+		button->setAttribute(Qt::WA_TransparentForMouseEvents, disable);
+		button->clearState();
+		giftIcon->setVisible(!disable);
+	}, result->lifetime());
+
+	BirthdayValueText(
+		rpl::duplicate(birthday),
+		true
+	) | rpl::on_next([=](const QString &accessibleText) {
+		button->setAccessibleName(
+			tr::lng_info_birthday_label(tr::now) + ": " + accessibleText);
+	}, button->lifetime());
+
+	auto nonEmptyText = std::move(
+		text
+	) | rpl::before_next([slide = result.data()](
+			const TextWithEntities &value) {
+		if (value.text.isEmpty()) {
+			slide->hide(anim::type::normal);
+		}
+	}) | rpl::filter([](const TextWithEntities &value) {
+		return !value.text.isEmpty();
+	}) | rpl::after_next([slide = result.data()](
+			const TextWithEntities &value) {
+		slide->show(anim::type::normal);
+	});
+	layout->add(object_ptr<Ui::FlatLabel>(
+		layout,
+		std::move(nonEmptyText),
+		st::birthdayLabeled,
+		st::defaultPopupMenu,
+		Ui::Text::MarkedContext{
+			.customEmojiFactory = user->owner().customEmojiManager().factory(
+				Data::CustomEmojiManager::SizeTag::Normal),
+		}));
+	layout->add(Ui::CreateSkipWidget(layout, st::infoLabelSkip));
+	layout->add(object_ptr<Ui::FlatLabel>(
+		layout,
+		std::move(
+			label
+		) | rpl::after_next([=] {
+			layout->resizeToWidth(layout->widthNoMargins());
+		}),
+		st::birthdayLabel));
+	result->finishAnimating();
+
+	Ui::ResizeFitChild(button, outer);
+
+	button->setClickedCallback([=] {
+		if (!button->isDisabled()) {
+			Ui::ShowStarGiftBox(controller, user);
+		}
+	});
+
+	return result;
+}
+
+template <typename Text, typename ToggleOn, typename Callback>
+auto AddActionButton(
+		not_null<Ui::VerticalLayout*> parent,
+		Text &&text,
+		ToggleOn &&toggleOn,
+		Callback &&callback,
+		const style::icon *icon,
+		const style::SettingsButton &st = st::infoSharedMediaButton) {
+	auto result = parent->add(object_ptr<Ui::SlideWrap<Ui::SettingsButton>>(
+		parent,
+		object_ptr<Ui::SettingsButton>(
+			parent,
+			std::move(text),
+			st))
+	);
+	result->setDuration(
+		st::infoSlideDuration
+	)->toggleOn(
+		std::move(toggleOn)
+	)->entity()->addClickHandler(std::move(callback));
+	result->finishAnimating();
+	if (icon) {
+		object_ptr<Profile::FloatingIcon>(
+			result,
+			*icon,
+			st::infoSharedMediaButtonIconPosition);
+	}
+	return result;
+};
+
+template <typename Text, typename ToggleOn, typename Callback>
+auto AddMainButton(
+		not_null<Ui::VerticalLayout*> parent,
+		Text &&text,
+		ToggleOn &&toggleOn,
+		Callback &&callback,
+		Ui::MultiSlideTracker *tracker = nullptr,
+		Ui::MultiSlideTracker *buttonTracker = nullptr,
+		const style::SettingsButton &st = st::infoMainButton) {
+	const auto button = AddActionButton(
+		parent,
+		std::move(text) | rpl::map(tr::upper),
+		std::move(toggleOn),
+		std::move(callback),
+		nullptr,
+		st);
+	if (tracker) {
+		tracker->track(button);
+	}
+	if (buttonTracker) {
+		buttonTracker->track(button);
+	}
+	return button->entity();
+}
+
+rpl::producer<CreditsAmount> AddCurrencyAction(
+		not_null<UserData*> user,
+		not_null<Ui::VerticalLayout*> wrap,
+		not_null<Controller*> controller) {
+	struct State final {
+		rpl::variable<CreditsAmount> balance;
+		Ui::Text::CustomEmojiHelper helper;
+	};
+	const auto state = wrap->lifetime().make_state<State>();
+	const auto parentController = controller->parentController();
+	const auto wrapButton = AddActionButton(
+		wrap,
+		tr::lng_manage_peer_bot_balance_currency(),
+		state->balance.value(
+		) | rpl::map(rpl::mappers::_1 > CreditsAmount(0)),
+		[=] { parentController->showSection(Info::ChannelEarn::Make(user)); },
+		nullptr);
+	{
+		const auto button = wrapButton->entity();
+		const auto icon = Ui::CreateChild<Ui::RpWidget>(button);
+		icon->resize(st::infoIconReport.size());
+		const auto image = Ui::Earn::MenuIconCurrency(icon->size());
+		icon->paintRequest() | rpl::on_next([=] {
+			auto p = QPainter(icon);
+			p.drawImage(0, 0, image);
+		}, icon->lifetime());
+
+		button->sizeValue(
+		) | rpl::on_next([=](const QSize &size) {
+			icon->move(st::infoEarnCurrencyIconPosition);
+		}, icon->lifetime());
+	}
+	const auto balance = user->session().credits().balanceCurrency(user->id);
+	if (balance) {
+		state->balance = balance;
+	}
+	{
+		const auto weak = base::make_weak(wrap);
+		const auto currencyLoadLifetime
+			= std::make_shared<rpl::lifetime>();
+		const auto currencyLoad
+			= currencyLoadLifetime->make_state<Api::EarnStatistics>(user);
+		const auto done = [=](CreditsAmount balance) {
+			if ([[maybe_unused]] const auto strong = weak.get()) {
+				state->balance = balance;
+				currencyLoadLifetime->destroy();
+			}
+		};
+		currencyLoad->request() | rpl::on_error_done(
+			[=](const QString &error) {
+				done(CreditsAmount(0, CreditsType::Ton));
+			},
+			[=] { done(currencyLoad->data().currentBalance); },
+			*currencyLoadLifetime);
+	}
+	const auto &st = st::infoSharedMediaButton;
+	const auto button = wrapButton->entity();
+	const auto name = Ui::CreateChild<Ui::FlatLabel>(button, st.rightLabel);
+	const auto icon = state->helper.paletteDependent({ .factory = [=] {
+		return Ui::Earn::IconCurrencyTwoTone(
+			st.rightLabel.style.font,
+			st.rightLabel.textFg->c);
+	}, .margin = st::channelEarnCurrencyCommonMargins });
+	name->show();
+	rpl::combine(
+		button->widthValue(),
+		tr::lng_manage_peer_bot_balance_currency(),
+		state->balance.value()
+	) | rpl::on_next([=, &st](
+			int width,
+			const QString &button,
+			CreditsAmount balance) {
+		const auto available = width
+			- rect::m::sum::h(st.padding)
+			- st.style.font->width(button)
+			- st::settingsButtonRightSkip;
+		name->setMarkedText(
+			base::duplicate(icon)
+				.append(QChar(' '))
+				.append(Info::ChannelEarn::MajorPart(balance))
+				.append(Info::ChannelEarn::MinorPart(balance)),
+			state->helper.context());
+		name->resizeToNaturalWidth(available);
+		name->moveToRight(st::settingsButtonRightSkip, st.padding.top());
+	}, name->lifetime());
+	name->setAttribute(Qt::WA_TransparentForMouseEvents);
+	wrapButton->finishAnimating();
+	return state->balance.value();
+}
+
+rpl::producer<CreditsAmount> AddCreditsAction(
+		not_null<UserData*> user,
+		not_null<Ui::VerticalLayout*> wrap,
+		not_null<Controller*> controller) {
+	struct State final {
+		rpl::variable<CreditsAmount> balance;
+	};
+	const auto state = wrap->lifetime().make_state<State>();
+	const auto parentController = controller->parentController();
+	const auto wrapButton = AddActionButton(
+		wrap,
+		tr::lng_manage_peer_bot_balance_credits(),
+		state->balance.value(
+		) | rpl::map(rpl::mappers::_1 > CreditsAmount(0)),
+		[=] { parentController->showSection(Info::BotEarn::Make(user)); },
+		nullptr);
+	{
+		const auto button = wrapButton->entity();
+		const auto icon = Ui::CreateChild<Ui::RpWidget>(button);
+		const auto image = Ui::Earn::MenuIconCredits();
+		icon->resize(image.size() / style::DevicePixelRatio());
+		icon->paintRequest() | rpl::on_next([=] {
+			auto p = QPainter(icon);
+			p.drawImage(0, 0, image);
+		}, icon->lifetime());
+
+		button->sizeValue(
+		) | rpl::on_next([=](const QSize &size) {
+			icon->move(st::infoEarnCreditsIconPosition);
+		}, icon->lifetime());
+	}
+	if (const auto balance = user->session().credits().balance(user->id)) {
+		state->balance = balance;
+	}
+	{
+		const auto api = wrap->lifetime().make_state<Api::CreditsStatus>(
+			user);
+		api->request({}, [=](Data::CreditsStatusSlice data) {
+			state->balance = data.balance;
+		});
+	}
+	const auto &st = st::infoSharedMediaButton;
+	const auto button = wrapButton->entity();
+	const auto name = Ui::CreateChild<Ui::FlatLabel>(button, st.rightLabel);
+
+	auto helper = Ui::Text::CustomEmojiHelper();
+	const auto icon = helper.paletteDependent(Ui::Earn::IconCreditsEmoji());
+	const auto context = helper.context([=] { name->update(); });
+	name->show();
+	rpl::combine(
+		button->widthValue(),
+		tr::lng_manage_peer_bot_balance_credits(),
+		state->balance.value()
+	) | rpl::on_next([=, &st](
+			int width,
+			const QString &button,
+			CreditsAmount balance) {
+		const auto available = width
+			- rect::m::sum::h(st.padding)
+			- st.style.font->width(button)
+			- st::settingsButtonRightSkip;
+		name->setMarkedText(
+			base::duplicate(icon)
+				.append(QChar(' '))
+				.append(Lang::FormatCreditsAmountDecimal(balance)),
+			context);
+		name->resizeToNaturalWidth(available);
+		name->moveToRight(st::settingsButtonRightSkip, st.padding.top());
+	}, name->lifetime());
+	name->setAttribute(Qt::WA_TransparentForMouseEvents);
+	wrapButton->finishAnimating();
+	return state->balance.value();
+}
+
+class DetailsFiller {
+public:
+	DetailsFiller(
+		not_null<Controller*> controller,
+		not_null<SectionStack*> stack,
+		not_null<PeerData*> peer,
+		Origin origin);
+	DetailsFiller(
+		not_null<Controller*> controller,
+		not_null<SectionStack*> stack,
+		not_null<Data::SavedSublist*> sublist);
+	DetailsFiller(
+		not_null<Controller*> controller,
+		not_null<SectionStack*> stack,
+		not_null<Data::ForumTopic*> topic);
+
+	void buildSections();
+
+private:
+	[[nodiscard]] Section makePersonalChannel(not_null<UserData*> user);
+	[[nodiscard]] Section makeInfo();
+	[[nodiscard]] Section makeAddAsContact(not_null<UserData*> user);
+	void addBotVerify();
+	void addMainApp(not_null<UserData*> user);
+	[[nodiscard]] Section makeBotPermissions(not_null<UserData*> user);
+	void addManagedBotFooter(not_null<UserData*> managerUser);
+	[[nodiscard]] Section makeReportOrDeleteReaction();
+	[[nodiscard]] Section makeViewChannel(not_null<ChannelData*> channel);
+	[[nodiscard]] Section makeCommunityLink(not_null<PeerData*> peer);
+	void addCommunityHiddenNote();
+	[[nodiscard]] Section makeTopicsList(not_null<Data::Forum*> forum);
+
+	[[nodiscard]] Section makeDeleteReactionSection(GroupReactionOrigin data);
+	[[nodiscard]] Section makeReportReactionSection(
+		GroupReactionOrigin data,
+		bool ban);
+
+	not_null<Controller*> _controller;
+	not_null<SectionStack*> _stack;
+	not_null<PeerData*> _peer;
+	Data::ForumTopic *_topic = nullptr;
+	Data::SavedSublist *_sublist = nullptr;
+	Origin _origin;
+
+};
+
+class ActionsFiller {
+public:
+	ActionsFiller(
+		not_null<Controller*> controller,
+		not_null<Ui::RpWidget*> parent,
+		not_null<PeerData*> peer);
+
+	object_ptr<Ui::RpWidget> fill();
+
+private:
+	void addAffiliateProgram(not_null<UserData*> user);
+	void addBalanceActions(not_null<UserData*> user);
+	void addInviteToGroupAction(not_null<UserData*> user);
+	void addShareContactAction(not_null<UserData*> user);
+	void addEditContactAction(not_null<UserData*> user);
+	void addDeleteContactAction(not_null<UserData*> user);
+	void addBotCommandActions(not_null<UserData*> user);
+	void addFastButtonsMode(not_null<UserData*> user);
+	void addReportAction();
+	void addBlockAction(not_null<UserData*> user);
+	void addBotBlockAndDeleteAction(not_null<UserData*> user);
+	void addLeaveChannelAction(not_null<ChannelData*> channel);
+	void addJoinChannelAction(not_null<ChannelData*> channel);
+	void fillUserActions(not_null<UserData*> user);
+	void fillChannelActions(not_null<ChannelData*> channel);
+
+	not_null<Controller*> _controller;
+	not_null<Ui::RpWidget*> _parent;
+	not_null<PeerData*> _peer;
+	object_ptr<Ui::VerticalLayout> _wrap = { nullptr };
+
+};
+
+void ReportReactionBox(
+		not_null<Ui::GenericBox*> box,
+		not_null<Window::SessionController*> controller,
+		not_null<PeerData*> participant,
+		GroupReactionOrigin data,
+		bool ban,
+		Fn<void()> sent) {
+	box->setTitle(tr::lng_report_reaction_title());
+	box->addRow(object_ptr<Ui::FlatLabel>(
+		box,
+		tr::lng_report_reaction_about(),
+		st::boxLabel));
+	const auto check = ban
+		? box->addRow(
+			object_ptr<Ui::Checkbox>(
+				box,
+				tr::lng_report_and_ban_button(tr::now),
+				true),
+			st::boxRowPadding + QMargins{ 0, st::boxLittleSkip, 0, 0 })
+		: nullptr;
+	box->addButton(tr::lng_report_button(), [=] {
+		const auto chat = data.group->asChat();
+		const auto channel = data.group->asMegagroup();
+		if (check && check->checked()) {
+			if (chat) {
+				chat->session().api().chatParticipants().kick(
+					chat,
+					participant);
+			} else if (channel) {
+				channel->session().api().chatParticipants().kick(
+					channel,
+					participant,
+					ChatRestrictionsInfo());
+			}
+		}
+		Api::ReportReaction(
+			controller->uiShow(),
+			data.group,
+			data.messageId,
+			participant);
+		sent();
+		box->closeBox();
+	}, st::attentionBoxButton);
+	box->addButton(tr::lng_cancel(), [=] {
+		box->closeBox();
+	});
+}
+
+DetailsFiller::DetailsFiller(
+	not_null<Controller*> controller,
+	not_null<SectionStack*> stack,
+	not_null<PeerData*> peer,
+	Origin origin)
+: _controller(controller)
+, _stack(stack)
+, _peer(peer)
+, _origin(origin) {
+}
+
+DetailsFiller::DetailsFiller(
+	not_null<Controller*> controller,
+	not_null<SectionStack*> stack,
+	not_null<Data::SavedSublist*> sublist)
+: _controller(controller)
+, _stack(stack)
+, _peer(sublist->sublistPeer())
+, _sublist(sublist) {
+}
+
+DetailsFiller::DetailsFiller(
+	not_null<Controller*> controller,
+	not_null<SectionStack*> stack,
+	not_null<Data::ForumTopic*> topic)
+: _controller(controller)
+, _stack(stack)
+, _peer(topic->peer())
+, _topic(topic) {
+}
+
+template <typename T>
+bool SetClickContext(
+		const ClickHandlerPtr &handler,
+		const ClickContext &context) {
+	if (const auto casted = std::dynamic_pointer_cast<T>(handler)) {
+		casted->T::onClick(context);
+		return true;
+	}
+	return false;
+}
+
+Section DetailsFiller::makeInfo() {
+	const auto parent = _stack->layout();
+	auto wrap = object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
+		parent,
+		object_ptr<Ui::VerticalLayout>(parent));
+	const auto raw = wrap.data();
+	const auto result = raw->entity();
+	auto tracker = Ui::MultiSlideTracker();
+
+	// Fill context for a mention / hashtag / bot command link.
+	const auto infoClickFilter = [=,
+		peer = _peer.get(),
+		window = _controller->parentController()](
+			const ClickHandlerPtr &handler,
+			Qt::MouseButton button) {
+		const auto context = ClickContext{
+			button,
+			QVariant::fromValue(ClickHandlerContext{
+				.sessionWindow = base::make_weak(window),
+				.peer = peer,
+			})
+		};
+		if (SetClickContext<BotCommandClickHandler>(handler, context)) {
+			return false;
+		} else if (SetClickContext<MentionClickHandler>(handler, context)) {
+			return false;
+		} else if (SetClickContext<HashtagClickHandler>(handler, context)) {
+			return false;
+		} else if (SetClickContext<CashtagClickHandler>(handler, context)) {
+			return false;
+		} else if (handler->url().startsWith(u"internal:~join_date~:"_q)) {
+			const auto joinDate = handler->url().split(
+				u"show:"_q,
+				Qt::SkipEmptyParts).last();
+			if (!joinDate.isEmpty()) {
+				const auto weak = base::make_weak(window);
+				window->session().api().resolveJumpToTime(
+					Dialogs::Key(peer->owner().history(peer)),
+					TimeId(joinDate.toULongLong()),
+					[=](not_null<PeerData*> p, MsgId m) {
+						const auto f = Window::SectionShow::Way::Forward;
+						if (const auto strong = weak.get()) {
+							strong->showPeerHistory(p, f, m);
+						}
+					});
+				return false;
+			}
+		} else if (SetClickContext<UrlClickHandler>(handler, context)) {
+			return false;
+		}
+		return true;
+	};
+
+	const auto setupAboutContextMenu = [&,
+			peer = _peer.get(),
+			controller = _controller->parentController()](
+			not_null<Ui::FlatLabel*> label,
+			rpl::producer<TextWithEntities> &&text) {
+		struct State {
+			rpl::variable<TextWithEntities> labelText;
+			rpl::variable<TextWithEntities> aboutText;
+		};
+		const auto state = label->lifetime().make_state<State>();
+		state->labelText = std::move(text);
+		state->aboutText = AboutValue(peer);
+		label->setContextMenuHook([=](
+				Ui::FlatLabel::ContextMenuRequest request) {
+			if (request.link) {
+				const auto &url = request.link->url();
+				if (url.startsWith(u"internal:~peer_id~:"_q)) {
+					const auto weak = base::make_weak(controller);
+					request.menu->addAction(u"Copy ID"_q, [=] {
+						Core::App().openInternalUrl(
+							url,
+							QVariant::fromValue(ClickHandlerContext{
+								.sessionWindow = weak,
+							}));
+					});
+					return;
+				}
+			}
+			const auto selected = !request.selection.empty();
+			const auto full = state->labelText.current();
+			const auto about = state->aboutText.current();
+			const auto advanced = (about.text.size() < full.text.size());
+			if (selected || !advanced) {
+				label->fillContextMenu(request);
+			} else {
+				if (!about.empty()) {
+					request.menu->addAction(
+						tr::lng_context_copy_text(tr::now),
+						[=] {
+							TextUtilities::SetClipboardText(
+								TextForMimeData::WithExpandedLinks(about));
+						});
+				}
+				if (const auto link = request.link) {
+					const auto copy = link->copyToClipboardContextItemText();
+					if (!copy.isEmpty()) {
+						request.menu->addAction(
+							copy,
+							[text = link->copyToClipboardText()] {
+								TextUtilities::SetClipboardText({ text });
+							});
+					}
+				}
+			}
+			if (Ui::SkipTranslate(selected ? full : about)) {
+				return;
+			}
+			auto item = (selected
+				? tr::lng_context_translate_selected
+				: tr::lng_context_translate)(tr::now);
+			request.menu->addAction(std::move(item), [=] {
+				controller->window().show(Box(
+					Ui::TranslateBox,
+					peer,
+					MsgId(),
+					(selected
+						? Ui::Text::Mid(
+							full,
+							request.selection.from,
+							request.selection.to - request.selection.from)
+						: about),
+					false));
+			});
+		});
+	};
+
+	const auto addInfoLineGeneric = [&](
+			v::text::data &&label,
+			rpl::producer<TextWithEntities> &&text,
+			const style::FlatLabel &textSt = st::infoLabeled,
+			const style::margins &padding = st::infoProfileLabeledPadding,
+			const style::PopupMenu &stMenu = st::defaultPopupMenu) {
+		auto line = CreateTextWithLabel(
+			result,
+			v::text::take_marked(std::move(label)),
+			std::move(text),
+			st::infoLabel,
+			textSt,
+			padding,
+			stMenu);
+		tracker.track(result->add(std::move(line.wrap)));
+
+		line.text->setClickHandlerFilter(infoClickFilter);
+		return line;
+	};
+	const auto addInfoLine = [&](
+			v::text::data &&label,
+			rpl::producer<TextWithEntities> &&text,
+			const style::FlatLabel &textSt = st::infoLabeled,
+			const style::margins &padding = st::infoProfileLabeledPadding,
+			const style::PopupMenu &stMenu = st::defaultPopupMenu) {
+		return addInfoLineGeneric(
+			std::move(label),
+			std::move(text),
+			textSt,
+			padding,
+			stMenu);
+	};
+	const auto addInfoOneLine = [&](
+			v::text::data &&label,
+			rpl::producer<TextWithEntities> &&text,
+			const QString &contextCopyText,
+			const style::margins &padding = st::infoProfileLabeledPadding,
+			const style::PopupMenu &stMenu = st::defaultPopupMenu) {
+		auto result = addInfoLine(
+			std::move(label),
+			std::move(text),
+			st::infoLabeledOneLine,
+			padding,
+			stMenu);
+		result.text->setDoubleClickSelectsParagraph(true);
+		result.text->setContextCopyText(contextCopyText);
+		return result;
+	};
+	const auto fitLabelToButton = [&](
+			not_null<Ui::RpWidget*> button,
+			not_null<Ui::FlatLabel*> label,
+			int rightSkip) {
+		const auto parent = label->parentWidget();
+		const auto container = result;
+		rpl::combine(
+			container->widthValue(),
+			label->geometryValue(),
+			button->sizeValue(),
+			button->shownValue()
+		) | rpl::on_next([=](
+				int width,
+				QRect,
+				QSize buttonSize,
+				bool buttonShown) {
+			button->moveToRight(
+				rightSkip,
+				(parent->height() - buttonSize.height()) / 2);
+			const auto x = Ui::MapFrom(container, label, QPoint(0, 0)).x();
+			const auto s = buttonShown
+				? Ui::MapFrom(container, button, QPoint(0, 0)).x()
+				: width;
+			label->resizeToWidth(s - x);
+		}, button->lifetime());
+	};
+	const auto controller = _controller->parentController();
+	const auto weak = base::make_weak(controller);
+	const auto peerIdRaw = QString::number(_peer->id.value);
+	const auto lnkHook = [=](Ui::FlatLabel::ContextMenuRequest request) {
+		const auto strong = weak.get();
+		if (!strong || !request.link) {
+			return;
+		}
+		const auto url = request.link->url();
+		if (url.startsWith(u"https://")) {
+			request.menu->addAction(
+				tr::lng_context_copy_link(tr::now),
+				[=] {
+					TextUtilities::SetClipboardText({ url });
+					if (const auto strong = weak.get()) {
+						strong->showToast({
+							.text = {
+								tr::lng_channel_public_link_copied(tr::now),
+							},
+							.iconLottie = u"toast/voip_invite"_q,
+							.iconLottieSize = st::toastLottieIconSize,
+						});
+					}
+				});
+			request.menu->addAction(
+				tr::lng_group_invite_share(tr::now),
+				[=] {
+					if (const auto strong = weak.get()) {
+						FastShareLink(strong, url);
+					}
+				});
+			return;
+		}
+		static const auto kPrefix = QRegularExpression(u"^internal:"
+			"(collectible_username|username_link|username_regular)/"
+			"([a-zA-Z0-9\\-\\_\\.]+)@"_q);
+		const auto match = kPrefix.match(url);
+		if (!match.hasMatch()) {
+			return;
+		}
+		const auto username = match.captured(2);
+		const auto fullname = username + '@' + peerIdRaw;
+		const auto mentionLink = "internal:username_regular/" + fullname;
+		const auto linkLink = "internal:username_link/" + fullname;
+		const auto context = QVariant::fromValue(ClickHandlerContext{
+			.sessionWindow = weak,
+		});
+		const auto session = &strong->session();
+		const auto link = session->createInternalLinkFull(username);
+		request.menu->addAction(
+			tr::lng_context_copy_mention(tr::now),
+			[=] { Core::App().openInternalUrl(mentionLink, context); });
+		request.menu->addAction(
+			tr::lng_context_copy_link(tr::now),
+			[=] { Core::App().openInternalUrl(linkLink, context); });
+		request.menu->addAction(
+			tr::lng_group_invite_share(tr::now),
+			[=] {
+				if (const auto strong = weak.get()) {
+					FastShareLink(strong, link);
+				}
+			});
+	};
+	if (const auto user = _peer->asUser()) {
+		if (user->session().supportMode()) {
+			addInfoLineGeneric(
+				user->session().supportHelper().infoLabelValue(user),
+				user->session().supportHelper().infoTextValue(user));
+		}
+
+		const auto phoneLine = addInfoOneLine(
+			tr::lng_info_mobile_label(),
+			PhoneWithSpoilerValue(user, PhoneOrHiddenValue(user)),
+			tr::lng_profile_copy_phone(tr::now),
+			st::infoProfileLabeledPadding,
+			st::popupMenuWithIcons);
+		{
+			const auto phoneLabel = phoneLine.text;
+			const auto hook = [=](Ui::FlatLabel::ContextMenuRequest request) {
+				if (request.selection.empty()) {
+					const auto callback = [=] {
+						CopyPhoneToClipboard(PhoneOrHiddenValue(user));
+					};
+					request.menu->addAction(
+						tr::lng_profile_copy_phone(tr::now),
+						callback,
+						&st::menuIconCopy);
+				} else {
+					phoneLabel->fillContextMenu(request);
+				}
+				AddPhoneMenu(request.menu, user);
+				AddPhoneSpoilerMenu(request.menu, user);
+			};
+			phoneLabel->setContextMenuHook(hook);
+		}
+		auto label = user->isBot()
+			? tr::lng_info_about_label()
+			: tr::lng_info_bio_label();
+		const auto about = addInfoLine(
+			std::move(label),
+			(user->isSelf() && Extera::Streamer::HideProfile())
+				? rpl::single(TextWithEntities()) | rpl::type_erased
+				: AboutWithAdvancedValue(user));
+		setupAboutContextMenu(about.text, AboutWithAdvancedValue(user));
+		SetupAboutPeerIdDrag(about.text, user);
+
+		const auto usernameLine = addInfoOneLine(
+			(user->isSelf()
+				&& (Extera::Streamer::Username()
+					!= Extera::Streamer::UsernameMode::Shown))
+				? (tr::lng_info_username_label(tr::marked)
+					| rpl::type_erased)
+				: UsernamesSubtext(_peer, tr::lng_info_username_label()),
+			UsernameValue(user, true) | rpl::map([=](TextWithEntities u) {
+				return u.text.isEmpty()
+					? TextWithEntities()
+					: tr::link(u, UsernameUrl(user, u.text.mid(1)));
+			}),
+			QString(),
+			st::infoProfileLabeledUsernamePadding);
+		const auto callback = UsernamesLinkCallback(
+			_peer,
+			controller,
+			QString());
+		usernameLine.text->overrideLinkClickHandler(callback);
+		usernameLine.subtext->overrideLinkClickHandler(callback);
+		usernameLine.text->setContextMenuHook(lnkHook);
+		usernameLine.subtext->setContextMenuHook(lnkHook);
+		UsernameValue(
+			user,
+			true
+		) | rpl::on_next([=, label = usernameLine.text](
+				const TextWithEntities &u) {
+			if (u.text.isEmpty()) {
+				return;
+			}
+			const auto username = u.text.mid(1);
+			label->setLink(1, std::make_shared<DraggableUrlClickHandler>(
+				UsernameUrl(user, username),
+				user->session().createInternalLinkFull(username)));
+		}, usernameLine.text->lifetime());
+
+		const auto qrButton = Ui::CreateChild<Extera::IconPackButton>(
+			usernameLine.text->parentWidget(),
+			st::infoProfileLabeledButtonQr);
+		SetIconPackPainter(qrButton, u"header_qr_24"_q);
+		qrButton->setAccessibleName(tr::lng_group_invite_context_qr(tr::now));
+		const auto rightSkip = st::infoProfileLabeledButtonQrRightSkip;
+		const auto showQr = [=, show = controller->uiShow()] {
+			Ui::DefaultShowFillPeerQrBoxCallback(show, user);
+			return false;
+		};
+		if (user->isSelf()) {
+			const auto phoneQr = Ui::CreateChild<Extera::IconPackButton>(
+				phoneLine.text->parentWidget(),
+				st::infoProfileLabeledButtonQr);
+			SetIconPackPainter(phoneQr, u"header_qr_24"_q);
+			phoneQr->setAccessibleName(tr::lng_group_invite_context_qr(tr::now));
+			fitLabelToButton(phoneQr, phoneLine.text, rightSkip);
+			fitLabelToButton(phoneQr, phoneLine.subtext, rightSkip);
+			phoneQr->setClickedCallback(showQr);
+			UsernameValue(user, true) | rpl::on_next([=](
+					const TextWithEntities &username) {
+				const auto hasUsername = !username.text.isEmpty();
+				phoneQr->setVisible(!hasUsername);
+				qrButton->setVisible(hasUsername);
+			}, qrButton->lifetime());
+		} else {
+			UsernamesValue(_peer) | rpl::on_next([=](const auto &u) {
+				qrButton->setVisible(!u.empty());
+			}, qrButton->lifetime());
+		}
+		fitLabelToButton(qrButton, usernameLine.text, rightSkip);
+		fitLabelToButton(qrButton, usernameLine.subtext, rightSkip);
+		qrButton->setClickedCallback(showQr);
+
+		if (!user->isBot()
+			&& (!user->isSelf() || !Extera::Streamer::HideProfile())) {
+			tracker.track(result->add(
+				CreateBirthday(result, controller, user),
+				{},
+				style::al_justify));
+			tracker.track(result->add(
+				CreateWorkingHours(result, user), {}, style::al_justify));
+
+			tracker.track(result->add(
+				CreateNotes(result, controller, user), {}, style::al_justify));
+
+			auto locationText = user->session().changes().peerFlagsValue(
+				user,
+				Data::PeerUpdate::Flag::BusinessDetails
+			) | rpl::map([=] {
+				const auto &details = user->businessDetails();
+				if (!details.location) {
+					return TextWithEntities();
+				} else if (!details.location.point) {
+					return TextWithEntities{ details.location.address };
+				}
+				return tr::link(
+					TextUtilities::SingleLine(details.location.address),
+					LocationClickHandler::Url(*details.location.point));
+			});
+			addInfoOneLine(
+				tr::lng_info_location_label(),
+				std::move(locationText),
+				QString()
+			).text->setLinksTrusted();
+		}
+	} else {
+		const auto topicRootId = _topic ? _topic->rootId() : 0;
+		const auto addToLink = topicRootId
+			? ('/' + QString::number(topicRootId.bare))
+			: QString();
+		auto linkText = LinkValue(
+			_peer,
+			true,
+			topicRootId
+		) | rpl::map([=](const LinkWithUrl &link) {
+			const auto text = link.text;
+			return text.isEmpty()
+				? TextWithEntities()
+				: tr::link(
+					(text.startsWith(u"https://"_q)
+						? text.mid(u"https://"_q.size())
+						: text) + addToLink,
+					(addToLink.isEmpty() ? link.url : (text + addToLink)));
+		});
+		const auto linkLine = addInfoOneLine(
+			(topicRootId
+				? TopicSubtext(_peer)
+				: UsernamesSubtext(_peer, tr::lng_info_link_label())),
+			std::move(linkText),
+			QString());
+		const auto controller = _controller->parentController();
+		const auto linkCallback = UsernamesLinkCallback(
+			_peer,
+			controller,
+			addToLink);
+		linkLine.text->overrideLinkClickHandler(linkCallback);
+		linkLine.subtext->overrideLinkClickHandler(linkCallback);
+		linkLine.text->setContextMenuHook(lnkHook);
+		linkLine.subtext->setContextMenuHook(lnkHook);
+		LinkValue(
+			_peer,
+			true,
+			topicRootId
+		) | rpl::on_next([=, label = linkLine.text](const LinkWithUrl &link) {
+			if (link.text.isEmpty()) {
+				return;
+			}
+			label->setLink(1, std::make_shared<DraggableUrlClickHandler>(
+				addToLink.isEmpty() ? link.url : (link.text + addToLink),
+				link.text + addToLink));
+		}, linkLine.text->lifetime());
+		if (!topicRootId || !_peer->username().isEmpty()) {
+			const auto qr = Ui::CreateChild<Extera::IconPackButton>(
+				linkLine.text->parentWidget(),
+				st::infoProfileLabeledButtonQr);
+			SetIconPackPainter(qr, u"header_qr_24"_q);
+			qr->setAccessibleName(tr::lng_group_invite_context_qr(tr::now));
+			UsernamesValue(_peer) | rpl::on_next([=](const auto &u) {
+				qr->setVisible(!u.empty());
+			}, qr->lifetime());
+			const auto rightSkip = st::infoProfileLabeledButtonQrRightSkip;
+			fitLabelToButton(qr, linkLine.text, rightSkip);
+			fitLabelToButton(qr, linkLine.subtext, rightSkip);
+			const auto peer = _peer;
+			qr->setClickedCallback([=, show = controller->uiShow()] {
+				Ui::DefaultShowFillPeerQrBoxCallback(show, peer);
+				return false;
+			});
+		}
+
+		if (const auto channel = _topic ? nullptr : _peer->asChannel()) {
+			auto locationText = LocationValue(
+				channel
+			) | rpl::map([](const ChannelLocation *location) {
+				return location
+					? tr::link(
+						TextUtilities::SingleLine(location->address),
+						LocationClickHandler::Url(location->point))
+					: TextWithEntities();
+			});
+			addInfoOneLine(
+				tr::lng_info_location_label(),
+				std::move(locationText),
+				QString()
+			).text->setLinksTrusted();
+		}
+
+		const auto about = addInfoLine(tr::lng_info_about_label(), _topic
+			? rpl::single(TextWithEntities())
+			: AboutWithAdvancedValue(_peer));
+		if (!_topic) {
+			setupAboutContextMenu(about.text, AboutWithAdvancedValue(_peer));
+			SetupAboutPeerIdDrag(about.text, _peer);
+		}
+	}
+	if (!_topic && Extera::Int(u"show_id_dc"_q)) {
+		const auto peer = _peer;
+		const auto id = PeerIdText(peer);
+		const auto line = addInfoOneLine(
+			rpl::single(PeerDcText(peer)),
+			rpl::single(TextWithEntities{ id }),
+			id);
+		const auto idHint = tr::lng_extera_show_id_about(tr::now);
+		line.text->setToolTip(idHint);
+		line.subtext->setToolTip(idHint);
+		const auto copy = [=] {
+			QGuiApplication::clipboard()->setText(id);
+			controller->showToast(tr::lng_text_copied(tr::now));
+		};
+		if (const auto user = peer->asUser()) {
+			const auto calendar = Ui::CreateChild<Extera::IconPackButton>(
+				line.text->parentWidget(),
+				st::infoProfileLabeledButtonCalendar);
+			SetIconPackPainter(calendar, u"msg_calendar"_q);
+			const auto rightSkip = st::infoProfileLabeledButtonQrRightSkip;
+			fitLabelToButton(calendar, line.text, rightSkip);
+			fitLabelToButton(calendar, line.subtext, rightSkip);
+			calendar->setClickedCallback([=] {
+				controller->showToast(RegistrationText(user));
+			});
+		}
+		for (const auto label : { line.text, line.subtext }) {
+			label->setCursor(style::cur_pointer);
+			base::install_event_filter(label, [=](not_null<QEvent*> e) {
+				if (e->type() == QEvent::MouseButtonRelease
+					&& static_cast<QMouseEvent*>(e.get())->button()
+						== Qt::LeftButton) {
+					copy();
+				}
+				return base::EventFilterResult::Continue;
+			});
+		}
+	}
+	raw->toggleOn(tracker.atLeastOneShownValue());
+	raw->finishAnimating();
+
+	return Section{
+		.widget = std::move(wrap),
+		.shown = raw->toggledValue(),
+	};
+}
+
+Section DetailsFiller::makePersonalChannel(not_null<UserData*> user) {
+	const auto parent = _stack->layout();
+	auto result = object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
+		parent,
+		object_ptr<Ui::VerticalLayout>(parent));
+	const auto container = result->entity();
+	const auto window = _controller->parentController();
+	const auto duration = st::slideWrapDuration;
+
+	result->toggleOn(PersonalChannelValue(
+		user
+	) | rpl::map(rpl::mappers::_1 != nullptr));
+	result->finishAnimating();
+
+	auto channel = PersonalChannelValue(
+		user
+	) | rpl::start_spawning(result->lifetime());
+
+	const auto channelLabelFactory = [=](rpl::producer<ChannelData*> c) {
+		return rpl::combine(
+			tr::lng_info_personal_channel_label(tr::marked),
+			std::move(c)
+		) | rpl::map([](TextWithEntities &&text, ChannelData *channel) {
+			const auto count = channel ? channel->membersCount() : 0;
+			if (count > 1) {
+				text.append(' ')
+				.append(Ui::kQBullet)
+				.append(' ')
+				.append(
+					tr::lng_chat_status_subscribers(
+						tr::now,
+						lt_count_decimal,
+						count));
+			}
+			return text;
+		});
+	};
+	if (user->isSelf()) {
+		struct State {
+			base::unique_qptr<Ui::PopupMenu> menu;
+		};
+		const auto state = container->lifetime().make_state<State>();
+		base::install_event_filter(container, [=](
+				not_null<QEvent*> e) {
+			if (e->type() == QEvent::ContextMenu) {
+				const auto ce = static_cast<QContextMenuEvent*>(e.get());
+				state->menu = base::make_unique_q<Ui::PopupMenu>(
+					container,
+					st::defaultPopupMenu);
+				state->menu->addAction(
+					tr::lng_settings_channel_menu_remove(tr::now),
+					[] {
+						UrlClickHandler::Open(
+							u"internal:edit_personal_channel:remove"_q);
+					});
+				state->menu->popup(ce->globalPos());
+				return base::EventFilterResult::Cancel;
+			}
+			return base::EventFilterResult::Continue;
+		}, container->lifetime());
+	}
+
+	{
+		const auto onlyChannelWrap = container->add(
+			object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
+				container,
+				object_ptr<Ui::VerticalLayout>(container)));
+		onlyChannelWrap->toggleOn(rpl::duplicate(channel) | rpl::map([=] {
+			return user->personalChannelId()
+				&& !user->personalChannelMessageId();
+		}));
+		onlyChannelWrap->finishAnimating();
+
+		auto text = rpl::duplicate(
+			channel
+		) | rpl::map([=](ChannelData *channel) {
+			return channel ? NameValue(channel) : rpl::single(QString());
+		}) | rpl::flatten_latest() | rpl::map([](const QString &name) {
+			return name.isEmpty() ? TextWithEntities() : tr::link(name);
+		});
+		auto line = CreateTextWithLabel(
+			result,
+			channelLabelFactory(rpl::duplicate(channel)),
+			std::move(text),
+			st::infoLabel,
+			st::infoLabeled,
+			st::infoProfilePersonalChannelPadding);
+		onlyChannelWrap->entity()->add(std::move(line.wrap));
+
+		line.text->setClickHandlerFilter([=](
+				const ClickHandlerPtr &handler,
+				Qt::MouseButton button) {
+			if (const auto channelId = user->personalChannelId()) {
+				window->showPeerInfo(peerFromChannel(channelId));
+			}
+			return false;
+		});
+
+		object_ptr<FloatingIcon>(
+			onlyChannelWrap,
+			st::infoIconMediaChannel,
+			st::infoPersonalChannelIconPosition);
+	}
+
+	{
+		const auto messageChannelWrap = container->add(
+			object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
+				container,
+				object_ptr<Ui::VerticalLayout>(container)));
+		messageChannelWrap->setDuration(duration);
+		messageChannelWrap->toggleOn(rpl::duplicate(channel) | rpl::map([=] {
+			return user->personalChannelId()
+				&& user->personalChannelMessageId();
+		}));
+		messageChannelWrap->finishAnimating();
+		messageChannelWrap->toggledValue(
+		) | rpl::filter(rpl::mappers::_1) | rpl::on_next([=] {
+			messageChannelWrap->resizeToWidth(messageChannelWrap->width());
+		}, messageChannelWrap->lifetime());
+
+		const auto clear = [=] {
+			while (messageChannelWrap->entity()->count()) {
+				delete messageChannelWrap->entity()->widgetAt(0);
+			}
+		};
+
+		const auto rebuild = [=](
+				not_null<HistoryItem*> item,
+				anim::type animated) {
+			const auto &stUserpic = st::infoPersonalChannelUserpic;
+			const auto &stLabeled = st::infoProfilePersonalChannelPadding;
+
+			messageChannelWrap->toggle(false, anim::type::instant);
+			clear();
+
+			const auto inner = messageChannelWrap->entity()->add(
+				object_ptr<Ui::VerticalLayout>(messageChannelWrap->entity()));
+
+			const auto line = inner->add(
+				object_ptr<Ui::FixedHeightWidget>(
+					inner,
+					stUserpic.photoSize + rect::m::sum::v(stLabeled)));
+			const auto userpic = Ui::CreateChild<Ui::UserpicButton>(
+				line,
+				item->history()->peer,
+				st::infoPersonalChannelUserpic);
+
+			userpic->moveToLeft(
+				-st::infoPersonalChannelUserpicSkip
+					+ (stLabeled.left() - stUserpic.photoSize) / 2,
+				stLabeled.top());
+			userpic->setAttribute(Qt::WA_TransparentForMouseEvents);
+
+			const auto date = Ui::CreateChild<Ui::FlatLabel>(
+				line,
+				Ui::FormatDialogsDate(ItemDateTime(item)),
+				st::infoPersonalChannelDateLabel);
+
+			const auto name = Ui::CreateChild<Ui::FlatLabel>(
+				line,
+				NameValue(item->history()->peer),
+				st::infoPersonalChannelNameLabel);
+
+			const auto preview = Ui::CreateChild<Ui::RpWidget>(line);
+			auto &lifetime = preview->lifetime();
+			using namespace Dialogs::Ui;
+			struct State {
+				MessageView view;
+				HistoryItem *item = nullptr;
+				rpl::lifetime lifetime;
+			};
+			const auto state = lifetime.make_state<State>();
+			state->item = item;
+			item->history()->session().changes().realtimeMessageUpdates(
+				Data::MessageUpdate::Flag::Destroyed
+			) | rpl::on_next([=](const Data::MessageUpdate &update) {
+				if (update.item == state->item) {
+					state->lifetime.destroy();
+					state->item = nullptr;
+					preview->update();
+				}
+			}, state->lifetime);
+
+			preview->resize(0, st::infoLabeled.style.font->height);
+			preview->paintRequest(
+			) | rpl::on_next([=] {
+				auto p = Painter(preview);
+				const auto item = state->item;
+				if (!item) {
+					p.setPen(st::infoPersonalChannelDateLabel.textFg);
+					p.setBrush(Qt::NoBrush);
+					p.setFont(st::infoPersonalChannelDateLabel.style.font);
+					p.drawText(
+						preview->rect(),
+						tr::lng_deleted_message(tr::now),
+						style::al_left);
+					return;
+				}
+				if (!state->view.prepared(item, nullptr, nullptr)) {
+					const auto repaint = [=] { preview->update(); };
+					state->view.prepare(
+						item,
+						nullptr,
+						nullptr,
+						repaint,
+						{});
+				}
+				state->view.paint(p, preview->rect(), {
+					.st = &st::defaultDialogRow,
+					.currentBg = st::boxBg->b,
+				});
+			}, preview->lifetime());
+
+			line->sizeValue() | rpl::filter_size(
+			) | rpl::on_next([=](const QSize &size) {
+				const auto left = stLabeled.left();
+				const auto right = st::infoPersonalChannelDateSkip;
+				const auto top = stLabeled.top();
+				date->moveToRight(right, top, size.width());
+
+				name->resizeToWidth(size.width()
+					- left
+					- date->width()
+					- st::defaultVerticalListSkip
+					- right);
+				name->moveToLeft(left, top);
+
+				preview->resize(
+					size.width() - left - right,
+					st::infoLabeled.style.font->height);
+				preview->moveToLeft(
+					left,
+					size.height() - stLabeled.bottom() - preview->height());
+			}, preview->lifetime());
+
+			{
+				inner->add(
+					object_ptr<Ui::FlatLabel>(
+						inner,
+						channelLabelFactory(
+							rpl::single(item->history()->peer->asChannel())),
+						st::infoLabel),
+					QMargins(
+						st::infoProfilePersonalChannelPadding.left(),
+						0,
+						st::infoProfilePersonalChannelPadding.right(),
+						st::infoProfilePersonalChannelPadding.bottom()));
+			}
+			{
+				const auto button = Ui::CreateSimpleRectButton(
+					messageChannelWrap->entity(),
+					st::defaultRippleAnimation);
+				inner->geometryValue(
+				) | rpl::on_next([=](const QRect &rect) {
+					button->setGeometry(rect);
+				}, button->lifetime());
+				const auto channelPeer = item->history()->peer;
+				const auto msg = item->fullId().msg;
+				const auto openInWindow = [=] {
+					window->showInNewWindow(
+						Window::SeparateId(channelPeer),
+						msg);
+				};
+				const auto openInCurrent = [=] {
+					window->showPeerHistory(
+						channelPeer,
+						Window::SectionShow::Way::Forward,
+						msg);
+				};
+				button->setAcceptBoth();
+				struct State {
+					base::unique_qptr<Ui::PopupMenu> menu;
+				};
+				const auto state
+					= button->lifetime().make_state<State>();
+				button->addClickHandler([=](Qt::MouseButton mouse) {
+					if (mouse == Qt::RightButton) {
+						state->menu = base::make_unique_q<Ui::PopupMenu>(
+							button,
+							st::popupMenuWithIcons);
+						state->menu->addAction(
+							tr::lng_context_new_window(tr::now),
+							[=] {
+								base::call_delayed(
+									st::popupMenuWithIcons.showDuration,
+									crl::guard(button, openInWindow));
+							},
+							&st::menuIconNewWindow);
+						state->menu->popup(QCursor::pos());
+						return;
+					}
+					if (base::IsCtrlPressed()
+						|| mouse == Qt::MiddleButton) {
+						openInWindow();
+					} else {
+						openInCurrent();
+					}
+				});
+				button->lower();
+				inner->lifetime().make_state<base::unique_qptr<Ui::RpWidget>>(
+					button);
+				button->setAccessibleName(tr::lng_profile_view_channel(tr::now));
+			}
+			inner->setAttribute(Qt::WA_TransparentForMouseEvents);
+
+			Ui::ToggleChildrenVisibility(messageChannelWrap->entity(), true);
+			Ui::ToggleChildrenVisibility(line, true);
+			messageChannelWrap->toggle(true, animated);
+		};
+
+		rpl::duplicate(
+			channel
+		) | rpl::on_next([=](ChannelData *channel) {
+			if (!channel && messageChannelWrap->animating()) {
+				base::call_delayed(duration, messageChannelWrap, clear);
+			} else {
+				clear();
+			}
+			if (!channel) {
+				return;
+			}
+			const auto id = FullMsgId(
+				channel->id,
+				user->personalChannelMessageId());
+			if (const auto item = user->session().data().message(id)) {
+				return rebuild(item, anim::type::instant);
+			}
+			user->session().api().requestMessageData(
+				channel,
+				user->personalChannelMessageId(),
+				crl::guard(container, [=] {
+					if (const auto i = user->session().data().message(id)) {
+						rebuild(i, anim::type::normal);
+					}
+				}));
+		}, messageChannelWrap->lifetime());
+	}
+
+	const auto raw = result.data();
+	return Section{
+		.widget = std::move(result),
+		.shown = raw->toggledValue(),
+	};
+}
+
+void DetailsFiller::addMainApp(not_null<UserData*> user) {
+	const auto parent = _stack->layout();
+	auto wrap = object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
+		parent,
+		object_ptr<Ui::VerticalLayout>(parent));
+	const auto raw = wrap.data();
+	const auto inner = raw->entity();
+	const auto button = inner->add(
+		object_ptr<Ui::RoundButton>(
+			inner,
+			tr::lng_profile_open_app(),
+			st::infoOpenApp),
+		st::infoOpenAppMargin,
+		style::al_justify);
+	button->setFullRadius(true);
+
+	const auto controller = _controller->parentController();
+	button->setClickedCallback([=] {
+		user->session().attachWebView().open({
+			.bot = user,
+			.context = {
+				.controller = controller,
+				.maySkipConfirmation = true,
+			},
+			.source = InlineBots::WebViewSourceBotProfile(),
+		});
+	});
+
+	const auto url = tr::lng_mini_apps_tos_url(tr::now);
+	auto textProducer = rpl::combine(
+		tr::lng_profile_open_app_about(
+			lt_terms,
+			tr::lng_profile_open_app_terms(tr::url(url)),
+			tr::marked),
+		user->session().changes().peerFlagsValue(
+			user,
+			Data::PeerUpdate::Flag::VerifyInfo)
+	) | rpl::map([=](TextWithEntities text, auto) {
+		if (const auto verify = user->botVerifyDetails()) {
+			text = text.append(u"\n\n"_q).append(verify->description);
+		}
+		return text;
+	});
+	auto setup = [url](not_null<Ui::FlatLabel*> label) {
+		label->setClickHandlerFilter([=](
+				const ClickHandlerPtr &link,
+				Qt::MouseButton) {
+			if (link && link->url() == url) {
+				UrlClickHandler::Open(url);
+				return false;
+			}
+			return true;
+		});
+	};
+
+	_stack->add(Section{
+		.widget = std::move(wrap),
+		.shown = rpl::single(true),
+	});
+	_stack->addTextSeparator(
+		std::move(textProducer),
+		rpl::single(true),
+		std::move(setup));
+}
+
+Section DetailsFiller::makeBotPermissions(not_null<UserData*> user) {
+	const auto parent = _stack->layout();
+	auto wrap = object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
+		parent,
+		object_ptr<Ui::VerticalLayout>(parent));
+	const auto raw = wrap.data();
+	const auto inner = raw->entity();
+	AddSkip(inner);
+	AddSubsectionTitle(inner, tr::lng_profile_bot_permissions_title());
+	const auto emoji = inner->add(
+		object_ptr<Ui::SettingsButton>(
+			inner,
+			tr::lng_profile_bot_emoji_status_access(),
+			st::infoSharedMediaButton));
+	object_ptr<Profile::FloatingIcon>(
+		emoji,
+		st::infoIconEmojiStatusAccess,
+		st::infoSharedMediaButtonIconPosition);
+
+	emoji->toggleOn(
+		rpl::single(bool(user->botInfo->canManageEmojiStatus))
+	)->toggledValue() | rpl::filter([=](bool allowed) {
+		return allowed != user->botInfo->canManageEmojiStatus;
+	}) | rpl::on_next([=](bool allowed) {
+		user->botInfo->canManageEmojiStatus = allowed;
+		const auto session = &user->session();
+		session->api().request(MTPbots_ToggleUserEmojiStatusPermission(
+			user->inputUser(),
+			MTP_bool(allowed)
+		)).send();
+	}, emoji->lifetime());
+	AddSkip(inner);
+	return Section{
+		.widget = std::move(wrap),
+		.shown = rpl::single(true),
+	};
+}
+
+Section DetailsFiller::makeAddAsContact(not_null<UserData*> user) {
+	const auto parent = _stack->layout();
+	auto wrap = object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
+		parent,
+		object_ptr<Ui::VerticalLayout>(parent));
+	const auto raw = wrap.data();
+	AddMainButton(
+		raw->entity(),
+		tr::lng_info_add_as_contact(),
+		CanAddContactValue(user),
+		[=, controller = _controller->parentController()] {
+			controller->uiShow()->show(
+				Box(EditContactBox, controller, user));
+		},
+		nullptr,
+		nullptr);
+	raw->toggleOn(CanAddContactValue(user));
+	return Section{
+		.widget = std::move(wrap),
+		.shown = raw->toggledValue(),
+	};
+}
+
+void DetailsFiller::addBotVerify() {
+	const auto peer = _peer.get();
+	auto shown = peer->session().changes().peerFlagsValue(
+		peer,
+		Data::PeerUpdate::Flag::VerifyInfo
+			| Data::PeerUpdate::Flag::FullInfo
+	) | rpl::map([=] {
+		const auto info = peer->botVerifyDetails();
+		if (!info || info->description.empty()) {
+			return false;
+		}
+		if (const auto user = peer->asUser()) {
+			if (user->botInfo && user->botInfo->hasMainApp) {
+				return false;
+			}
+		}
+		return true;
+	}) | rpl::distinct_until_changed();
+
+	auto description = peer->session().changes().peerFlagsValue(
+		peer,
+		Data::PeerUpdate::Flag::VerifyInfo
+	) | rpl::map([=] {
+		const auto info = peer->botVerifyDetails();
+		return info ? info->description : TextWithEntities();
+	});
+
+	_stack->addTextSeparator(std::move(description), std::move(shown));
+}
+
+void DetailsFiller::addManagedBotFooter(not_null<UserData*> managerUser) {
+	const auto botUsername = managerUser->username();
+	const auto linkText = botUsername.isEmpty()
+		? managerUser->name()
+		: (u"@"_q + botUsername);
+	auto text = tr::lng_managed_bot_label(
+		lt_icon,
+		rpl::single(Ui::Text::IconEmoji(&st::managedBotIconEmoji)),
+		lt_bot,
+		rpl::single(tr::link(linkText)),
+		tr::marked);
+	const auto weak = base::make_weak(_controller);
+	auto setup = [=](not_null<Ui::FlatLabel*> label) {
+		label->setClickHandlerFilter([=](const auto &...) {
+			if (const auto strong = weak.get()) {
+				strong->showPeerInfo(managerUser);
+			}
+			return false;
+		});
+	};
+	_stack->addTextSeparator(
+		std::move(text),
+		rpl::single(true),
+		std::move(setup));
+}
+
+Section DetailsFiller::makeReportOrDeleteReaction() {
+	if (_peer->isSelf()) {
+		return Section{ .widget = nullptr };
+	}
+	auto result = Section{ .widget = nullptr };
+	v::match(_origin.data, [&](GroupReactionOrigin data) {
+		if (HistoryView::Reactions::CanModerateReactionByDeleteMessages(
+				data.group)) {
+			result = makeDeleteReactionSection(data);
+			return;
+		}
+		const auto capabilities = Api::GetReactionReportCapabilities(
+			data.group,
+			_peer);
+		if (capabilities.canReport) {
+			result = makeReportReactionSection(data, capabilities.canBan);
+		}
+	}, [](const auto &) {});
+	return result;
+}
+
+Section DetailsFiller::makeDeleteReactionSection(GroupReactionOrigin data) {
+	const auto parent = _stack->layout();
+	const auto peer = _peer;
+	const auto controller = _controller->parentController();
+	auto wrap = object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
+		parent,
+		object_ptr<Ui::VerticalLayout>(parent));
+	const auto raw = wrap.data();
+	auto shown = rpl::single(true);
+	raw->toggleOn(rpl::duplicate(shown));
+	AddMainButton(
+		raw->entity(),
+		tr::lng_context_delete_this_reaction(),
+		std::move(shown),
+		[=] {
+			HistoryView::Reactions::ShowModerateReactionBox(
+				controller,
+				data.group,
+				data.messageId,
+				peer);
+		},
+		nullptr,
+		nullptr,
+		st::infoMainButtonAttention);
+	return Section{
+		.widget = std::move(wrap),
+		.shown = raw->toggledValue(),
+	};
+}
+
+Section DetailsFiller::makeReportReactionSection(
+		GroupReactionOrigin data,
+		bool ban) {
+	const auto parent = _stack->layout();
 	const auto peer = _peer;
 	const auto controller = _controller->parentController();
 	const auto forceHidden = std::make_shared<rpl::variable<bool>>(false);
@@ -1038,3 +3664,4 @@ void BuildProfileDetailsSections(
 } // namespace Info
 
 // OxDesktop Custom UX/UI Update
+
