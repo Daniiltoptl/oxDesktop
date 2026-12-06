@@ -79,6 +79,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_info.h"
 
 #include <QtGui/QWindow>
+#include <QtGui/QPainterPath>
 
 namespace HistoryView {
 namespace {
@@ -152,7 +153,7 @@ TopBarWidget::TopBarWidget(
 , _titlePeerText(st::windowMinWidth / 3)
 , _onlineUpdater([=] { updateOnlineDisplay(); }) {
 	// This widget paints its own opaque legacy surface when MD3 is off. Keep
-	background erasure disabled from construction so the translucent chat header
+	// background erasure disabled from construction so the translucent chat header
 	// is composited correctly on its very first frame.
 	setAttribute(Qt::WA_OpaquePaintEvent, false);
 	setAttribute(Qt::WA_NoSystemBackground, true);
@@ -575,8 +576,7 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
 	updateConnectingState();
 	const auto topOverride = Extera::Plugins::GetUiOverride(u"chat.top_bar"_q);
 	const auto materialChat = Extera::Bool(u"material_design"_q)
-		&& Extera::Bool(u"ox_md3_chats"_q, true)
-		&& !topOverride;
+		&& Extera::Bool(u"ox_md3_chats"_q, true);
 	Painter p(this);
 
 	const auto selectedButtonsTop = countSelectedButtonsTop(
@@ -596,11 +596,50 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
 			surface.height() / 2.,
 			double(style::ConvertScale(22)));
 		p.setRenderHint(QPainter::Antialiasing);
+		if (_activeChat.key) {
+			const auto content = _controller->content();
+			const auto fillSize = QSize(content->width(), content->height());
+			const auto &state = _controller->currentChatTheme()->backgroundState(
+				fillSize);
+			const auto &background = (state.now.area == fillSize
+				&& !state.now.pixmap.isNull()) ? state.now : state.was;
+			if (background.area == fillSize && !background.pixmap.isNull()) {
+				p.save();
+				QPainterPath clip;
+				clip.addRoundedRect(surface, radius, radius);
+				p.setClipPath(clip);
+				const auto sourceOrigin = mapTo(
+					content,
+					surface.topLeft().toPoint());
+				const auto source = QRect(sourceOrigin, surface.size().toSize())
+					.translated(0, -content->backgroundFromY())
+					.translated(-background.x, -background.y);
+				Ui::PaintBlurredChatBackground(
+					p,
+					background,
+					surface.toAlignedRect(),
+					source);
+				p.restore();
+			}
+		}
 		p.setPen(Qt::NoPen);
 		auto background = st::topBarBg->c;
 		background.setAlpha(164);
 		p.setBrush(background);
 		p.drawRoundedRect(surface, radius, radius);
+		if (topOverride) {
+			auto overrideTint = topOverride->bgColor
+				? *topOverride->bgColor
+				: st::windowBgActive->c;
+			overrideTint.setAlpha(topOverride->alpha >= 0
+				? topOverride->alpha
+				: (Extera::Bool(u"ox_md3_glow"_q, true) ? 10 : 6));
+			p.setBrush(overrideTint);
+			p.drawRoundedRect(
+				surface.adjusted(1., 1., -1., -1.),
+				std::max(0., radius - 1.),
+				std::max(0., radius - 1.));
+		}
 
 		auto tint = st::windowBgActive->c;
 		tint.setAlpha(12);
@@ -614,7 +653,9 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
 			std::max(0., radius - 1.),
 			std::max(0., radius - 1.));
 
-		auto line = st::windowBgActive->c;
+		auto line = (topOverride && topOverride->borderColor)
+			? *topOverride->borderColor
+			: st::windowBgActive->c;
 		// Keep the accent tied to the active chat-theme color token.
 		line.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 72 : 48);
 		p.setBrush(Qt::NoBrush);
@@ -623,7 +664,7 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
 	} else {
 		p.fillRect(rect(), st::topBarBg->c);
 	}
-	if (topOverride) {
+	if (topOverride && !materialChat) {
 		auto tint = (topOverride && topOverride->bgColor)
 			? *topOverride->bgColor
 			: st::windowBgActive->c;
