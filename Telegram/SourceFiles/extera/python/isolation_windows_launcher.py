@@ -250,6 +250,32 @@ def _reject_reparse(kernel32, path):
         raise WindowsIsolationUnavailable("reparse points are not allowed in worker staging")
 
 
+def _scan_tree(kernel32, root):
+    """List a tree without descending into links/junctions or special files."""
+    entries = []
+    pending = [root]
+    while pending:
+        directory = pending.pop()
+        _reject_reparse(kernel32, directory)
+        entries.append(directory)
+        with os.scandir(directory) as children:
+            for child in children:
+                path = child.path
+                attributes = _file_attributes(kernel32, path)
+                if attributes & _FILE_ATTRIBUTE_REPARSE_POINT:
+                    raise WindowsIsolationUnavailable(
+                        "reparse points are not allowed in worker staging")
+                entries.append(path)
+                if attributes & _FILE_ATTRIBUTE_DIRECTORY:
+                    pending.append(path)
+                elif not child.is_file(follow_symlinks=False):
+                    raise WindowsIsolationUnavailable(
+                        "worker runtime contains a non-regular file")
+                if len(entries) > _MAX_STAGED_FILES:
+                    raise WindowsIsolationUnavailable("private worker runtime has too many entries")
+    return entries
+
+
 def _final_path(kernel32, handle):
     size = 512
     while size <= 32768:
@@ -348,19 +374,13 @@ def _stage_runtime(app_exe, plugin_source, appcontainer_sid, kernel32, advapi32)
             file_count += 1
             if total_bytes > _MAX_STAGED_BYTES or file_count > _MAX_STAGED_FILES:
                 raise WindowsIsolationUnavailable("private worker runtime exceeds staging limits")
-    for current, dirs, files in os.walk(source_python, followlinks=False):
-        for name in dirs + files:
-            candidate = os.path.join(current, name)
-            _reject_reparse(kernel32, candidate)
-            if name in files:
-                if not os.path.isfile(candidate):
-                    raise WindowsIsolationUnavailable("Python runtime entry is not a regular file")
-                total_bytes += os.path.getsize(candidate)
-                file_count += 1
-            else:
-                file_count += 1
-            if total_bytes > _MAX_STAGED_BYTES or file_count > _MAX_STAGED_FILES:
-                raise WindowsIsolationUnavailable("private worker runtime exceeds staging limits")
+    source_entries = _scan_tree(kernel32, source_python)
+    for candidate in source_entries[1:]:
+        if os.path.isfile(candidate):
+            total_bytes += os.path.getsize(candidate)
+        file_count += 1
+        if total_bytes > _MAX_STAGED_BYTES or file_count > _MAX_STAGED_FILES:
+            raise WindowsIsolationUnavailable("private worker runtime exceeds staging limits")
 
     # AppContainer must never receive access to the shared install tree.
     # Stage only the worker executable, its same-directory DLLs, and Python.
@@ -377,10 +397,7 @@ def _stage_runtime(app_exe, plugin_source, appcontainer_sid, kernel32, advapi32)
                 if os.path.isfile(path):
                     shutil.copy2(path, os.path.join(stage, name), follow_symlinks=False)
         shutil.copytree(source_python, os.path.join(stage, "python"), symlinks=True)
-        for current, dirs, files in os.walk(stage, followlinks=False):
-            _reject_reparse(kernel32, current)
-            for name in dirs + files:
-                _reject_reparse(kernel32, os.path.join(current, name))
+        staged_entries = _scan_tree(kernel32, stage)
         worker_dir = os.path.join(stage, "python", "extera")
         if not os.path.isfile(os.path.join(worker_dir, "isolated_plugin_worker.py")):
             raise WindowsIsolationUnavailable("staged Python worker module is missing")
@@ -416,18 +433,15 @@ def _stage_runtime(app_exe, plugin_source, appcontainer_sid, kernel32, advapi32)
                 raise WindowsIsolationUnavailable("worker staging DACL could not be constructed")
         finally:
             kernel32.LocalFree(app_sid_string)
-        for current, dirs, files in os.walk(stage, followlinks=False):
-            if any(os.path.islink(os.path.join(current, name)) for name in dirs + files):
-                raise WindowsIsolationUnavailable("reparse points are not allowed in worker staging")
-            for path in [current] + [os.path.join(current, name) for name in files]:
-                result = advapi32.SetNamedSecurityInfoW(
-                    path, _SE_FILE_OBJECT,
-                    _DACL_SECURITY_INFORMATION | _PROTECTED_DACL_SECURITY_INFORMATION,
-                    None, None, dacl, None,
-                )
-                if result:
-                    raise WindowsIsolationUnavailable(
-                        "SetNamedSecurityInfoW failed with Windows error %d" % result)
+        for path in staged_entries:
+            result = advapi32.SetNamedSecurityInfoW(
+                path, _SE_FILE_OBJECT,
+                _DACL_SECURITY_INFORMATION | _PROTECTED_DACL_SECURITY_INFORMATION,
+                None, None, dacl, None,
+            )
+            if result:
+                raise WindowsIsolationUnavailable(
+                    "SetNamedSecurityInfoW failed with Windows error %d" % result)
         kernel32.LocalFree(descriptor)
         return stage, staged_exe
     except Exception:
