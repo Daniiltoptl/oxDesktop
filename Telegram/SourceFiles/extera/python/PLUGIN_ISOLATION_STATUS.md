@@ -80,6 +80,40 @@ experimental environment gate off until Linux negative-access and lifecycle
 checks pass. No Windows native launcher exists: AppContainer token checks in
 the worker do not launch or constrain a process by themselves.
 
+## Linux runtime checks still required (not run)
+
+1. **Filesystem:** confirm access to `$HOME`, `.ssh`, client data, neighboring
+   plugin files, arbitrary `/etc`, and host `/tmp` is denied; only the single
+   `/plugin/main.py` entrypoint and read-only packaged runtime/system mounts
+   are visible. Confirm `/tmp` is a separate bounded tmpfs and symlink/path
+   traversal cannot expose host paths. Verify source files above 16 MiB fail
+   before metadata parsing or worker launch.
+2. **Network and process control:** verify socket/socketpair/connect/DNS,
+   subprocess/exec/fork/thread creation, `clone`/`clone3`, namespace/mount
+   changes, ptrace, and io_uring fail. Confirm only loopback appears and the
+   worker's network/PID/mount/user namespace inodes differ from host PID 1.
+3. **Policy fail-closed paths:** root execution, unsupported architectures,
+   absent/untrusted bwrap, unavailable user namespaces, missing
+   `python311/lib`, unsupported `--ro-bind-data` or memfd seals, malformed
+   mountinfo, and oversized runtime/source inputs must leave no running worker
+   and must not leave the plugin marked enabled.
+4. **IPC and capabilities:** reject duplicate keys, NaN, partial/oversized
+   frames, unknown fields/capabilities, malformed shutdown, and requests
+   outside the fixed log/settings allowlist. Verify settings remain scoped to
+   the plugin ID and `_extera`/generic dispatch is unreachable.
+5. **Lifecycle:** test startup timeout, runtime/request limits, plugin
+   exception, disable/reload/safe mode, client exit, and rapid disable/re-enable.
+   Confirm the worker process is fully terminated, failures clear enabled
+   state, and stale callbacks cannot affect a replacement worker.
+6. **Persistence and thread behavior:** verify per-value (16 KiB) and total
+   settings (256 KiB) limits, and confirm worker settings/log callbacks do not
+   call Qt/UI code from the broker thread.
+
+Run these checks only in a disposable, unprivileged Linux x86_64/aarch64
+environment with bubblewrap available and the explicit
+`OXD_ENABLE_LINUX_PLUGIN_WORKER=1` gate set for the test. Restore the gate to
+off afterward. These checks are a prerequisite for any support claim.
+
 ## Why a launcher alone is insufficient
 
 Starting the existing embedded runtime inside another restricted process
