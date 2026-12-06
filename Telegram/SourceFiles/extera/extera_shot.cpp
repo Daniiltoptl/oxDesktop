@@ -21,13 +21,11 @@
 #include <QtGui/QClipboard>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QPainter>
-#include <QtGui/QPainterPath>
 #include <QtGui/QLinearGradient>
 #include <cmath>
 #include <algorithm>
 #include <memory>
 #include <vector>
-#include <optional>
 
 namespace Extera {
 namespace {
@@ -226,7 +224,7 @@ void TakeMessagesShot(
 						st::msgMargin.left(),
 						view->height() - st::msgPhotoSize,
 						st::msgPhotoSize,
-						context.paused);
+						true);
 				}
 			}
 			p.translate(0, -y);
