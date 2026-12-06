@@ -517,21 +517,31 @@ class _NativeProcess:
             except Exception:
                 failures.append("pipe close")
         if self._job:
-            if not self._kernel32.CloseHandle(self._job):
+            job = self._job
+            if not self._kernel32.CloseHandle(job):
                 failures.append("Job close")
                 # If closing the kill-on-close job failed, explicitly stop
                 # only this worker before releasing the process handle.
-                if not self._kernel32.TerminateJobObject(self._job, 1):
+                if not self._kernel32.TerminateJobObject(job, 1):
                     failures.append("Job termination")
-            self._job = None
+                elif self._kernel32.CloseHandle(job):
+                    self._job = None
+            else:
+                self._job = None
         if self._process:
             wait_result = self._kernel32.WaitForSingleObject(self._process, 5000)
-            if wait_result == _WAIT_TIMEOUT:
+            if wait_result != _WAIT_OBJECT_0:
                 if not self._kernel32.TerminateProcess(self._process, 1):
                     failures.append("worker termination")
                 wait_result = self._kernel32.WaitForSingleObject(self._process, 5000)
             if wait_result != _WAIT_OBJECT_0:
-                failures.append("worker exit wait")
+                # Keep the stage and process handle alive if termination could
+                # not be confirmed. Removing the executable/runtime while it
+                # may still be running would break the containment lifecycle.
+                self._closed = False
+                failures.append("worker exit could not be confirmed; staging retained")
+                raise WindowsIsolationUnavailable(
+                    "worker cleanup incomplete: " + ", ".join(failures))
         for handle_name in ("_thread", "_process"):
             handle = getattr(self, handle_name)
             if handle:
