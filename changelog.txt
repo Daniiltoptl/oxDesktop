@@ -1,7 +1,7 @@
 ﻿7.5.1 (06.12.2026)
 
 Ru:
-- Плагины: нормализована передача зависимостей `.plugin`/`.elyx`, исправлен вызов действий в настройках; карточки не теряют кнопки после закрепления, поясняется компактный вид, неподдерживаемые кнопки отключены, `.icons` распознают ID премиум-эмодзи. Предупреждения безопасности переведены на белорусский и украинский. ([Плагины](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
+- Плагины: нормализована передача зависимостей `.plugin`/`.elyx`, проверяется совместимость wheel с платформой и версией Python, исправлен вызов действий в настройках; карточки не теряют кнопки после закрепления, поясняется компактный вид, неподдерживаемые кнопки отключены, `.icons` распознают ID премиум-эмодзи. Предупреждения безопасности переведены на белорусский и украинский. ([Плагины](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
 - Бейджи и сообщения: корректный рендер бейджей, цитирование локально сохранённых удалённых сообщений и автоматическое истечение временных меток «Новое»; добавлены действия для чатов ботов. ([Поддержка](tg://support))
 - Интерфейс: прозрачные composer/reply поверхности MD3 и применение акцента темы в навигации и счётчиках. ([Оформление](tg://settings/extera/appearance?=material_design))
 - OCR распознаёт фотографии без подписи; ИИ-чат позволяет выбрать сервис/модель и запросит отсутствующий API-ключ до проверки подключения. ([OCR](tg://settings/extera/chats?=ocr_enabled), [ИИ-чат](tg://settings/extera/aichat?=ai_service))
@@ -16,7 +16,7 @@ Ru:
 - Загрузка файлов: ошибка записи или сброса на диск больше не помечает неполный файл завершённым. ([Релизы](https://github.com/nanodevmc/oxDesktop/releases))
 - Контактные карточки можно отправлять из профиля; inline-результаты сохраняют vCard. Редактор медиа доступен без миниатюры. ([Релизы](https://github.com/nanodevmc/oxDesktop/releases))
 En:
-- Plugins: normalized dependency handoff for `.plugin`/`.elyx` and settings action dispatch; cards keep buttons after pinning, compact view is explained, unsupported buttons are disabled, and `.icons` accepts premium emoji IDs. Safety warnings are localized in Belarusian and Ukrainian. ([Plugins](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
+- Plugins: normalized dependency handoff for `.plugin`/`.elyx`, checked bundled wheel compatibility with platform and Python versions, and fixed settings action dispatch; cards keep buttons after pinning, compact view is explained, unsupported buttons are disabled, and `.icons` accepts premium emoji IDs. Safety warnings are localized in Belarusian and Ukrainian. ([Plugins](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
 - Badges and messages: fixed badge rendering, quotes for locally saved deleted messages and expiry for temporary “New” markers; added actions for bot chats. ([Support](tg://support))
 - Appearance: translucent MD3 composer and reply surfaces; theme accent now reaches navigation and counters. ([Appearance](tg://settings/extera/appearance?=material_design))
 - OCR handles photos without captions; AI chat supports provider/model selection and requests a missing API key before connection checks. ([OCR](tg://settings/extera/chats?=ocr_enabled), [AI chat](tg://settings/extera/aichat?=ai_service))
