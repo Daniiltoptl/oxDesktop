@@ -993,10 +993,13 @@ rm -rf tde2e
 EOF
 
 FROM patches AS tdesktop_rust
-RUN <<EOF
+RUN --mount=type=cache,target=/usr/src/cargo/registry \
+	--mount=type=cache,target=/var/cache/tdesktop_rust,sharing=locked \
+	<<EOF
 RUST_TOOLCHAIN=1.96.1
 export RUSTUP_HOME=/usr/src/rustup
 export CARGO_HOME=/usr/src/cargo
+export CARGO_TARGET_DIR=/var/cache/tdesktop_rust
 export CARGO_BUILD_JOBS={{ JOBS or "default" }}
 wget -O rustup-init.sh https://sh.rustup.rs
 sh rustup-init.sh -y --no-modify-path --profile minimal --default-toolchain $RUST_TOOLCHAIN
@@ -1033,13 +1036,13 @@ cargo rustc --lib --release \
 	--config "profile.release.panic='unwind'" \
 	-- --print native-static-libs
 mkdir -p $DESTDIR/usr/local/lib64 $DESTDIR/usr/local/include/tlottie $DESTDIR/usr/local/include/wallet_engine
-objcopy --strip-debug target/release/libtdesktop_rust.a $DESTDIR/usr/local/lib64/libtdesktop_rust.a
+objcopy --strip-debug $CARGO_TARGET_DIR/release/libtdesktop_rust.a $DESTDIR/usr/local/lib64/libtdesktop_rust.a
 cp ../tlottie/include/tlottie.h $DESTDIR/usr/local/include/tlottie/tlottie.h
 cargo run --manifest-path ../wallet-engine/bindgen/cpp/bindgen/Cargo.toml --locked -- \
 	--library --out-dir $DESTDIR/usr/local/include/wallet_engine \
-	target/release/libtdesktop_rust.so
+	$CARGO_TARGET_DIR/release/libtdesktop_rust.so
 cd ..
-rm -rf tlottie wallet-engine tdesktop_rust rustup cargo
+rm -rf tlottie wallet-engine tdesktop_rust rustup cargo/bin
 EOF
 
 FROM builder
