@@ -1,7 +1,7 @@
 """Strict JSON-lines protocol primitives for the isolated plugin worker.
 
 This module deliberately does not launch a worker, import plugin code, or call
-the in-process client bridge. A narrow, opt-in Linux worker prototype uses
+the in-process client bridge. Gated Linux and Windows worker source paths use
 this protocol; it does not mark full OS-isolation support as available.
 """
 

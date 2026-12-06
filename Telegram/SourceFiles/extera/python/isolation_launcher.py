@@ -1,4 +1,4 @@
-"""Fail-closed Linux bwrap launcher for the isolated plugin worker.
+"""Fail-closed OS launcher and supervisor for the isolated plugin worker.
 
 Its child protocol is limited to isolation_protocol.py; do not replace it
 with extera_host.Call().
@@ -6,7 +6,7 @@ with extera_host.Call().
 
 try:
     import fcntl
-except ImportError:  # Windows/macOS remain fail-closed in this launcher.
+except ImportError:  # The Linux launcher needs fcntl; Windows uses its native backend.
     fcntl = None
 import os
 import platform
@@ -451,7 +451,17 @@ def _start_windows_worker(plugin_path, plugin_root, plugin_id, capabilities, can
 
     snapshot = _read_plugin_snapshot(plugin_path, plugin_root)
     process = isolation_windows_launcher.launch(os.sys.executable, snapshot)
-    worker = WorkerProcess(process, time.monotonic() + _MAX_WORKER_RUNTIME)
+    try:
+        worker = WorkerProcess(process, time.monotonic() + _MAX_WORKER_RUNTIME)
+    except Exception:
+        process.terminate()
+        try:
+            process.wait(timeout=5.0)
+        except subprocess.TimeoutExpired:
+            process.terminate()
+            process.wait()
+        process.close()
+        raise
     try:
         worker._write_frame(protocol.encode_frame({
             "version": protocol.PROTOCOL_VERSION,

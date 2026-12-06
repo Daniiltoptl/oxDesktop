@@ -46,7 +46,7 @@ OS_LEVEL_PLUGIN_ISOLATION_ENABLED = False
 # An environment variable must not let users enable an unverified boundary.
 LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED = False
 WINDOWS_PLUGIN_WORKER_RUNTIME_VERIFIED = False
-LINUX_PLUGIN_WORKER_SETTINGS_LIMIT = 256 * 1024
+PLUGIN_WORKER_SETTINGS_LIMIT = 256 * 1024
 
 
 # Log
@@ -815,7 +815,7 @@ def _activate_isolated_worker(record):
                         "[%s] %s" % (plugin_id, message)),
                     setting_get_callback=lambda plugin_id, key: get_setting(
                         plugin_id, key),
-                    setting_set_callback=_set_linux_worker_setting,
+                    setting_set_callback=_set_worker_setting,
                 )
                 if frame is None:
                     continue
@@ -852,7 +852,7 @@ def _reject_worker_activation(record, error):
     _set_enabled_state(record.id, False)
 
 
-def _set_linux_worker_setting(plugin_id, key, value):
+def _set_worker_setting(plugin_id, key, value):
     # Keep one worker from turning its narrow settings capability into an
     # unbounded persistent disk write. plugin_settings serializes every
     # configured plugin value under its own lock and does not call its UI
@@ -865,7 +865,7 @@ def _set_linux_worker_setting(plugin_id, key, value):
         ).encode("utf-8")
     except (TypeError, ValueError, UnicodeError):
         return False
-    if len(encoded) > LINUX_PLUGIN_WORKER_SETTINGS_LIMIT:
+    if len(encoded) > PLUGIN_WORKER_SETTINGS_LIMIT:
         return False
     set_setting(plugin_id, key, value)
     return True
