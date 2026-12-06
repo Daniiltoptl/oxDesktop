@@ -15,6 +15,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "mtproto/facade.h"
 
 #include <QtCore/QDateTime>
+#include <QtCore/QDir>
+#include <QtCore/QFile>
+#include <QtCore/QFileInfo>
 
 namespace {
 
@@ -156,28 +159,8 @@ private:
 				const auto startName = files[type]->fileName();
 				const auto targetName = _logsFilePath(type, postfix);
 
-				auto target = QFile(targetName);
-				if (target.exists()) {
-					const auto stamp = QDateTime::currentDateTime().toString(
-						"yyyyMMdd_HHmmss_zzz");
-					auto backupName = QString();
-					for (auto suffix = 0; suffix != 100; ++suffix) {
-						backupName = _logsFilePath(
-							type,
-							u"_"_q + stamp + (suffix
-								? u"_"_q + QString::number(suffix)
-								: QString()));
-						if (!QFile::exists(backupName)) {
-							break;
-						}
-						backupName.clear();
-					}
-					if (backupName.isEmpty() || !target.rename(backupName)) {
-						LOG(("Could not preserve '%1' before starting new logging: %2"
-							).arg(targetName, target.errorString()));
-						return false;
-					}
-					LOG(("Preserved previous log as '%1'").arg(backupName));
+				if (!Logs::PreservePreviousLog(targetName)) {
+					return false;
 				}
 
 				files[type]->close();
@@ -202,13 +185,14 @@ private:
 
 				LogsStartIndexChosen = -1;
 
-				QDir working(cWorkingDir()); // delete all other log_startXX.txt that we can
+				QDir working(cWorkingDir()); // archive all other log_startXX.txt that we can
 				QStringList oldlogs = working.entryList(QStringList("log_start*.txt"), QDir::Files);
 				for (QStringList::const_iterator i = oldlogs.cbegin(), e = oldlogs.cend(); i != e; ++i) {
 					QString oldlog = cWorkingDir() + *i, oldlogend = i->mid(u"log_start"_q.size());
 					if (oldlogend.size() == 1 + u".txt"_q.size() && oldlogend.at(0).isDigit() && base::StringViewMid(oldlogend, 1) == u".txt"_q) {
-						bool removed = QFile(oldlog).remove();
-						LOG(("Old start log '%1' found, deleted: %2").arg(*i, Logs::b(removed)));
+						if (!Logs::PreservePreviousLog(oldlog)) {
+							LOG(("Could not archive old startup log '%1'").arg(oldlog));
+						}
 					}
 				}
 
@@ -239,39 +223,26 @@ private:
 					// which would otherwise truncate it before the main log is ready.
 					const auto startName = files[type]->fileName();
 					if (files[type]->exists()) {
-						const auto stamp = QDateTime::currentDateTime().toString(
-							"yyyyMMdd_HHmmss_zzz");
-						auto backupName = QString();
-						for (auto suffix = 0; suffix != 100; ++suffix) {
-							backupName = startName;
-							backupName.chop(u".txt"_q.size());
-							backupName += u"_"_q + stamp + (suffix
-								? u"_"_q + QString::number(suffix)
-								: QString()) + u".txt"_q;
-							if (!QFile::exists(backupName)) {
-								break;
-							}
-							backupName.clear();
-						}
-						auto previous = QFile(startName);
-						if (backupName.isEmpty()
-							|| !previous.rename(backupName)) {
-							LOG(("Could not preserve oldest startup log '%1': %2")
-								.arg(startName, previous.errorString()));
+						if (!Logs::PreservePreviousLog(startName)) {
 							return false;
 						}
-						LOG(("Preserved oldest startup log as '%1'").arg(backupName));
 					}
 				}
 			}
 		} else {
 			files[type]->setFileName(_logsFilePath(type, postfix));
 			if (files[type]->exists()) {
+				bool sameDay = false;
 				if (files[type]->open(QIODevice::ReadOnly | QIODevice::Text)) {
-					if (QString::fromUtf8(files[type]->readLine()).toInt() == dayIndex) {
-						mode |= QIODevice::Append;
-					}
+					sameDay = (QString::fromUtf8(
+						files[type]->readLine()).toInt() == dayIndex);
 					files[type]->close();
+				}
+				if (sameDay) {
+					mode |= QIODevice::Append;
+				} else if (!Logs::PreservePreviousLog(
+						files[type]->fileName())) {
+					return false;
 				}
 			} else {
 				QDir().mkdir(cWorkingDir() + u"DebugLogs"_q);
@@ -398,6 +369,49 @@ bool DebugModeEnabled = false;
 }
 
 } // namespace
+
+bool PreservePreviousLog(const QString &path) {
+	const auto info = QFileInfo(path);
+	if (!info.exists()) {
+		return true;
+	}
+	const auto archiveDir = QDir(cWorkingDir()).filePath(u"old_logs"_q);
+	if (!QDir().mkpath(archiveDir)) {
+		LOG(("Could not create log archive directory '%1'").arg(archiveDir));
+		return false;
+	}
+	const auto stamp = QDateTime::currentDateTime().toString(
+		"yyyyMMdd_HHmmss_zzz");
+	for (auto suffix = 0; suffix != 100; ++suffix) {
+		const auto archivedName = info.completeBaseName()
+			+ u"_"_q
+			+ stamp
+			+ (suffix ? u"_"_q + QString::number(suffix) : QString())
+			+ (info.suffix().isEmpty()
+				? QString()
+				: u"."_q + info.suffix());
+		const auto backup = QDir(archiveDir).filePath(archivedName);
+		if (QFileInfo::exists(backup)) {
+			continue;
+		}
+		auto current = QFile(path);
+		if (current.rename(backup)) {
+			LOG(("Preserved previous log as '%1'").arg(backup));
+			return true;
+		}
+		const auto renameError = current.errorString();
+		if (current.copy(backup)) {
+			LOG(("Copied previous log to '%1' after rename failed: %2")
+				.arg(backup, renameError));
+			return true;
+		}
+		LOG(("Could not preserve log '%1' (rename: %2, copy: %3)")
+			.arg(path, renameError, current.errorString()));
+		return false;
+	}
+	LOG(("Could not create a unique archive name for log '%1'").arg(path));
+	return false;
+}
 
 void SetDebugEnabled(bool enabled) {
 	DebugModeEnabled = enabled;

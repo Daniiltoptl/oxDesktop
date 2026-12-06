@@ -31,6 +31,7 @@ void writeDebug(const QString &v);
 void writeMtp(int32 dc, const QString &v);
 
 QString full();
+[[nodiscard]] bool PreservePreviousLog(const QString &path);
 
 inline const char *b(bool v) {
 	return v ? "[TRUE]" : "[FALSE]";

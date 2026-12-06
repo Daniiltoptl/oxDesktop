@@ -50,7 +50,7 @@ pub fn is_version_greater(v1: &str, v2: &str) -> bool {
 
 /// Determines whether installing `target` over `installed` constitutes a downgrade or replacement of a preview/beta version.
 /// This is true if:
-/// 1. `installed` is numerically strictly newer than `target` (e.g. installed 7.4.7 or 7.5.0 vs current 7.4.6).
+/// 1. `installed` is numerically strictly newer than `target` (e.g. installed 7.5.1 or 7.5.0 vs current 7.4.6).
 /// 2. `installed` has a pre-release marker (beta, dev, alpha, preview, rc) AND `target` is not strictly newer.
 pub fn is_downgrade_or_prerelease(installed: &str, target: &str) -> bool {
     if is_version_greater(installed, target) {
@@ -91,7 +91,7 @@ mod tests {
     #[test]
     fn test_is_greater() {
         assert!(is_version_greater("7.5.0", "7.4.6"));
-        assert!(is_version_greater("7.4.7", "7.4.6"));
+        assert!(is_version_greater("7.5.1", "7.4.6"));
         assert!(is_version_greater("7.4.6.1", "7.4.6"));
         assert!(!is_version_greater("7.4.6", "7.4.6"));
         assert!(!is_version_greater("7.4.4", "7.4.6"));
@@ -101,7 +101,7 @@ mod tests {
     fn test_is_downgrade_or_prerelease() {
         // Newer installed version -> downgrade warning
         assert!(is_downgrade_or_prerelease("7.5.0", "7.4.6"));
-        assert!(is_downgrade_or_prerelease("7.4.7", "7.4.6"));
+        assert!(is_downgrade_or_prerelease("7.5.1", "7.4.6"));
         assert!(is_downgrade_or_prerelease("7.5.0-dev", "7.4.6"));
 
         // Pre-release of same version -> downgrade/warning

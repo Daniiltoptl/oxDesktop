@@ -1,6 +1,6 @@
 [package]
 name = "ox_installer"
-version = "7.4.7"
+version = "7.5.1"
 edition = "2021"
 default-run = "ox_installer"
 
