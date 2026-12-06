@@ -735,6 +735,9 @@ void SettingsBox(
 				state->requestId = 0;
 				state->data.fire(std::move(data));
 			}).fail([=] {
+				if (!top) {
+					return;
+				}
 				state->requestId = 0;
 			}).send();
 		};
