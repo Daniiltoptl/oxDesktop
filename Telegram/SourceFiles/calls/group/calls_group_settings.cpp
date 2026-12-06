@@ -869,10 +869,10 @@ void SettingsBox(
 	if (!rtmp) {
 		box->setShowFinishedCallback([=] {
 			// Means we finished showing the box.
-			if (MicrophonePermissionUndecided()) {
-				return;
-			}
 			crl::on_main(box, [=] {
+				if (MicrophonePermissionUndecided()) {
+					return;
+				}
 				state->deviceId = std::make_unique<Webrtc::DeviceResolver>(
 					&Core::App().mediaDevices(),
 					Webrtc::DeviceType::Capture,
