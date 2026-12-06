@@ -8,6 +8,7 @@ import contextlib
 import importlib.abc
 import importlib.machinery
 import importlib.util
+import inspect
 import json
 import os
 import sys
@@ -1653,10 +1654,15 @@ def _setting_click(args):
         return False
     try:
         with _plugin_context(plugin_id):
+            view = _compat.Stub("view")
             try:
-                callback(_compat.Stub("view"))
+                inspect.signature(callback).bind(view)
             except TypeError:
                 callback()
+            except (ValueError, AttributeError):
+                callback(view)
+            else:
+                callback(view)
     except Exception:
         record = _records.get(plugin_id)
         if record:
