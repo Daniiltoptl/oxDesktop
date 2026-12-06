@@ -137,14 +137,12 @@ bool ApplySingleProfile(const QJsonObject &obj, ProfileSource source) {
 		return false;
 	}
 	auto &state = State();
-	const auto incomingType = obj.value(u"type"_q).toString().toUpper();
 	if (const auto i = state.items.find(id); i != state.items.end()
-		&& (incomingType == u"USER"_q || incomingType == u"CHAT"_q)
-		&& !i->second.type.isEmpty()
-		&& i->second.type.compare(u"USER"_q, Qt::CaseInsensitive) != 0
-		&& i->second.type.compare(u"CHAT"_q, Qt::CaseInsensitive) != 0) {
-		// A user can belong to both registries. Keep the oxDesktop role and number
-		// rather than replacing them with an unrelated ExteraGram profile.
+		i->second.source == ProfileSource::OxDesktop
+		&& source == ProfileSource::ExteraGram) {
+		// Our registry is authoritative for our own badge roles. The per-user
+		// ExteraGram endpoint can omit `type`, so checking only USER/CHAT would
+		// allow a SUPPORTER response to replace an oxDesktop bughelper badge.
 		return true;
 	}
 	if (state.items.contains(id) && state.items[id].status == u"OWNER"_q) {
@@ -262,19 +260,10 @@ bool ApplyProfiles(const QByteArray &bytes, ProfileSource source) {
 					const auto obj = entry.toObject();
 					const auto id = ReadId(obj.value(u"id"_q));
 					if (!id) continue;
-					const auto incomingType = obj.value(u"type"_q)
-						.toString().toUpper();
 					if (const auto i = state.items.find(id);
 						i != state.items.end()
-						&& (incomingType == u"USER"_q
-							|| incomingType == u"CHAT"_q)
-						&& !i->second.type.isEmpty()
-						&& i->second.type.compare(
-							u"USER"_q,
-							Qt::CaseInsensitive) != 0
-						&& i->second.type.compare(
-							u"CHAT"_q,
-							Qt::CaseInsensitive) != 0) {
+						&& i->second.source == ProfileSource::OxDesktop
+						&& source == ProfileSource::ExteraGram) {
 						// The ExteraGram registry also lists users/chats that have an
 						// oxDesktop role. Do not let its generic entry replace ours.
 						continue;
