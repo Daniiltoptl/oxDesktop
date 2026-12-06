@@ -984,15 +984,9 @@ def _install_requirements(record, requirements):
 def _deactivate(record):
     if record.worker_stop is not None:
         record.worker_stop.set()
-    worker = record.worker
     worker_thread = record.worker_thread
     if worker_thread is not None and worker_thread is not threading.current_thread():
         worker_thread.join(timeout=0.75)
-    if worker is not None:
-        try:
-            worker.close(timeout=0.5)
-        except Exception:
-            pass
     record.worker = None
     record.worker_thread = None
     record.worker_stop = None

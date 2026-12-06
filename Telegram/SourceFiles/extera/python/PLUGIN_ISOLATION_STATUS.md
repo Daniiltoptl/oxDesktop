@@ -60,7 +60,9 @@ JSON file persistence only; they do not request UI reloads or call Qt from the
 worker thread. Worker writes are capped to 256 KiB of total serialized plugin
 settings. Lifecycle callbacks carry a per-run stop-event identity so a late
 worker cannot overwrite a restarted plugin's state, and process teardown is
-idempotent under the IPC lock. The environment gate remains off by default.
+owned by one broker thread after cancellation, avoiding competing IPC readers
+or duplicate shutdown commands. The worker process close itself is idempotent
+under the IPC lock. The environment gate remains off by default.
 
 ## Platform implementation status
 
