@@ -79,10 +79,20 @@ log_fail() {
 fetch() {
 	url="$1"
 	out="$2"
+	show_progress="${3:-0}"
 	if command -v curl >/dev/null 2>&1; then
-		curl -fsSL "$url" -o "$out"
+		if [ "$show_progress" = 1 ] && [ "$SILENT" = 0 ] && [ -t 2 ]; then
+			curl -fL --progress-bar "$url" -o "$out"
+		else
+			curl -fsSL "$url" -o "$out"
+		fi
 	elif command -v wget >/dev/null 2>&1; then
-		wget -qO "$out" "$url"
+		if [ "$show_progress" = 1 ] && [ "$SILENT" = 0 ] && [ -t 2 ] \
+				&& wget --help 2>&1 | grep -q -- '--show-progress'; then
+			wget --show-progress -O "$out" "$url"
+		else
+			wget -qO "$out" "$url"
+		fi
 	else
 		log_fail "Neither curl nor wget is installed" "Не найдены curl или wget"
 	fi
@@ -264,7 +274,7 @@ fi
 
 log_step "Downloading $FILENAME..." "Загрузка $FILENAME..."
 PKG_FILE="$TMP/$FILENAME"
-fetch "$URL" "$PKG_FILE"
+fetch "$URL" "$PKG_FILE" 1
 
 # Installation procedure per OS
 if [ "$IS_LINUX" = 1 ]; then

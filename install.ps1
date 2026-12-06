@@ -68,6 +68,36 @@ function Write-Err($ruText, $enText) {
     }
 }
 
+function Download-File($url, $outPath) {
+    # Windows 10+ includes curl.exe, which shows a reliable inline progress bar.
+    # Use the executable explicitly because `curl` is an alias in Windows PowerShell.
+    $curl = Get-Command "curl.exe" -ErrorAction SilentlyContinue
+    if ($curl) {
+        $curlArgs = @("--fail", "--location", "--show-error", "--output", $outPath)
+        if ($Quiet) {
+            $curlArgs += "--silent"
+        } else {
+            $curlArgs += "--progress-bar"
+        }
+        & $curl.Source @curlArgs $url
+        if ($LASTEXITCODE -ne 0) {
+            throw "Download failed with curl exit code $LASTEXITCODE"
+        }
+        return
+    }
+
+    # Fallback for older Windows installations without curl.exe. Preserve the
+    # caller's setting after Invoke-WebRequest so the progress UI is not silently
+    # disabled by a PowerShell profile or by a previous installer command.
+    $previousProgressPreference = $ProgressPreference
+    try {
+        $ProgressPreference = if ($Quiet) { "SilentlyContinue" } else { "Continue" }
+        Invoke-WebRequest -Uri $url -OutFile $outPath -UseBasicParsing
+    } finally {
+        $ProgressPreference = $previousProgressPreference
+    }
+}
+
 Write-Title "Установщик oxDesktop" "oxDesktop Installer"
 Write-Step "Определено: Windows x64" "Detected: Windows x64"
 
@@ -216,7 +246,7 @@ New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
 try {
     $outPath = Join-Path $tempDir $asset.name
     Write-Step "Загрузка $($asset.name)..." "Downloading $($asset.name)..."
-    Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $outPath -UseBasicParsing
+    Download-File $asset.browser_download_url $outPath
 
     if ($Portable) {
         $targetDir = if ($Prefix) { $Prefix } else { Join-Path $env:LOCALAPPDATA "oxDesktop" }
