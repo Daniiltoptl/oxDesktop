@@ -450,6 +450,8 @@ void FillSettings(
 						{ u"index"_q, index },
 					});
 				});
+			} else if (item.value(u"button"_q).toBool()) {
+				button->setDisabled(true);
 			} else {
 				button->setAttribute(Qt::WA_TransparentForMouseEvents);
 			}

@@ -392,6 +392,8 @@ def describe(item: Any, index: int) -> Optional[Dict[str, Any]]:
         elif isinstance(cur_val, int):
             data["default"] = cur_val
 
-    data["clickable"] = bool(getattr(item, "on_click", None) or raw_kind == "button")
+    has_click_handler = callable(getattr(item, "on_click", None))
+    data["button"] = raw_kind == "button"
+    data["clickable"] = has_click_handler
     data["long_clickable"] = bool(getattr(item, "on_long_click", None))
     return data
