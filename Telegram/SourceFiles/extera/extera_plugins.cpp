@@ -280,15 +280,10 @@ std::atomic<int64> CurrentDialog = 0;
 	deny(__NR_clone3, ENOSYS);
 #endif
 #ifdef __NR_clone
-	jump(BPF_JMP | BPF_JEQ | BPF_K, __NR_clone, 0, 5);
-	statement(BPF_LD | BPF_W | BPF_ABS,
-		offsetof(struct seccomp_data, args[0]));
-	constexpr auto kNamespaceCloneFlags = uint32_t(
-		CLONE_NEWNS | CLONE_NEWCGROUP | CLONE_NEWUTS | CLONE_NEWIPC
-		| CLONE_NEWUSER | CLONE_NEWPID | CLONE_NEWNET);
-	jump(BPF_JMP | BPF_JSET | BPF_K, kNamespaceCloneFlags, 0, 1);
-	statement(BPF_RET | BPF_K, SECCOMP_RET_ERRNO | EPERM);
-	jump(BPF_JMP | BPF_JSET | BPF_K, CLONE_THREAD, 1, 0);
+	// This first worker protocol is synchronous. Disallow threads as well as
+	// processes so plugin-created background work cannot race the JSONL IPC
+	// stream or outlive the broker's startup callback.
+	jump(BPF_JMP | BPF_JEQ | BPF_K, __NR_clone, 0, 1);
 	statement(BPF_RET | BPF_K, SECCOMP_RET_ERRNO | EPERM);
 #endif
 	statement(BPF_RET | BPF_K, SECCOMP_RET_ALLOW);

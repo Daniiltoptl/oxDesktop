@@ -34,11 +34,16 @@ _trusted_cache = None
 _observers = {}
 _plugin_stack = []
 
-# OS-level plugin isolation is deliberately unavailable until plugin code is
-# moved behind a restricted worker process and a narrow IPC protocol. The
-# Python guards below are best-effort compatibility restrictions only.
+# Full OS-level plugin isolation remains unavailable. A narrow, opt-in Linux
+# worker prototype is implemented below, but the Python guards are only
+# best-effort compatibility restrictions and do not provide containment.
 OS_LEVEL_PLUGIN_ISOLATION_SUPPORTED = False
 OS_LEVEL_PLUGIN_ISOLATION_ENABLED = False
+
+# Experimental Linux-only worker entry gate. The production/default state is
+# disabled; this variable is read only when a plugin explicitly declares
+# ``__isolation__ = "worker-v1"``. It does not mark full isolation support.
+LINUX_PLUGIN_WORKER_ENV = "OXD_ENABLE_LINUX_PLUGIN_WORKER"
 
 
 # Log
@@ -413,9 +418,15 @@ class Record:
         self.requirements_done = False
         self.elyx = meta.get("format") == "elyx"
         self.unsupported = []
+        self.worker = None
+        self.worker_thread = None
+        self.worker_stop = None
+        self.worker_starting = False
 
     def info(self):
         enabled = is_enabled(self.id)
+        worker_running = (
+            self.worker is not None and self.worker.process.poll() is None)
         return {
             "id": self.id,
             "name": self.meta.get("name", self.id),
@@ -427,7 +438,9 @@ class Record:
             "safe_mode": _safe_mode,
             "trusted": is_trusted_file(self.path),
             "obfuscated": bool((self.capabilities or {}).get("obfuscation")),
-            "loaded": self.instance is not None or (self.library and self.module is not None),
+            "loaded": self.instance is not None or (self.library and self.module is not None)
+                or worker_running,
+            "starting": bool(self.worker_starting or (self.worker is not None and not worker_running)),
             "library": self.library,
             "error": self.error,
             "installing": self.installing,
@@ -674,6 +687,13 @@ def _activate(record):
         record.error = blocked
         log(f"plugin {record.id} blocked: {blocked}")
         return
+    isolation = record.meta.get("isolation")
+    if isolation == "worker-v1":
+        _activate_linux_worker(record)
+        return
+    if isolation:
+        record.error = "Unsupported plugin isolation mode: " + str(isolation)
+        return
     try:
         if record.instance is None and not record.library:
             import requirements_installer
@@ -714,6 +734,126 @@ def _activate(record):
             _extera.plugins_changed()
         except Exception:
             pass
+
+
+def _activate_linux_worker(record):
+    if not sys.platform.startswith("linux"):
+        record.error = "Isolated worker plugins are currently unsupported on this platform."
+        return
+    if os.environ.get(LINUX_PLUGIN_WORKER_ENV) != "1":
+        record.error = (
+            "Linux worker API v1 is experimental and disabled. Set "
+            + LINUX_PLUGIN_WORKER_ENV
+            + "=1 only for an explicit local security review."
+        )
+        return
+    if _safe_mode:
+        record.error = "OXD_PLUGIN_SAFE_MODE"
+        return
+    if (record.elyx or record.meta.get("is_archive")
+            or not record.path.lower().endswith(".py")):
+        record.error = "Worker API v1 supports only standalone .py plugins."
+        return
+    if record.meta.get("requirements"):
+        record.error = "Worker API v1 does not support external requirements yet."
+        return
+    if record.worker_starting or record.worker_thread is not None:
+        return
+
+    stop = threading.Event()
+    record.worker_stop = stop
+    record.worker_starting = True
+
+    def run():
+        worker = None
+        failure = None
+        clean_exit = False
+        try:
+            import isolation_launcher
+            worker = isolation_launcher.start_worker(
+                record.path,
+                PLUGINS_DIR,
+                record.id,
+                capabilities=("host.log", "settings.get", "settings.set"),
+                cancel_event=stop,
+            )
+            record.worker = worker
+            _extera.run_on_main(lambda: _worker_started(record, worker), 0)
+            while not stop.is_set():
+                frame = worker.handle_next_frame(
+                    timeout=0.25,
+                    return_on_timeout=True,
+                    plugin_id=record.id,
+                    allowed_capabilities=(
+                        "host.log", "settings.get", "settings.set"),
+                    log_callback=lambda plugin_id, message: log(
+                        "[%s] %s" % (plugin_id, message)),
+                    setting_get_callback=lambda plugin_id, key: get_setting(
+                        plugin_id, key),
+                    setting_set_callback=lambda plugin_id, key, value: (
+                        set_setting(plugin_id, key, value) or True),
+                )
+                if frame is None:
+                    continue
+                if frame.get("kind") == "idle":
+                    continue
+                clean_exit = bool(frame.get("ok"))
+                if not clean_exit:
+                    failure = "Isolated plugin worker exited after an error."
+                break
+        except Exception as error:
+            failure = "Isolated plugin worker failed: " + str(error)
+        finally:
+            if worker is not None:
+                try:
+                    worker.close()
+                except Exception:
+                    pass
+            _extera.run_on_main(
+                lambda: _worker_finished(
+                    record, worker, failure, clean_exit, stop.is_set()), 0)
+
+    thread = threading.Thread(
+        target=run,
+        name="oxd-plugin-worker-" + record.id,
+        daemon=True,
+    )
+    record.worker_thread = thread
+    thread.start()
+
+
+def _worker_started(record, worker):
+    if (_records.get(record.id) is not record or record.worker is not worker
+            or (record.worker_stop is not None and record.worker_stop.is_set())):
+        return
+    record.worker_starting = False
+    record.error = None
+    try:
+        _extera.plugins_changed()
+    except Exception:
+        pass
+
+
+def _worker_finished(record, worker, failure, clean_exit, was_stopping):
+    if _records.get(record.id) is not record:
+        return
+    if worker is not None and record.worker is not worker:
+        return
+    record.worker = None
+    record.worker_thread = None
+    record.worker_stop = None
+    record.worker_starting = False
+    if failure and not was_stopping:
+        record.error = failure
+        _set_enabled_state(record.id, False)
+        log("plugin %s worker stopped: %s" % (record.id, failure))
+    elif clean_exit:
+        record.error = "Isolated plugin worker exited."
+        _set_enabled_state(record.id, False)
+    try:
+        _extera.plugins_changed()
+    except Exception:
+        pass
 
 
 _LIBRARIES = {"zwylib": "ZwyLib", "cactuslib": "CactusLib", "plugins_manager": "Plugins Manager"}
@@ -808,6 +948,21 @@ def _install_requirements(record, requirements):
 
 
 def _deactivate(record):
+    if record.worker_stop is not None:
+        record.worker_stop.set()
+    worker = record.worker
+    worker_thread = record.worker_thread
+    if worker_thread is not None and worker_thread is not threading.current_thread():
+        worker_thread.join(timeout=0.75)
+    if worker is not None:
+        try:
+            worker.close(timeout=0.5)
+        except Exception:
+            pass
+    record.worker = None
+    record.worker_thread = None
+    record.worker_stop = None
+    record.worker_starting = False
     if record.instance is not None:
         try:
             with _plugin_context(record.id):
@@ -828,13 +983,16 @@ def _deactivate(record):
 def load_all():
     import oxd_elyx
     for name in sorted(os.listdir(PLUGINS_DIR)) if os.path.isdir(PLUGINS_DIR) else []:
-        if not name.lower().endswith(".plugin") and not oxd_elyx.is_elyx(name):
+        if (not name.lower().endswith((".plugin", ".py"))
+                and not oxd_elyx.is_elyx(name)):
             continue
         path = os.path.join(PLUGINS_DIR, name)
         try:
             meta = read_metadata(path)
         except Exception as e:
             log(f"bad plugin file {name}: {e}")
+            continue
+        if name.lower().endswith(".py") and not meta.get("isolation"):
             continue
         record = Record(path, meta)
         _records[record.id] = record
@@ -1361,9 +1519,20 @@ def _install(args):
     meta = read_metadata(path)
     os.makedirs(PLUGINS_DIR, exist_ok=True)
     import oxd_elyx
-    extension = oxd_elyx.canonical_extension(path) if oxd_elyx.is_elyx(path) else ".plugin"
+    worker_mode = meta.get("isolation") == "worker-v1"
+    if meta.get("isolation") and not worker_mode:
+        raise ValueError("unsupported plugin isolation mode")
+    if worker_mode and (
+        not path.lower().endswith(".py")
+        or oxd_elyx.is_elyx(path)
+        or meta.get("is_archive")
+    ):
+        raise ValueError("worker-v1 installation accepts only standalone .py plugins")
+    extension = (
+        oxd_elyx.canonical_extension(path) if oxd_elyx.is_elyx(path)
+        else ".py" if worker_mode else ".plugin")
     target = os.path.join(PLUGINS_DIR, meta["id"] + extension)
-    for other in (".plugin", ".elyx", ".eaf"):
+    for other in (".plugin", ".elyx", ".eaf", ".py"):
         stale = os.path.join(PLUGINS_DIR, meta["id"] + other)
         if other != extension and os.path.exists(stale):
             try:

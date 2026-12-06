@@ -1,9 +1,8 @@
 """Strict JSON-lines protocol primitives for the isolated plugin worker.
 
 This module deliberately does not launch a worker, import plugin code, or call
-the in-process client bridge. The protocol is a migration boundary: until an
-OS-restricted worker and client-side broker are connected, isolation remains
-unsupported and disabled.
+the in-process client bridge. A narrow, opt-in Linux worker prototype uses
+this protocol; it does not mark full OS-isolation support as available.
 """
 
 import json

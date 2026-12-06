@@ -28,6 +28,7 @@ _METADATA_KEYS: Tuple[str, ...] = (
     "__beta__",
     "__requirements__",
     "__permissions__",
+    "__isolation__",
 )
 
 PERMISSION_UI = "ui"
@@ -362,6 +363,7 @@ def _read_metadata_direct(path: str) -> Dict[str, Any]:
                             path, [str(x) for x in raw_requirements]),
                         "permissions": _validate_permissions(json_data.get("permissions", [])),
                         "permissions_declared": has_perms,
+                        "isolation": json_data.get("isolation"),
                         "is_archive": True,
                     }
         except Exception:
@@ -416,6 +418,7 @@ def _read_metadata_direct(path: str) -> Dict[str, Any]:
         "requirements": requirements,
         "permissions": perms,
         "permissions_declared": declared_perms,
+        "isolation": constants.get("__isolation__"),
         "is_archive": is_archive_file,
     }
 

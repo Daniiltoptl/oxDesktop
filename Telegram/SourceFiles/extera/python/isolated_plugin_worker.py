@@ -2,8 +2,8 @@
 
 Only the client-side launcher may start this module, inside a verified OS
 policy. This script provides no containment of its own; direct execution is
-not a sandbox. The client must keep isolation disabled until it can launch this
-worker with that policy and broker the protocol below.
+not a sandbox. The manager may start it only through the OS policy launcher
+and explicit versioned broker protocol below.
 """
 
 import importlib.util
@@ -266,6 +266,19 @@ def _validate_init(message):
     return plugin_id, capabilities
 
 
+def _validate_control(message):
+    if not isinstance(message, dict) or set(message) != {
+        "version", "kind", "action"
+    }:
+        raise protocol.ProtocolError("invalid worker control message")
+    if (message["version"] != protocol.PROTOCOL_VERSION
+            or isinstance(message["version"], bool)
+            or message["kind"] != "control"
+            or message["action"] not in ("start", "shutdown")):
+        raise protocol.ProtocolError("unsupported worker control message")
+    return message["action"]
+
+
 def _load_plugin(api):
     if not os.path.isfile(PLUGIN_ENTRY) or not PLUGIN_ENTRY.lower().endswith(".py"):
         raise ValueError("isolated API v1 supports a single .py entry point")
@@ -297,6 +310,8 @@ def main(argv=None):
             "plugin_id": plugin_id,
             "capabilities": capabilities,
         })
+        if _validate_control(_read_frame()) != "start":
+            raise protocol.ProtocolError("expected worker start command")
         saved_stdout, saved_stderr = sys.stdout, sys.stderr
         sys.stdout = _PluginLogStream(isolated_plugin_sdk.api)
         sys.stderr = sys.stdout
@@ -305,6 +320,12 @@ def main(argv=None):
         finally:
             sys.stdout.flush()
             sys.stdout, sys.stderr = saved_stdout, saved_stderr
+        _write_frame({
+            "version": protocol.PROTOCOL_VERSION,
+            "kind": "idle",
+        })
+        if _validate_control(_read_frame()) != "shutdown":
+            raise protocol.ProtocolError("expected worker shutdown command")
         _write_frame({
             "version": protocol.PROTOCOL_VERSION,
             "kind": "exit",
@@ -323,7 +344,6 @@ def main(argv=None):
                 "version": protocol.PROTOCOL_VERSION,
                 "kind": "exit",
                 "ok": False,
-                "error": "plugin failed",
             })
         except BaseException:
             pass
