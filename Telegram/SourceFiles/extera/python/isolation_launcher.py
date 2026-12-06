@@ -1,0 +1,326 @@
+"""Fail-closed Linux bwrap launcher for the isolated plugin worker.
+
+This launcher is not wired to the plugin manager yet. Its child protocol is
+limited to isolation_protocol.py; do not replace it with extera_host.Call().
+"""
+
+import os
+import re
+import select
+import signal
+import shutil
+import stat
+import subprocess
+import tempfile
+import time
+
+import isolation_protocol as protocol
+
+
+_PLUGIN_ID = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+_SYSTEM_MOUNTS = ("/usr", "/lib", "/lib64", "/bin")
+_HOST_NAMESPACES = ("net", "pid", "mnt", "user")
+_MAX_PLUGIN_SOURCE = 16 * 1024 * 1024
+_MAX_WORKER_REQUESTS = 4096
+_MAX_WORKER_RUNTIME = 180.0
+
+
+class IsolationUnavailable(RuntimeError):
+    pass
+
+
+class WorkerProcess:
+    """Owns the worker process and its read-only plugin staging directory."""
+
+    def __init__(self, process, staging, deadline):
+        self.process = process
+        self._staging = staging
+        self._deadline = deadline
+        self._requests_handled = 0
+
+    def close(self, timeout=2.0):
+        if self.process.poll() is None:
+            try:
+                os.killpg(self.process.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                self.process.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                try:
+                    os.killpg(self.process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                self.process.wait()
+        self._staging.cleanup()
+
+    def handle_next_frame(
+        self, *, timeout=10.0, plugin_id, allowed_capabilities,
+        log_callback, setting_get_callback, setting_set_callback,
+    ):
+        """Handle one bounded worker request or return its exit frame."""
+        remaining = self._deadline - time.monotonic()
+        if remaining <= 0 or self._requests_handled >= _MAX_WORKER_REQUESTS:
+            self.close()
+            raise IsolationUnavailable("plugin worker exceeded its runtime/request limit")
+        ready, _, _ = select.select([self.process.stdout], [], [], min(timeout, remaining))
+        if not ready:
+            self.close()
+            raise IsolationUnavailable("plugin worker IPC timed out")
+        raw = self.process.stdout.readline(protocol.MAX_FRAME_BYTES + 2)
+        if not raw:
+            self.close()
+            raise IsolationUnavailable("plugin worker closed IPC unexpectedly")
+        try:
+            message = protocol.decode_frame(raw)
+        except protocol.ProtocolError as error:
+            self.close()
+            raise IsolationUnavailable("plugin worker sent a malformed IPC frame") from error
+        if message.get("kind") == "exit":
+            if (
+                set(message) != {"version", "kind", "ok"}
+                or message.get("version") != protocol.PROTOCOL_VERSION
+                or isinstance(message.get("version"), bool)
+                or not isinstance(message.get("ok"), bool)
+            ):
+                self.close()
+                raise IsolationUnavailable("invalid plugin worker exit frame")
+            return message
+        self._requests_handled += 1
+        try:
+            response = protocol.dispatch_capability(
+                raw,
+                plugin_id=plugin_id,
+                allowed_capabilities=allowed_capabilities,
+                log_callback=log_callback,
+                setting_get_callback=setting_get_callback,
+                setting_set_callback=setting_set_callback,
+            )
+        except protocol.ProtocolError as error:
+            self.close()
+            raise IsolationUnavailable("plugin worker sent an invalid capability request") from error
+        self.process.stdin.write(response)
+        self.process.stdin.flush()
+        return None
+
+
+def _read_plugin_snapshot(path, plugin_root):
+    source = os.path.abspath(os.fspath(path))
+    root = os.path.abspath(os.fspath(plugin_root))
+    try:
+        if os.path.commonpath((root, source)) != root:
+            raise IsolationUnavailable("plugin is outside the broker-approved plugin root")
+    except ValueError as error:
+        raise IsolationUnavailable("plugin path is outside the broker-approved root") from error
+    if not source.lower().endswith(".py"):
+        raise IsolationUnavailable("isolated API v1 accepts only a .py entry point")
+    required_flags = ("O_NOFOLLOW", "O_DIRECTORY")
+    if any(not hasattr(os, flag) for flag in required_flags):
+        raise IsolationUnavailable("safe plugin snapshot is unavailable on this platform")
+    try:
+        relative = os.path.relpath(source, root)
+        parts = relative.split(os.sep)
+        if not relative or relative == "." or any(part in ("", ".", "..") for part in parts):
+            raise IsolationUnavailable("invalid plugin path below approved root")
+        directory = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except OSError as error:
+        raise IsolationUnavailable("approved plugin root cannot be opened safely") from error
+    try:
+        for component in parts[:-1]:
+            child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        descriptor = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW, dir_fd=directory)
+        try:
+            info = os.fstat(descriptor)
+            if not stat.S_ISREG(info.st_mode) or info.st_size > _MAX_PLUGIN_SOURCE:
+                raise IsolationUnavailable("plugin source is not a bounded regular file")
+            chunks = []
+            remaining = _MAX_PLUGIN_SOURCE + 1
+            while remaining:
+                chunk = os.read(descriptor, min(1024 * 1024, remaining))
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                remaining -= len(chunk)
+            content = b"".join(chunks)
+            if len(content) > _MAX_PLUGIN_SOURCE:
+                raise IsolationUnavailable("plugin source exceeds size limit")
+            return content
+        finally:
+            os.close(descriptor)
+    finally:
+        os.close(directory)
+
+
+def _append_directory_bind(args, host_path, target):
+    if os.path.isdir(host_path):
+        args.extend(("--dir", target, "--ro-bind", host_path, target))
+
+
+def _linux_command(plugin_snapshot, app_executable, app_dir, runtime_dir,
+                   python_home, bwrap, namespace_fd):
+    args = [
+        bwrap,
+        "--die-with-parent",
+        "--new-session",
+        "--unshare-all",
+        "--unshare-net",
+        "--unshare-pid",
+        "--cap-drop", "ALL",
+        "--size", str(256 * 1024 * 1024),
+        "--tmpfs", "/",
+        "--dir", "/proc",
+        "--proc", "/proc",
+        "--dev", "/dev",
+        "--dir", "/tmp",
+        "--size", str(64 * 1024 * 1024),
+        "--tmpfs", "/tmp",
+        "--dir", "/runtime",
+        "--ro-bind", app_executable, "/runtime/oxd-plugin-worker",
+    ]
+    _append_directory_bind(args, os.path.join(app_dir, "lib"), "/runtime/lib")
+    _append_directory_bind(args, runtime_dir, "/runtime/python")
+    _append_directory_bind(args, python_home, "/runtime/python311")
+    for path in _SYSTEM_MOUNTS:
+        _append_directory_bind(args, path, path)
+    args.extend(("--dir", "/plugin", "--ro-bind", plugin_snapshot, "/plugin"))
+    args.extend((
+        # --file creates the mount target in the new tmpfs root from the empty
+        # /dev/null fd. The following ro-bind replaces that placeholder with
+        # the actual host namespace handle, which the worker compares by inode.
+        "--file", str(namespace_fd), "/host-netns",
+        "--ro-bind", "/proc/1/ns/net", "/host-netns",
+        "--file", str(namespace_fd), "/host-pidns",
+        "--ro-bind", "/proc/1/ns/pid", "/host-pidns",
+        "--file", str(namespace_fd), "/host-mntns",
+        "--ro-bind", "/proc/1/ns/mnt", "/host-mntns",
+        "--file", str(namespace_fd), "/host-userns",
+        "--ro-bind", "/proc/1/ns/user", "/host-userns",
+        "--clearenv",
+        "--setenv", "PATH", "/usr/bin:/bin",
+        "--setenv", "HOME", "/tmp",
+        "--setenv", "TMPDIR", "/tmp",
+        "--setenv", "PYTHONDONTWRITEBYTECODE", "1",
+        "--setenv", "LD_LIBRARY_PATH", "/runtime/lib:/usr/lib:/lib:/lib64",
+        "--remount-ro", "/",
+        "--chdir", "/tmp",
+        "/runtime/oxd-plugin-worker",
+        "--oxd-isolated-plugin-worker",
+    ))
+    return args
+
+
+def start_worker(plugin_path, plugin_root, plugin_id, capabilities=()):
+    """Start one Python entry point inside a verified Linux namespace.
+
+    The returned process speaks bounded JSON-lines over stdin/stdout. The
+    caller must broker every frame through dispatch_capability(), scoped to
+    this plugin, and terminate the process on malformed frames or timeout.
+    Windows and macOS intentionally fail closed until their native launchers
+    exist.
+    """
+    if not sys_platform_linux():
+        raise IsolationUnavailable("OS-level plugin worker is not enabled on this platform")
+    if not isinstance(plugin_id, str) or not _PLUGIN_ID.fullmatch(plugin_id):
+        raise IsolationUnavailable("invalid plugin id")
+    capabilities = list(capabilities)
+    if len(capabilities) != len(set(capabilities)) or any(
+        value not in protocol.CAPABILITIES for value in capabilities
+    ):
+        raise IsolationUnavailable("unsupported or duplicate capability grant")
+
+    bwrap = shutil.which("bwrap")
+    if not bwrap:
+        raise IsolationUnavailable("bubblewrap is not installed")
+    bwrap = os.path.realpath(bwrap)
+    if not os.path.isfile(bwrap) or not os.access(bwrap, os.X_OK):
+        raise IsolationUnavailable("bubblewrap executable is unavailable")
+    bwrap_info = os.stat(bwrap)
+    if bwrap_info.st_uid != 0 or bwrap_info.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+        raise IsolationUnavailable("bubblewrap is not a trusted system executable")
+    directory = os.path.dirname(bwrap)
+    while True:
+        info = os.stat(directory)
+        if info.st_uid != 0 or info.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+            raise IsolationUnavailable("bubblewrap path has an untrusted parent directory")
+        if directory == os.path.dirname(directory):
+            break
+        directory = os.path.dirname(directory)
+
+    executable = os.path.realpath(os.sys.executable or "")
+    app_dir = os.path.dirname(executable)
+    runtime_dir = os.path.join(app_dir, "python")
+    python_home = os.path.join(app_dir, "python311")
+    if not executable or not os.path.isfile(executable) or not os.path.isdir(runtime_dir):
+        raise IsolationUnavailable("packaged worker runtime is incomplete")
+    if not os.path.isdir("/proc/1/ns"):
+        raise IsolationUnavailable("host namespace handles are unavailable")
+    for namespace in _HOST_NAMESPACES:
+        if not os.path.exists("/proc/1/ns/" + namespace):
+            raise IsolationUnavailable("host %s namespace handle is unavailable" % namespace)
+
+    snapshot = _read_plugin_snapshot(plugin_path, plugin_root)
+    staging = tempfile.TemporaryDirectory(prefix="oxd-isolated-plugin-")
+    namespace_fd = os.open(os.devnull, os.O_RDONLY)
+    process = None
+    try:
+        snapshot_path = os.path.join(staging.name, "main.py")
+        with open(snapshot_path, "xb") as output:
+            output.write(snapshot)
+        os.chmod(snapshot_path, 0o400)
+        command = _linux_command(
+            snapshot_path, executable, app_dir, runtime_dir, python_home,
+            bwrap, namespace_fd)
+        process = subprocess.Popen(
+            command,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            bufsize=0,
+            close_fds=True,
+            pass_fds=(namespace_fd,),
+            start_new_session=True,
+        )
+        os.close(namespace_fd)
+        namespace_fd = -1
+        init = {
+            "version": protocol.PROTOCOL_VERSION,
+            "kind": "init",
+            "plugin_id": plugin_id,
+            "capabilities": capabilities,
+        }
+        process.stdin.write(protocol.encode_frame(init))
+        process.stdin.flush()
+        worker = WorkerProcess(
+            process, staging, time.monotonic() + _MAX_WORKER_RUNTIME)
+        ready, _, _ = select.select([process.stdout], [], [], 5.0)
+        if not ready:
+            raise IsolationUnavailable("plugin worker did not become ready")
+        raw_ready = process.stdout.readline(protocol.MAX_FRAME_BYTES + 2)
+        ready_message = protocol.decode_frame(raw_ready)
+        if (
+            set(ready_message) != {"version", "kind", "plugin_id", "capabilities"}
+            or ready_message.get("version") != protocol.PROTOCOL_VERSION
+            or isinstance(ready_message.get("version"), bool)
+            or ready_message.get("kind") != "ready"
+            or ready_message.get("plugin_id") != plugin_id
+            or ready_message.get("capabilities") != capabilities
+        ):
+            raise IsolationUnavailable("plugin worker returned an invalid ready handshake")
+        return worker
+    except Exception:
+        if namespace_fd >= 0:
+            os.close(namespace_fd)
+        if process is not None and process.poll() is None:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.wait()
+        staging.cleanup()
+        raise
+
+
+def sys_platform_linux():
+    return os.name == "posix" and os.path.exists("/proc/self/ns/net")

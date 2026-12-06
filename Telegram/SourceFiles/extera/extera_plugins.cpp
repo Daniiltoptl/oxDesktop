@@ -57,6 +57,19 @@
 #ifdef Q_OS_WIN
 #include <windows.h>
 #endif // Q_OS_WIN
+#ifdef Q_OS_LINUX
+#include <cerrno>
+#include <cstddef>
+#include <cstdint>
+#include <linux/audit.h>
+#include <linux/filter.h>
+#include <linux/sched.h>
+#include <linux/seccomp.h>
+#include <sys/prctl.h>
+#include <sys/resource.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#endif // Q_OS_LINUX
 #include <QtCore/QJsonArray>
 #include <QtCore/QJsonDocument>
 #include <QtGui/QClipboard>
@@ -103,6 +116,198 @@ State &Instance() {
 
 std::atomic<bool> BypassFlag = false;
 std::atomic<int64> CurrentDialog = 0;
+
+#ifdef Q_OS_LINUX
+[[nodiscard]] bool InstallWorkerSyscallFilter() {
+#if !defined(__x86_64__) && !defined(__aarch64__)
+	return false;
+#else
+	auto filter = std::vector<sock_filter>();
+	const auto statement = [&](uint16_t code, uint32_t value) {
+		filter.push_back(sock_filter{ code, 0, 0, value });
+	};
+	const auto jump = [&](uint16_t code, uint32_t value, uint8_t yes, uint8_t no) {
+		filter.push_back(sock_filter{ code, yes, no, value });
+	};
+	statement(BPF_LD | BPF_W | BPF_ABS,
+		offsetof(struct seccomp_data, arch));
+#if defined(__x86_64__)
+	jump(BPF_JMP | BPF_JEQ | BPF_K, AUDIT_ARCH_X86_64, 1, 0);
+#else
+	jump(BPF_JMP | BPF_JEQ | BPF_K, AUDIT_ARCH_AARCH64, 1, 0);
+#endif
+	statement(BPF_RET | BPF_K, SECCOMP_RET_KILL_PROCESS);
+	statement(BPF_LD | BPF_W | BPF_ABS,
+		offsetof(struct seccomp_data, nr));
+#if defined(__x86_64__)
+	jump(BPF_JMP | BPF_JSET | BPF_K, __X32_SYSCALL_BIT, 0, 1);
+	statement(BPF_RET | BPF_K, SECCOMP_RET_KILL_PROCESS);
+#endif
+	const auto deny = [&](int number, uint32_t error = EPERM) {
+		jump(BPF_JMP | BPF_JEQ | BPF_K,
+			uint32_t(number), 0, 1);
+		statement(BPF_RET | BPF_K,
+			SECCOMP_RET_ERRNO | (error & SECCOMP_RET_DATA));
+	};
+	for (const auto number : {
+		#ifdef __NR_socket
+		__NR_socket,
+		#endif
+		#ifdef __NR_socketpair
+		__NR_socketpair,
+		#endif
+		#ifdef __NR_connect
+		__NR_connect,
+		#endif
+		#ifdef __NR_bind
+		__NR_bind,
+		#endif
+		#ifdef __NR_listen
+		__NR_listen,
+		#endif
+		#ifdef __NR_accept
+		__NR_accept,
+		#endif
+		#ifdef __NR_accept4
+		__NR_accept4,
+		#endif
+		#ifdef __NR_sendto
+		__NR_sendto,
+		#endif
+		#ifdef __NR_recvfrom
+		__NR_recvfrom,
+		#endif
+		#ifdef __NR_sendmsg
+		__NR_sendmsg,
+		#endif
+		#ifdef __NR_recvmsg
+		__NR_recvmsg,
+		#endif
+		#ifdef __NR_execve
+		__NR_execve,
+		#endif
+		#ifdef __NR_execveat
+		__NR_execveat,
+		#endif
+		#ifdef __NR_fork
+		__NR_fork,
+		#endif
+		#ifdef __NR_vfork
+		__NR_vfork,
+		#endif
+		#ifdef __NR_unshare
+		__NR_unshare,
+		#endif
+		#ifdef __NR_setns
+		__NR_setns,
+		#endif
+		#ifdef __NR_mount
+		__NR_mount,
+		#endif
+		#ifdef __NR_umount2
+		__NR_umount2,
+		#endif
+		#ifdef __NR_pivot_root
+		__NR_pivot_root,
+		#endif
+		#ifdef __NR_ptrace
+		__NR_ptrace,
+		#endif
+		#ifdef __NR_process_vm_readv
+		__NR_process_vm_readv,
+		#endif
+		#ifdef __NR_process_vm_writev
+		__NR_process_vm_writev,
+		#endif
+		#ifdef __NR_io_uring_setup
+		__NR_io_uring_setup,
+		#endif
+		#ifdef __NR_io_uring_enter
+		__NR_io_uring_enter,
+		#endif
+		#ifdef __NR_io_uring_register
+		__NR_io_uring_register,
+		#endif
+		#ifdef __NR_bpf
+		__NR_bpf,
+		#endif
+		#ifdef __NR_perf_event_open
+		__NR_perf_event_open,
+		#endif
+		#ifdef __NR_open_by_handle_at
+		__NR_open_by_handle_at,
+		#endif
+		#ifdef __NR_name_to_handle_at
+		__NR_name_to_handle_at,
+		#endif
+		#ifdef __NR_keyctl
+		__NR_keyctl,
+		#endif
+		#ifdef __NR_add_key
+		__NR_add_key,
+		#endif
+		#ifdef __NR_request_key
+		__NR_request_key,
+		#endif
+		#ifdef __NR_open_tree
+		__NR_open_tree,
+		#endif
+		#ifdef __NR_move_mount
+		__NR_move_mount,
+		#endif
+		#ifdef __NR_fsopen
+		__NR_fsopen,
+		#endif
+		#ifdef __NR_fsconfig
+		__NR_fsconfig,
+		#endif
+		#ifdef __NR_fsmount
+		__NR_fsmount,
+		#endif
+		#ifdef __NR_mount_setattr
+		__NR_mount_setattr,
+		#endif
+		#ifdef __NR_pidfd_open
+		__NR_pidfd_open,
+		#endif
+		#ifdef __NR_pidfd_getfd
+		__NR_pidfd_getfd,
+		#endif
+	}) {
+		deny(number);
+	}
+#ifdef __NR_clone3
+	deny(__NR_clone3, ENOSYS);
+#endif
+#ifdef __NR_clone
+	jump(BPF_JMP | BPF_JEQ | BPF_K, __NR_clone, 0, 3);
+	statement(BPF_LD | BPF_W | BPF_ABS,
+		offsetof(struct seccomp_data, args[0]));
+	jump(BPF_JMP | BPF_JSET | BPF_K, CLONE_THREAD, 1, 0);
+	statement(BPF_RET | BPF_K, SECCOMP_RET_ERRNO | EPERM);
+#endif
+	statement(BPF_RET | BPF_K, SECCOMP_RET_ALLOW);
+	const auto program = sock_fprog{
+		static_cast<unsigned short>(filter.size()),
+		filter.data(),
+	};
+	return prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) == 0
+		&& prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &program) == 0;
+#endif
+}
+
+[[nodiscard]] bool ApplyWorkerResourceLimits() {
+	const auto set = [](int resource, rlim_t value) {
+		const auto limits = rlimit{ value, value };
+		return setrlimit(resource, &limits) == 0;
+	};
+	return set(RLIMIT_CORE, 0)
+		&& set(RLIMIT_CPU, 120)
+		&& set(RLIMIT_FSIZE, 16 * 1024 * 1024)
+		&& set(RLIMIT_NOFILE, 128)
+		&& set(RLIMIT_AS, 2ULL * 1024 * 1024 * 1024);
+}
+#endif // Q_OS_LINUX
 
 class Gil final {
 public:
@@ -1152,6 +1357,73 @@ bool Available() {
 	return QFile::exists(RuntimePath() + u"extera/extera_host.py"_q)
 		|| QFile::exists(RuntimePath() + u"extera_host.py"_q);
 #endif // Q_OS_WIN
+}
+
+int RunIsolatedWorker() {
+        // This entry point is only a CPython host. The Python worker verifies
+        // that its OS policy is active before it executes any plugin code.
+        // It intentionally does not register `_extera` or expose client APIs.
+#ifdef Q_OS_LINUX
+        if (!ApplyWorkerResourceLimits() || !InstallWorkerSyscallFilter()) {
+                return 77;
+        }
+#endif // Q_OS_LINUX
+        if (!InitInterpreter(RuntimePath())) {
+                return 70;
+        }
+        const auto argv = PyList_New(1);
+        if (!argv) {
+                PyErr_Print();
+                Py_FinalizeEx();
+                return 70;
+        }
+        const auto appArg = PyUnicode_FromString("oxDesktop-plugin-worker");
+        if (!appArg) {
+                Py_XDECREF(appArg);
+                Py_DECREF(argv);
+                PyErr_Print();
+                Py_FinalizeEx();
+                return 70;
+        }
+        PyList_SET_ITEM(argv, 0, appArg);
+        if (PySys_SetObject("argv", argv) != 0) {
+                Py_DECREF(argv);
+                PyErr_Print();
+                Py_FinalizeEx();
+                return 70;
+        }
+        Py_DECREF(argv);
+        const auto module = PyImport_ImportModule("isolated_plugin_worker");
+        if (!module) {
+                PyErr_Print();
+                Py_FinalizeEx();
+                return 70;
+        }
+        const auto main = PyObject_GetAttrString(module, "main");
+        Py_DECREF(module);
+        if (!main || !PyCallable_Check(main)) {
+                Py_XDECREF(main);
+                PyErr_Print();
+                Py_FinalizeEx();
+                return 70;
+        }
+        const auto result = PyObject_CallNoArgs(main);
+        Py_DECREF(main);
+        int exitCode = 70;
+        if (result) {
+                const auto code = PyLong_AsLong(result);
+                if (!PyErr_Occurred()) {
+                        exitCode = int(code);
+                }
+                Py_DECREF(result);
+        }
+        if (PyErr_Occurred()) {
+                PyErr_Print();
+        }
+        if (Py_FinalizeEx() < 0 && exitCode == 0) {
+                exitCode = 120;
+        }
+        return exitCode;
 }
 
 bool Started() {

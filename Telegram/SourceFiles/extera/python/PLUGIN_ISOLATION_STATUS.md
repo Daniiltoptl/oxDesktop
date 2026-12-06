@@ -34,6 +34,19 @@ or broker its IPC, and no OS policy launcher is integrated. The worker script
 must not be started directly; it does not provide containment itself. The
 feature remains unsupported and disabled everywhere.
 
+## Platform implementation status
+
+| Platform | Implemented pieces | Missing before support can be enabled |
+| --- | --- | --- |
+| Linux x86_64/aarch64 | A fail-closed bwrap command builder; tmpfs-only root and bounded temporary mounts; unshared user/PID/mount/network namespaces; read-only system/runtime mounts and a single-file plugin snapshot; worker-side namespace/mount verification; a C++ seccomp filter blocking network sockets, process execution, namespace/mount changes, io_uring and process inspection; CPU, address-space, file-size and descriptor limits. | The client does not call the launcher, broker the request/response loop, or surface worker lifecycle. bwrap, user namespaces and proc namespace handles must be available. Other Linux architectures remain gated. |
+| Windows | Worker-side checks for an AppContainer token with no optional capabilities and a Job Object requiring kill-on-close and active-process limit 1. | No `CreateProcessW` `STARTUPINFOEX`/`PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` launcher, pipe broker, or narrowly scoped ACL setup/restoration for the executable, Python runtime and plugin entrypoint exists yet. Windows remains gated. |
+| macOS | None. | No equivalent OS profile and worker verifier. Remains gated. |
+
+The Linux launcher is source-only in this revision and was not executed in this
+Windows workspace. Python syntax checks passed; no client build or runtime
+isolation test was run. These checks do not prove the Linux policy works on a
+target system, so Linux support also remains disabled.
+
 ## Why a launcher alone is insufficient
 
 Starting the existing embedded runtime inside another restricted process

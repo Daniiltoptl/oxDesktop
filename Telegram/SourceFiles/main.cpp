@@ -6,6 +6,9 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "core/launcher.h"
+#include "extera/extera_plugins.h"
+
+#include <cstring>
 
 extern "C" {
 #include <openssl/crypto.h>
@@ -24,6 +27,13 @@ Q_IMPORT_PLUGIN(QSchannelBackend)
 #endif
 
 int main(int argc, char *argv[]) {
+        // The restricted plugin worker uses the same embedded CPython runtime
+        // but exits before Qt, Telegram networking, or the client API bridge
+        // is initialized. Its Python entry point must verify the OS boundary.
+        if (argc == 2
+                && std::strcmp(argv[1], "--oxd-isolated-plugin-worker") == 0) {
+                return Extera::Plugins::RunIsolatedWorker();
+        }
 #if defined(_WIN32)
 	Q_INIT_RESOURCE(gui_shaders);
 	Q_INIT_RESOURCE(qpdf);

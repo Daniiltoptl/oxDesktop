@@ -10,6 +10,7 @@ import importlib.util
 import io
 import os
 import sys
+import threading
 import traceback
 
 import isolation_protocol as protocol
@@ -18,6 +19,7 @@ import isolated_plugin_sdk
 
 MAX_CAPABILITIES = protocol.CAPABILITIES
 _IPC_STDOUT = sys.stdout
+PLUGIN_ENTRY = r"C:\oxd\plugin.py" if sys.platform == "win32" else "/plugin/main.py"
 
 
 def _read_frame():
@@ -38,23 +40,26 @@ class _PluginLogStream(io.TextIOBase):
     def __init__(self, api):
         self._api = api
         self._pending = ""
+        self._lock = threading.Lock()
 
     def write(self, text):
-        text = str(text)
-        self._pending += text
-        while "\n" in self._pending:
-            line, self._pending = self._pending.split("\n", 1)
-            if line:
-                self._api.log(line)
-        if len(self._pending) >= protocol.MAX_LOG_CHARS:
-            self._api.log(self._pending[:protocol.MAX_LOG_CHARS])
-            self._pending = self._pending[protocol.MAX_LOG_CHARS:]
-        return len(text)
+        with self._lock:
+            text = str(text)
+            self._pending += text
+            while "\n" in self._pending:
+                line, self._pending = self._pending.split("\n", 1)
+                if line:
+                    self._api.log(line)
+            if len(self._pending) >= protocol.MAX_LOG_CHARS:
+                self._api.log(self._pending[:protocol.MAX_LOG_CHARS])
+                self._pending = self._pending[protocol.MAX_LOG_CHARS:]
+            return len(text)
 
     def flush(self):
-        if self._pending:
-            self._api.log(self._pending[:protocol.MAX_LOG_CHARS])
-            self._pending = ""
+        with self._lock:
+            if self._pending:
+                self._api.log(self._pending[:protocol.MAX_LOG_CHARS])
+                self._pending = ""
 
 
 class _Transport:
@@ -62,18 +67,181 @@ class _Transport:
         self.plugin_id = plugin_id
         self.capabilities = frozenset(capabilities)
         self.next_id = 1
+        self.lock = threading.Lock()
 
     def call(self, capability, args):
         if capability not in self.capabilities:
             raise PermissionError("capability is not granted")
-        request_id = self.next_id
-        self.next_id += 1
-        _write_frame(protocol.validate_request(protocol.decode_frame(
-            protocol.request(request_id, capability, args))))
-        response = protocol.validate_response(_read_frame(), request_id)
-        if not response["ok"]:
-            raise PermissionError(response["error"])
-        return response["result"]
+        with self.lock:
+            request_id = self.next_id
+            self.next_id += 1
+            _write_frame(protocol.validate_request(protocol.decode_frame(
+                protocol.request(request_id, capability, args))))
+            response = protocol.validate_response(_read_frame(), request_id)
+            if not response["ok"]:
+                raise PermissionError(response["error"])
+            return response["result"]
+
+
+def _verify_os_boundary():
+    """Refuse to execute plugin code unless minimum OS confinement is visible."""
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel32.IsProcessInJob.argtypes = (
+            wintypes.HANDLE, wintypes.HANDLE, ctypes.POINTER(wintypes.BOOL))
+        kernel32.IsProcessInJob.restype = wintypes.BOOL
+        kernel32.QueryInformationJobObject.argtypes = (
+            wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+            ctypes.POINTER(wintypes.DWORD))
+        kernel32.QueryInformationJobObject.restype = wintypes.BOOL
+        kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        kernel32.CloseHandle.restype = wintypes.BOOL
+        advapi32.OpenProcessToken.argtypes = (
+            wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE))
+        advapi32.OpenProcessToken.restype = wintypes.BOOL
+        advapi32.GetTokenInformation.argtypes = (
+            wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+            ctypes.POINTER(wintypes.DWORD))
+        advapi32.GetTokenInformation.restype = wintypes.BOOL
+        token = wintypes.HANDLE()
+        if not advapi32.OpenProcessToken(
+            kernel32.GetCurrentProcess(), 0x0008, ctypes.byref(token)
+        ):
+            raise PermissionError("worker process token cannot be inspected")
+        try:
+            value = wintypes.DWORD()
+            size = wintypes.DWORD()
+            # TokenIsAppContainer = 29. A normal/restricted desktop token is
+            # not accepted as a substitute for an AppContainer identity.
+            if not advapi32.GetTokenInformation(
+                token, 29, ctypes.byref(value), ctypes.sizeof(value), ctypes.byref(size)
+            ) or not value.value:
+                raise PermissionError("worker is not running in an AppContainer")
+            # TokenCapabilities = 30; the no-network profile has no optional
+            # capabilities. Reject profiles that grant any capability.
+            needed = wintypes.DWORD()
+            advapi32.GetTokenInformation(token, 30, None, 0, ctypes.byref(needed))
+            if needed.value:
+                groups = ctypes.create_string_buffer(needed.value)
+                if not advapi32.GetTokenInformation(
+                    token, 30, groups, needed.value, ctypes.byref(needed)
+                ):
+                    raise PermissionError("worker capability list cannot be inspected")
+                count = ctypes.cast(groups, ctypes.POINTER(wintypes.DWORD)).contents.value
+                if count:
+                    raise PermissionError("worker AppContainer has optional capabilities")
+            in_job = wintypes.BOOL()
+            if not kernel32.IsProcessInJob(kernel32.GetCurrentProcess(), None, ctypes.byref(in_job)) or not in_job.value:
+                raise PermissionError("worker is not assigned to a Job Object")
+            class _BasicJobLimits(ctypes.Structure):
+                _fields_ = (
+                    ("per_process_time", ctypes.c_longlong),
+                    ("per_job_time", ctypes.c_longlong),
+                    ("flags", wintypes.DWORD),
+                    ("minimum_working_set", ctypes.c_size_t),
+                    ("maximum_working_set", ctypes.c_size_t),
+                    ("active_process_limit", wintypes.DWORD),
+                    ("affinity", ctypes.c_size_t),
+                    ("priority_class", wintypes.DWORD),
+                    ("scheduling_class", wintypes.DWORD),
+                )
+
+            limits = _BasicJobLimits()
+            if not kernel32.QueryInformationJobObject(
+                None, 2, ctypes.byref(limits), ctypes.sizeof(limits), None
+            ):
+                raise PermissionError("worker Job Object limits cannot be inspected")
+            required_limits = 0x00002000 | 0x00000008
+            if (limits.flags & required_limits) != required_limits or limits.active_process_limit != 1:
+                raise PermissionError("worker Job Object kill/resource limits are missing")
+        finally:
+            kernel32.CloseHandle(token)
+        if os.path.realpath(PLUGIN_ENTRY).lower() != PLUGIN_ENTRY.lower():
+            raise PermissionError("worker plugin path is not the fixed broker mount")
+        return
+
+    if sys.platform.startswith("linux"):
+        # The launcher builds a tmpfs root and binds the host network namespace
+        # handle read-only at /host-netns. A distinct network namespace plus
+        # no interfaces except loopback verifies the worker has no route to
+        # host or external networks. The broker still owns the trusted policy.
+        root_mount = None
+        with open("/proc/self/mountinfo", encoding="ascii") as mounts:
+            for line in mounts:
+                fields = line.split()
+                if len(fields) > 6 and fields[4] == "/":
+                    separator = fields.index("-")
+                    root_mount = fields[separator + 1]
+                    break
+        if root_mount != "tmpfs":
+            raise PermissionError("worker root is not the isolated tmpfs mount")
+        for namespace in ("net", "pid", "mnt", "user"):
+            worker_ns = os.stat("/proc/self/ns/" + namespace)
+            host_ns = os.stat("/host-" + namespace + "ns")
+            if (worker_ns.st_dev, worker_ns.st_ino) == (host_ns.st_dev, host_ns.st_ino):
+                raise PermissionError("worker %s namespace is not isolated" % namespace)
+        with open("/proc/net/dev", encoding="ascii") as devices:
+            interface_names = [
+                line.split(":", 1)[0].strip()
+                for line in devices.readlines()[2:]
+                if ":" in line
+            ]
+        if any(name != "lo" for name in interface_names):
+            raise PermissionError("worker network namespace exposes an interface")
+        mounts = {}
+        with open("/proc/self/mountinfo", encoding="ascii") as source:
+            for line in source:
+                fields = line.split()
+                if len(fields) < 10 or "-" not in fields:
+                    raise PermissionError("worker mount table is malformed")
+                mountpoint = fields[4]
+                for encoded, decoded in (("\\040", " "), ("\\011", "\t"), ("\\134", "\\")):
+                    mountpoint = mountpoint.replace(encoded, decoded)
+                separator = fields.index("-")
+                super_options = fields[separator + 3].split(",") if len(fields) > separator + 3 else []
+                mounts[mountpoint] = (
+                    fields[5].split(","), fields[separator + 1], super_options)
+        allowed_mounts = {
+            "/", "/proc", "/dev", "/tmp", "/usr", "/lib", "/lib64", "/bin",
+            "/runtime", "/runtime/lib", "/runtime/python", "/runtime/python311",
+            "/runtime/oxd-plugin-worker", "/plugin", "/host-netns", "/host-pidns",
+            "/host-mntns", "/host-userns",
+        }
+        if set(mounts) - allowed_mounts:
+            raise PermissionError("worker exposes an unapproved mount")
+        required_mounts = {
+            "/", "/proc", "/dev", "/tmp", "/runtime/oxd-plugin-worker",
+            "/runtime/python", "/plugin", "/host-netns", "/host-pidns",
+            "/host-mntns", "/host-userns",
+        }
+        if not required_mounts.issubset(mounts):
+            raise PermissionError("worker is missing a required isolated mount")
+        if mounts.get("/plugin", ([], "", []))[0].count("ro") != 1:
+            raise PermissionError("plugin staging directory is not mounted read-only")
+        if mounts.get("/runtime/oxd-plugin-worker", ([], "", []))[0].count("ro") != 1:
+            raise PermissionError("worker executable is not mounted read-only")
+        immutable_mounts = allowed_mounts - {"/proc", "/dev", "/tmp"}
+        if any("ro" not in mounts[path][0] for path in immutable_mounts if path in mounts):
+            raise PermissionError("worker runtime or namespace mount is writable")
+        if mounts.get("/", ([], "", []))[1] != "tmpfs" or mounts.get("/tmp", ([], "", []))[1] != "tmpfs":
+            raise PermissionError("worker temporary filesystems are missing")
+        if "ro" not in mounts["/"][0]:
+            raise PermissionError("worker root filesystem is writable")
+        for path, (options, _, _) in mounts.items():
+            if "rw" in options and path not in ("/tmp", "/dev", "/proc"):
+                raise PermissionError("worker has an unapproved writable mount")
+        for path, limit in (("/", 256 * 1024 * 1024), ("/tmp", 64 * 1024 * 1024)):
+            size_options = [option for option in mounts[path][2] if option.startswith("size=")]
+            if not size_options or int(size_options[0].split("=", 1)[1]) > limit:
+                raise PermissionError("worker temporary filesystem limit is missing")
+        return
+
+    raise PermissionError("OS-level plugin isolation is unsupported on this platform")
 
 
 def _validate_init(message):
@@ -98,10 +266,10 @@ def _validate_init(message):
     return plugin_id, capabilities
 
 
-def _load_plugin(path, api):
-    if not os.path.isfile(path) or not path.lower().endswith(".py"):
+def _load_plugin(api):
+    if not os.path.isfile(PLUGIN_ENTRY) or not PLUGIN_ENTRY.lower().endswith(".py"):
         raise ValueError("isolated API v1 supports a single .py entry point")
-    spec = importlib.util.spec_from_file_location("oxd_isolated_plugin", path)
+    spec = importlib.util.spec_from_file_location("oxd_isolated_plugin", PLUGIN_ENTRY)
     if spec is None or spec.loader is None:
         raise ImportError("cannot load isolated plugin entry point")
     module = importlib.util.module_from_spec(spec)
@@ -116,18 +284,24 @@ def _load_plugin(path, api):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
-    if len(argv) != 1:
+    if argv:
         return 64
-    plugin_path = os.path.abspath(argv[0])
     try:
+        _verify_os_boundary()
         plugin_id, capabilities = _validate_init(_read_frame())
         transport = _Transport(plugin_id, capabilities)
         isolated_plugin_sdk._install_transport(transport)
+        _write_frame({
+            "version": protocol.PROTOCOL_VERSION,
+            "kind": "ready",
+            "plugin_id": plugin_id,
+            "capabilities": capabilities,
+        })
         saved_stdout, saved_stderr = sys.stdout, sys.stderr
         sys.stdout = _PluginLogStream(isolated_plugin_sdk.api)
         sys.stderr = sys.stdout
         try:
-            _load_plugin(plugin_path, isolated_plugin_sdk.api)
+            _load_plugin(isolated_plugin_sdk.api)
         finally:
             sys.stdout.flush()
             sys.stdout, sys.stderr = saved_stdout, saved_stderr
