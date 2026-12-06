@@ -36,10 +36,11 @@ only a standalone `.py` file declaring `__isolation__ = "worker-v1"` can use
 it. The manager launches a separate worker, brokers only the three protocol
 capabilities above, and tears it down on disable/reload/safe mode. The manager
 does not pass `_extera`, client objects, generic method dispatch, plugin UI,
-event hooks, or arbitrary paths through IPC. This prototype is opt-in through
-the process environment variable `OXD_ENABLE_LINUX_PLUGIN_WORKER=1`; it is
-off by default and is not reported as full isolation support. Windows and
-macOS fail closed. The worker script must not be started directly; it does not
+event hooks, or arbitrary paths through IPC. The Linux worker path is
+hard-gated off until its OS policy passes Linux runtime negative-access and
+lifecycle checks; environment variables cannot enable it. It is not reported
+as full isolation support. Windows and macOS fail closed. The worker script
+must not be started directly; it does not
 provide containment itself.
 
 Worker v1 accepts only a standalone source file with no external requirements.
@@ -48,7 +49,7 @@ idle -> shutdown -> exit`. Frames are capped at 64 KiB; the broker accepts no
 generic call message. Startup has a 5-second launcher handshake and a
 15-second `on_start` deadline, the process is limited to 180 seconds and
 4,096 requests, and IPC reads/writes are nonblocking with bounded timeouts.
-If the platform, gate, entrypoint, or requirements check rejects a worker,
+If the platform, verification gate, entrypoint, or requirements check rejects a worker,
 the host clears its enabled state instead of leaving a non-running plugin
 marked enabled.
 The C++ worker syscall filter denies all `clone`/thread creation because this
@@ -62,13 +63,15 @@ settings. Lifecycle callbacks carry a per-run stop-event identity so a late
 worker cannot overwrite a restarted plugin's state, and process teardown is
 owned by one broker thread after cancellation, avoiding competing IPC readers
 or duplicate shutdown commands. The worker process close itself is idempotent
-under the IPC lock. The environment gate remains off by default.
+under the IPC lock. Runtime activation is hard-gated off in source until Linux
+negative-access/lifecycle checks have been run; an environment variable cannot
+enable the unverified worker.
 
 ## Platform implementation status
 
 | Platform | Implemented pieces | Missing before support can be enabled |
 | --- | --- | --- |
-| Linux x86_64/aarch64 | The manager calls the bwrap launcher and brokers versioned JSONL for `host.log` and plugin-scoped `settings.get/set`; strict frame/schema validation; safe source snapshot via a sealed anonymous memfd after descriptor-relative path checks under the approved plugin root; standalone source is size-checked before metadata parsing; unshared user/PID/mount/network namespaces; bounded tmpfs root and `/tmp`; read-only runtime/system mounts and the single plugin source file; worker-side namespace/mount verification; C++ seccomp blocking network sockets, process/thread creation, exec, namespace/mount changes, io_uring and process inspection; CPU, address-space, file-size and descriptor limits; sanitized environment for the launcher and clear child environment; bounded startup/runtime/IPC and process-group teardown. Launcher rejects root execution. Runtime paths must remain beneath the executable directory; missing `python311/lib` fails before worker startup. The worker verifies the Python runtime mount and accepts kernel tmpfs size suffixes while enforcing byte limits. | Experimental gate remains off by default and the worker path has not been runtime-tested on Linux. Other architectures fail closed. bwrap, user namespaces and proc namespace handles must be available. Only standalone `.py` plugins with no external requirements and a synchronous `on_start(api)` are supported by this prototype. The host cannot broker UI, client actions, hooks, event callbacks, legacy Java APIs, or background threads. |
+| Linux x86_64/aarch64 | The manager has a source-level bwrap launcher and versioned JSONL broker for `host.log` and plugin-scoped `settings.get/set`; strict frame/schema validation; safe source snapshot via a sealed anonymous memfd after descriptor-relative path checks under the approved plugin root; standalone source is size-checked before metadata parsing; unshared user/PID/mount/network namespaces; bounded tmpfs root and `/tmp`; read-only runtime/system mounts and the single plugin source file; worker-side namespace/mount verification; C++ seccomp blocking network sockets, process/thread creation, exec, namespace/mount changes, io_uring and process inspection; CPU, address-space, file-size and descriptor limits; sanitized environment and bounded startup/runtime/IPC teardown. This source path has not been run on Linux, so plugin activation is hard-gated off in code. Other architectures fail closed. bwrap, user namespaces and proc namespace handles must be available. Only standalone `.py` plugins without external requirements and with synchronous `on_start(api)` are implemented. The host cannot broker UI, client actions, hooks, event callbacks, legacy Java APIs, or background threads. |
 | Windows | Worker-side verification code checks for an AppContainer token with no optional capabilities and a Job Object requiring kill-on-close and active-process limit 1. This verifies a process after launch; it does not create that boundary. | No native `CreateProcessW` + `STARTUPINFOEX` + `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` launcher exists. AppContainer with an empty capability list cannot read the shared installed executable/runtime by default. Granting the per-worker SID access to the shared install tree would mutate persistent ACLs and needs crash-safe restoration, so it is intentionally not attempted. A correct design needs a private per-run copy of the executable, its dependent DLL closure, and the complete `python/` runtime; a protected per-run staging DACL granting that unique SID read/execute only; an IPC transport that works with Windows pipe handles (the existing `select`/`killpg` implementation is POSIX-only); and Job assignment/limits before resuming the suspended child. Until that is implemented and negatively tested on Windows, all worker plugins fail closed there. |
 | macOS | None. | No equivalent OS profile and worker verifier. Remains gated. |
 
@@ -76,7 +79,7 @@ The Linux launcher and manager broker are source-only in this revision and
 were not executed in this Windows workspace. Python syntax checks and static
 diff checks may be run, but no client build or runtime isolation test was run.
 These checks do not prove the Linux policy works on a target system; keep the
-experimental environment gate off until Linux negative-access and lifecycle
+runtime verification gate closed until Linux negative-access and lifecycle
 checks pass. No Windows native launcher exists: AppContainer token checks in
 the worker do not launch or constrain a process by themselves.
 
@@ -110,9 +113,9 @@ the worker do not launch or constrain a process by themselves.
    call Qt/UI code from the broker thread.
 
 Run these checks only in a disposable, unprivileged Linux x86_64/aarch64
-environment with bubblewrap available and the explicit
-`OXD_ENABLE_LINUX_PLUGIN_WORKER=1` gate set for the test. Restore the gate to
-off afterward. These checks are a prerequisite for any support claim.
+environment with bubblewrap available. A maintainer must explicitly enable
+the source gate for the test and restore it to false afterward. These checks
+are a prerequisite for any support claim.
 
 ## Why a launcher alone is insufficient
 
@@ -158,6 +161,6 @@ would recreate the same authority across IPC and defeat the isolation.
 
 Keep full OS-isolation support disabled on every platform until the worker,
 capability broker, OS policy enforcement, and negative-access verification
-are implemented and verified together. The Linux environment variable is an
-explicit prototype gate only, never a support claim or an ordinary UI toggle.
+are implemented and verified together. The source runtime gate remains false
+until those checks pass; it is not user-configurable.
 A Python-level block list must not be surfaced as an isolated/safe mode.

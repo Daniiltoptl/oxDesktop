@@ -41,10 +41,10 @@ _plugin_stack = []
 OS_LEVEL_PLUGIN_ISOLATION_SUPPORTED = False
 OS_LEVEL_PLUGIN_ISOLATION_ENABLED = False
 
-# Experimental Linux-only worker entry gate. The production/default state is
-# disabled; this variable is read only when a plugin explicitly declares
-# ``__isolation__ = "worker-v1"``. It does not mark full isolation support.
-LINUX_PLUGIN_WORKER_ENV = "OXD_ENABLE_LINUX_PLUGIN_WORKER"
+# Worker source exists for Linux, but remains unreachable until its namespace,
+# filesystem and network policy has passed negative runtime checks on Linux.
+# An environment variable must not let users enable an unverified boundary.
+LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED = False
 LINUX_PLUGIN_WORKER_SETTINGS_LIMIT = 256 * 1024
 
 
@@ -757,11 +757,11 @@ def _activate_linux_worker(record):
             record,
             "Isolated worker plugins are currently unsupported on this platform.")
         return
-    if os.environ.get(LINUX_PLUGIN_WORKER_ENV) != "1":
-        _reject_worker_activation(record,
-            "Linux worker API v1 is experimental and disabled. Set "
-            + LINUX_PLUGIN_WORKER_ENV
-            + "=1 only for an explicit local security review.")
+    if not LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED:
+        _reject_worker_activation(
+            record,
+            "Linux worker isolation is unavailable until its OS policy has "
+            "passed runtime security checks.")
         return
     if _safe_mode:
         record.error = "OXD_PLUGIN_SAFE_MODE"
