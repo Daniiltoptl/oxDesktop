@@ -689,6 +689,7 @@ def launch(app_exe, plugin_source):
             "PATH": os.pathsep.join((stage, system_directory)),
             "SystemRoot": system_root,
             "WINDIR": system_root,
+            "PYTHONDONTWRITEBYTECODE": "1",
         }
         env = "\0".join(
             "%s=%s" % (key, environment[key])
