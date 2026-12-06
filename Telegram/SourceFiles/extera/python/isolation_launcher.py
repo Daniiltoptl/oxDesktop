@@ -274,7 +274,7 @@ def _append_directory_bind(args, host_path, target):
 
 
 def _linux_command(plugin_snapshot, app_executable, app_dir, runtime_dir,
-                   python_home, bwrap, namespace_fd):
+                   python_home, bwrap):
     args = [
         bwrap,
         "--die-with-parent",
@@ -304,16 +304,12 @@ def _linux_command(plugin_snapshot, app_executable, app_dir, runtime_dir,
         _append_directory_bind(args, path, path)
     args.extend(("--dir", "/plugin", "--ro-bind", plugin_snapshot, "/plugin/main.py"))
     args.extend((
-        # --file creates the mount target in the new tmpfs root from the empty
-        # /dev/null fd. The following ro-bind replaces that placeholder with
-        # the actual host namespace handle, which the worker compares by inode.
-        "--file", str(namespace_fd), "/host-netns",
+        # bwrap creates a missing destination node with the source type, so
+        # bind each host namespace handle directly without a writable
+        # placeholder mount underneath it.
         "--ro-bind", "/proc/1/ns/net", "/host-netns",
-        "--file", str(namespace_fd), "/host-pidns",
         "--ro-bind", "/proc/1/ns/pid", "/host-pidns",
-        "--file", str(namespace_fd), "/host-mntns",
         "--ro-bind", "/proc/1/ns/mnt", "/host-mntns",
-        "--file", str(namespace_fd), "/host-userns",
         "--ro-bind", "/proc/1/ns/user", "/host-userns",
         "--clearenv",
         "--setenv", "PATH", "/usr/bin:/bin",
@@ -380,7 +376,6 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
 
     snapshot = _read_plugin_snapshot(plugin_path, plugin_root)
     staging = tempfile.TemporaryDirectory(prefix="oxd-isolated-plugin-")
-    namespace_fd = os.open(os.devnull, os.O_RDONLY)
     process = None
     try:
         snapshot_path = os.path.join(staging.name, "main.py")
@@ -389,7 +384,7 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
         os.chmod(snapshot_path, 0o400)
         command = _linux_command(
             snapshot_path, executable, app_dir, runtime_dir, python_home,
-            bwrap, namespace_fd)
+            bwrap)
         process = subprocess.Popen(
             command,
             stdin=subprocess.PIPE,
@@ -397,13 +392,10 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
             stderr=subprocess.DEVNULL,
             bufsize=0,
             close_fds=True,
-            pass_fds=(namespace_fd,),
             start_new_session=True,
         )
         os.set_blocking(process.stdout.fileno(), False)
         os.set_blocking(process.stdin.fileno(), False)
-        os.close(namespace_fd)
-        namespace_fd = -1
         init = {
             "version": protocol.PROTOCOL_VERSION,
             "kind": "init",
@@ -449,8 +441,6 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
         }))
         return worker
     except Exception:
-        if namespace_fd >= 0:
-            os.close(namespace_fd)
         if process is not None and process.poll() is None:
             try:
                 os.killpg(process.pid, signal.SIGKILL)
