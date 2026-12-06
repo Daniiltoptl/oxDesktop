@@ -1,5 +1,6 @@
 use std::fs::{self, File};
 use std::io::Cursor;
+use std::os::windows::fs::MetadataExt;
 use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -111,6 +112,53 @@ fn check_free_space(target: &Path, required: u64) -> Result<(), InstallError> {
     Ok(())
 }
 
+fn validate_extraction_path(root: &Path, destination: &Path) -> Result<(), InstallError> {
+    let root = fs::canonicalize(root).map_err(|err| InstallError::SpaceQuery {
+        path: root.to_owned(),
+        code: err.raw_os_error().unwrap_or(0) as u32,
+    })?;
+    if !destination.starts_with(&root) {
+        return Err(InstallError::Failed);
+    }
+
+    // `enclosed_name()` rejects lexical `..` traversal, but an existing
+    // junction/symlink inside the selected destination can still redirect a
+    // later `File::create()` outside it. Check each existing component after
+    // resolving it, and reject reparse points rather than following them.
+    let mut current = Some(destination);
+    while let Some(path) = current {
+        if path == root {
+            break;
+        }
+        match fs::symlink_metadata(path) {
+            Ok(metadata) => {
+                const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+                if metadata.file_type().is_symlink()
+                    || metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
+                {
+                    return Err(InstallError::Failed);
+                }
+                let resolved = fs::canonicalize(path).map_err(|err| InstallError::SpaceQuery {
+                    path: path.to_owned(),
+                    code: err.raw_os_error().unwrap_or(0) as u32,
+                })?;
+                if !resolved.starts_with(&root) {
+                    return Err(InstallError::Failed);
+                }
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => {
+                return Err(InstallError::SpaceQuery {
+                    path: path.to_owned(),
+                    code: err.raw_os_error().unwrap_or(0) as u32,
+                })
+            }
+        }
+        current = path.parent();
+    }
+    Ok(())
+}
+
 #[derive(Clone, Copy)]
 pub struct SendHwnd(pub HWND);
 unsafe impl Send for SendHwnd {}
@@ -154,6 +202,12 @@ pub fn run_install(options: &InstallOptions, cancel_flag: &AtomicBool) -> Result
     let mut archive = ZipArchive::new(cursor).map_err(|_| InstallError::Failed)?;
     let required = required_space(&mut archive)?;
     check_free_space(&options.target_dir, required)?;
+    let extraction_root = fs::canonicalize(&options.target_dir).map_err(|err| {
+        InstallError::SpaceQuery {
+            path: options.target_dir.clone(),
+            code: err.raw_os_error().unwrap_or(0) as u32,
+        }
+    })?;
     let total_files = archive.len();
 
     let mut main_exe_path: Option<PathBuf> = None;
@@ -166,14 +220,16 @@ pub fn run_install(options: &InstallOptions, cancel_flag: &AtomicBool) -> Result
 
         let mut file = archive.by_index(i).map_err(|_| InstallError::Failed)?;
         let enclosed_name = file.enclosed_name().ok_or(InstallError::Failed)?.to_owned();
-        let out_path = options.target_dir.join(&enclosed_name);
+        let out_path = extraction_root.join(&enclosed_name);
+        validate_extraction_path(&extraction_root, &out_path)?;
 
         if file.is_dir() {
-            let _ = fs::create_dir_all(&out_path);
+            fs::create_dir_all(&out_path).map_err(|_| InstallError::Failed)?;
         } else {
             if let Some(parent) = out_path.parent() {
-                let _ = fs::create_dir_all(parent);
+                fs::create_dir_all(parent).map_err(|_| InstallError::Failed)?;
             }
+            validate_extraction_path(&extraction_root, &out_path)?;
             let mut outfile = File::create(&out_path).map_err(|_| InstallError::Failed)?;
             std::io::copy(&mut file, &mut outfile).map_err(|_| InstallError::Failed)?;
 

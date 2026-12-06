@@ -104,6 +104,37 @@ fn uninstall(install_dir: &Path, home: &str) -> Result<(), String> {
         .status();
     Ok(())
 }
+fn validate_extraction_path(root: &Path, destination: &Path) -> Result<(), String> {
+    let root = fs::canonicalize(root).map_err(|error| error.to_string())?;
+    if !destination.starts_with(&root) {
+        return Err("Путь распаковки выходит за пределы каталога установки".to_string());
+    }
+
+    let mut current = Some(destination);
+    while let Some(path) = current {
+        if path == root {
+            break;
+        }
+        match fs::symlink_metadata(path) {
+            Ok(metadata) => {
+                if metadata.file_type().is_symlink() {
+                    return Err(format!(
+                        "Отказ от распаковки через символическую ссылку: {}",
+                        path.display()
+                    ));
+                }
+                let resolved = fs::canonicalize(path).map_err(|error| error.to_string())?;
+                if !resolved.starts_with(&root) {
+                    return Err("Путь распаковки выходит за пределы каталога установки".to_string());
+                }
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(format!("{}: {error}", path.display())),
+        }
+        current = path.parent();
+    }
+    Ok(())
+}
 
 fn detect_installed_version(target_dir: &Path) -> Option<String> {
     let version_file = target_dir.join("version.txt");
@@ -280,6 +311,7 @@ fn extract_payload(dest_dir: &Path) -> Result<(), String> {
     }
 
     fs::create_dir_all(dest_dir).map_err(|e| e.to_string())?;
+    let extraction_root = fs::canonicalize(dest_dir).map_err(|e| e.to_string())?;
 
     let cursor = Cursor::new(PAYLOAD_ZIP);
     let mut archive = ZipArchive::new(cursor).map_err(|e| e.to_string())?;
@@ -291,13 +323,15 @@ fn extract_payload(dest_dir: &Path) -> Result<(), String> {
             .ok_or_else(|| "Неверное имя файла".to_string())?
             .to_owned();
         let out_path = dest_dir.join(enclosed);
+        validate_extraction_path(&extraction_root, &out_path)?;
 
         if file.is_dir() {
-            let _ = fs::create_dir_all(&out_path);
+            fs::create_dir_all(&out_path).map_err(|e| e.to_string())?;
         } else {
             if let Some(parent) = out_path.parent() {
-                let _ = fs::create_dir_all(parent);
+                fs::create_dir_all(parent).map_err(|e| e.to_string())?;
             }
+            validate_extraction_path(&extraction_root, &out_path)?;
             // Replace a running AppImage only after the complete new image is written.
             let is_appimage = out_path
                 .file_name()
