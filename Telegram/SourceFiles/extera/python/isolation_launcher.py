@@ -411,6 +411,10 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
             app_lib, bwrap)
         process = subprocess.Popen(
             command,
+            # Do not let host/plugin-mutated environment variables such as
+            # LD_PRELOAD or BWRAP_* affect bubblewrap before it applies the
+            # namespace policy. The sandboxed child gets its own clearenv.
+            env={"PATH": "/usr/bin:/bin"},
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
