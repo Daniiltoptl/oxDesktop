@@ -358,6 +358,8 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
     """
     if not sys_platform_linux():
         raise IsolationUnavailable("OS-level plugin worker is not enabled on this platform")
+    if os.geteuid() == 0:
+        raise IsolationUnavailable("isolated plugin workers must not run as root")
     if not isinstance(plugin_id, str) or not _PLUGIN_ID.fullmatch(plugin_id):
         raise IsolationUnavailable("invalid plugin id")
     capabilities = list(capabilities)
