@@ -241,13 +241,30 @@ def _read_plugin_snapshot(path, plugin_root):
     required_flags = ("O_NOFOLLOW", "O_DIRECTORY")
     if any(not hasattr(os, flag) for flag in required_flags):
         raise IsolationUnavailable("safe plugin snapshot is unavailable on this platform")
+    directory = None
     try:
         relative = os.path.relpath(source, root)
         parts = relative.split(os.sep)
         if not relative or relative == "." or any(part in ("", ".", "..") for part in parts):
             raise IsolationUnavailable("invalid plugin path below approved root")
-        directory = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        # Open every component from the filesystem root with dirfd-relative
+        # O_NOFOLLOW. Applying O_NOFOLLOW only to ``root`` protects its final
+        # component, but leaves parent components vulnerable to symlink
+        # replacement between the lexical containment check and open().
+        directory = os.open(os.path.sep, os.O_RDONLY | os.O_DIRECTORY)
+        for component in root.split(os.path.sep):
+            if not component:
+                continue
+            child = os.open(
+                component,
+                os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                dir_fd=directory,
+            )
+            os.close(directory)
+            directory = child
     except OSError as error:
+        if directory is not None:
+            os.close(directory)
         raise IsolationUnavailable("approved plugin root cannot be opened safely") from error
     try:
         for component in parts[:-1]:
