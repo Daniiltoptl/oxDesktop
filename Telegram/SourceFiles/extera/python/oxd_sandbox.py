@@ -1,6 +1,7 @@
 """
-oxDesktop Security Sandbox & Filesystem Interceptor.
-Provides path restriction, network permission checking, and sensitive file protection.
+oxDesktop's best-effort in-process plugin guards.
+These Python audit hooks restrict selected API paths, but do not provide
+OS-level isolation or a security boundary against arbitrary plugin code.
 """
 
 import ipaddress
@@ -457,7 +458,7 @@ def install(host, plugins_dir, settings_dir, files_dir, deps_dir, interactive=Tr
     def log(message):
         try:
             guard.active = True
-            host.log("sandbox: " + message)
+            host.log("[in-process plugin guards] " + message)
         finally:
             guard.active = False
 

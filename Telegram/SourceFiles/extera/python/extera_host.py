@@ -1,7 +1,7 @@
 """
 oxDesktop Python Plugin Host & Runtime Dispatcher.
-Provides sandbox lifecycle management, secure inter-process dispatch,
-and event wrapping for embedded plugins.
+Runs plugins in the client's embedded Python interpreter and dispatches
+their lifecycle/events. This is not an OS-level process sandbox.
 """
 
 import contextlib
@@ -33,6 +33,12 @@ _unknown_allowed = False
 _trusted_cache = None
 _observers = {}
 _plugin_stack = []
+
+# OS-level plugin isolation is deliberately unavailable until plugin code is
+# moved behind a restricted worker process and a narrow IPC protocol. The
+# Python guards below are best-effort compatibility restrictions only.
+OS_LEVEL_PLUGIN_ISOLATION_SUPPORTED = False
+OS_LEVEL_PLUGIN_ISOLATION_ENABLED = False
 
 
 # Log
@@ -156,7 +162,7 @@ def _install_environment_shield():
 
 _install_environment_shield()
 
-# oxDesktop Process & Filesystem Security Sandbox
+# Best-effort in-process plugin guards (not OS-enforced isolation).
 import builtins
 import subprocess
 
@@ -1542,6 +1548,17 @@ def _init(args):
     PLUGINS_DIR = args["plugins"]
     SETTINGS_DIR = args["settings"]
     _safe_mode = bool(args.get("safe_mode"))
+    if not OS_LEVEL_PLUGIN_ISOLATION_SUPPORTED:
+        log(
+            "[Plugin security] OS-level isolation is unsupported; plugins run "
+            "inside the client process. Python guards are best-effort and are "
+            "not a security boundary."
+        )
+    elif not OS_LEVEL_PLUGIN_ISOLATION_ENABLED:
+        log(
+            "[Plugin security] OS-level isolation is supported but disabled; "
+            "plugins run inside the client process."
+        )
     global _unknown_allowed
     _unknown_allowed = bool(args.get("unknown_sources"))
     _compat.install()
