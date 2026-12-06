@@ -328,11 +328,13 @@ jobs:
           $download = & gh release download ci-cache -R $env:GH_REPO --pattern $archive --dir . 2>&1
           if ($LASTEXITCODE -eq 0 -and (Test-Path $archive)) {
             7z x $archive -y | Out-Null
-            if ($LASTEXITCODE -eq 0 -and
-                (Test-Path '.cargo\registry') -and
-                (Test-Path 'tdesktop\Telegram\SourceFiles\extera\rust\ox_ws_proxy\target')) {
+            if ($LASTEXITCODE -eq 0 -and (Test-Path '.cargo\registry')) {
               'CARGO_CACHE_SOURCE=release' >> $env:GITHUB_ENV
-              Write-Host 'Restored Cargo registry and Rust target directories from ci-cache release.'
+              if (Test-Path 'tdesktop\Telegram\SourceFiles\extera\rust\ox_ws_proxy_v2\target') {
+                Write-Host 'Restored Cargo registry and oxWsProxy v2 target from ci-cache release.'
+              } else {
+                Write-Host 'Restored Cargo registry; no v2 target was cached yet, so the proxy will compile from source.'
+              }
             } else {
               throw 'Cargo cache archive extracted incompletely.'
             }
@@ -512,12 +514,12 @@ jobs:
           }
           Copy-Item (Join-Path $release 'oxDesktop.exe') (Join-Path $portable 'oxDesktop.exe') -Force
           Write-Host "Building native Rust oxWsProxy binary..."
-          cargo build --release --manifest-path tdesktop\Telegram\SourceFiles\extera\rust\ox_ws_proxy\Cargo.toml
-          $rustBin = 'tdesktop\Telegram\SourceFiles\extera\rust\ox_ws_proxy\target\release\ox_ws_proxy.exe'
-          if (Test-Path $rustBin) {
-            Copy-Item $rustBin (Join-Path $release 'oxWsProxy.exe') -Force
-            Copy-Item $rustBin (Join-Path $portable 'oxWsProxy.exe') -Force
-          }
+          cargo build --release --locked --manifest-path tdesktop\Telegram\SourceFiles\extera\rust\ox_ws_proxy_v2\Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to build Rust oxWsProxy v2.' }
+          $rustBin = 'tdesktop\Telegram\SourceFiles\extera\rust\ox_ws_proxy_v2\target\release\oxWsProxy.exe'
+          if (-not (Test-Path $rustBin)) { throw "Rust oxWsProxy binary was not produced: $rustBin" }
+          Copy-Item $rustBin (Join-Path $release 'oxWsProxy.exe') -Force
+          Copy-Item $rustBin (Join-Path $portable 'oxWsProxy.exe') -Force
           $pythonSrc = Join-Path $env:GITHUB_WORKSPACE 'tdesktop\Telegram\SourceFiles\extera\python'
           $pythonEmbed = Join-Path $env:GITHUB_WORKSPACE 'Libraries\win64\python311\embed'
           if (-not (Test-Path (Join-Path $pythonEmbed 'python311.dll'))) {
@@ -603,7 +605,7 @@ jobs:
           $archive = 'oxDesktop-Cargo-win64-v1.7z'
           $paths = @(
             '.cargo',
-            'tdesktop\Telegram\SourceFiles\extera\rust\ox_ws_proxy\target',
+            'tdesktop\Telegram\SourceFiles\extera\rust\ox_ws_proxy_v2\target',
             'tdesktop\tools\ox_installer\target'
           ) | Where-Object { Test-Path $_ }
           if ($paths.Count -eq 0) { throw 'Cargo produced no cacheable directories.' }

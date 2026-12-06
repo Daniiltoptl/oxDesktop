@@ -110,4 +110,6 @@ scratch/*
 /exteragram/
 /ayugramdesktop/
 /ElyxPlugins/
+/tg-ws-proxy-upstream/
+/Telegram/SourceFiles/extera/rust/ox_ws_proxy_v2/target/
 /*.patch

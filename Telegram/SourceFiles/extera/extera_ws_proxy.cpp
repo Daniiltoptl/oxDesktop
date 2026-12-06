@@ -104,6 +104,8 @@ State &Instance() {
 #endif
 	for (const auto &name : names) {
 		for (const auto &cand : {
+			cExeDir() + u"Telegram/SourceFiles/extera/rust/ox_ws_proxy_v2/target/release/"_q + name,
+			cWorkingDir() + u"Telegram/SourceFiles/extera/rust/ox_ws_proxy_v2/target/release/"_q + name,
 			cExeDir() + name,
 			cWorkingDir() + name,
 			cExeDir() + u"proxy/"_q + name,
@@ -111,7 +113,8 @@ State &Instance() {
 			cExeDir() + u"Telegram/SourceFiles/extera/rust/ox_ws_proxy/target/release/"_q + name,
 			cWorkingDir() + u"Telegram/SourceFiles/extera/rust/ox_ws_proxy/target/release/"_q + name,
 		}) {
-			if (QFile::exists(cand)) {
+			const auto info = QFileInfo(cand);
+			if (info.isFile() && info.size() > 0) {
 				return cand;
 			}
 		}
