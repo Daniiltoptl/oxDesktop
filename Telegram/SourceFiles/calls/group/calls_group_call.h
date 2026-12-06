@@ -722,6 +722,7 @@ private:
 	QString _rtmpKey;
 
 	rpl::variable<MuteState> _muted = MuteState::Muted;
+	uint64 _setMutedToken = 0;
 	rpl::variable<bool> _canManage = false;
 	rpl::variable<bool> _videoIsWorking = false;
 	rpl::variable<bool> _emptyRtmp = false;
