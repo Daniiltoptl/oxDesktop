@@ -530,6 +530,12 @@ private:
 	const not_null<History*> _history;
 	const not_null<PeerData*> _peer;
 	ChatViewId _id;
+	struct DeletedReplySnapshot {
+		FullReplyTo replyTo;
+		TextWithEntities text;
+		QString author;
+	};
+	std::optional<DeletedReplySnapshot> _deletedReplySnapshot;
 
 	MsgId _repliesRootId = 0;
 	MsgId _repliesKeyboardRootId = 0;

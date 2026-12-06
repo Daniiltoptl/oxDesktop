@@ -2595,14 +2595,29 @@ void ChatWidget::sendTextWithTags(
 	const auto deletedReply = originalReplyTo.messageId
 		? session().data().message(originalReplyTo.messageId)
 		: nullptr;
+	const auto hasDeletedReplySnapshot = deletedReply
+		&& deletedReply->isDeleted()
+		&& _deletedReplySnapshot
+		&& (_deletedReplySnapshot->replyTo.messageId
+			== originalReplyTo.messageId);
 	auto quotedDeletedText = false;
 	const auto &selectedReplyQuote = originalReplyTo.richQuote
 		? originalReplyTo.richQuote->text
 		: originalReplyTo.quote;
 	if (deletedReply && deletedReply->isDeleted()) {
-		const auto original = selectedReplyQuote.empty()
-			? deletedReply->originalText()
-			: selectedReplyQuote;
+		const auto &savedReplyTo = hasDeletedReplySnapshot
+			? _deletedReplySnapshot->replyTo
+			: originalReplyTo;
+		const auto &savedQuote = savedReplyTo.richQuote
+			? savedReplyTo.richQuote->text
+			: savedReplyTo.quote;
+		const auto original = !selectedReplyQuote.empty()
+			? selectedReplyQuote
+			: (!savedQuote.empty()
+				? savedQuote
+				: (hasDeletedReplySnapshot
+					? _deletedReplySnapshot->text
+					: deletedReply->originalText()));
 		auto quote = original.text.left(128);
 		if (!quote.isEmpty() && quote.back().isHighSurrogate()) {
 			quote.chop(1);
@@ -2610,7 +2625,11 @@ void ChatWidget::sendTextWithTags(
 		if (!quote.isEmpty()) {
 			auto prefix = QString();
 			if (Extera::Bool(u"quote_deleted_author"_q)) {
-				const auto author = deletedReply->from()->name();
+				const auto author = hasDeletedReplySnapshot
+					? _deletedReplySnapshot->author
+					: (deletedReply->from()
+						? deletedReply->from()->name()
+						: QString());
 				if (!author.isEmpty()) {
 					prefix = author + u":\n"_q;
 				}
@@ -4186,6 +4205,18 @@ bool ChatWidget::confirmSendingFiles(
 }
 
 void ChatWidget::replyToMessage(FullReplyTo id) {
+	_deletedReplySnapshot.reset();
+	if (id.messageId) {
+		if (const auto item = session().data().message(id.messageId)) {
+			_deletedReplySnapshot = DeletedReplySnapshot{
+				.replyTo = id,
+				.text = item->originalText(),
+				.author = item->from()
+					? item->from()->name()
+					: QString(),
+			};
+		}
+	}
 	_composeControls->replyToMessage(std::move(id));
 	refreshTopBarActiveChat();
 }
