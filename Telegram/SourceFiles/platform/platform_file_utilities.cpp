@@ -11,6 +11,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #ifdef Q_OS_UNIX
 #include <sys/stat.h>
+#include <unistd.h>
 #endif // Q_OS_UNIX
 
 namespace Platform::File {
@@ -27,6 +28,21 @@ bool IsUnmoved(const QFile &file) {
 #else
 	// Qt opens without FILE_SHARE_DELETE, so the open file can't be moved.
 	return true;
+#endif // Q_OS_UNIX
+}
+
+void CloseAndRemoveIfUnmoved(QFile &file) {
+#ifdef Q_OS_UNIX
+	// Unlink before close(), so its flush stays out of the check window.
+	if (IsUnmoved(file)) {
+		const auto path = QFile::encodeName(file.fileName());
+		unlink(path.constData());
+	}
+	file.close();
+#else
+	// Qt opens without FILE_SHARE_DELETE, so the open file can't be moved.
+	file.close();
+	file.remove();
 #endif // Q_OS_UNIX
 }
 
