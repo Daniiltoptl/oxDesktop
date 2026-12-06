@@ -4,6 +4,10 @@ Its child protocol is limited to isolation_protocol.py; do not replace it
 with extera_host.Call().
 """
 
+try:
+    import fcntl
+except ImportError:  # Windows/macOS remain fail-closed in this launcher.
+    fcntl = None
 import os
 import platform
 import re
@@ -403,7 +407,19 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
     try:
         if not hasattr(os, "memfd_create"):
             raise IsolationUnavailable("anonymous plugin source staging is unavailable")
-        plugin_fd = os.memfd_create("oxd-isolated-plugin", getattr(os, "MFD_CLOEXEC", 0))
+        required_memfd_flags = (
+            "MFD_CLOEXEC", "MFD_ALLOW_SEALING")
+        required_seal_ops = (
+            "F_ADD_SEALS", "F_SEAL_WRITE", "F_SEAL_GROW",
+            "F_SEAL_SHRINK", "F_SEAL_SEAL")
+        if (fcntl is None
+                or any(not hasattr(os, name) for name in required_memfd_flags)
+                or any(not hasattr(fcntl, name) for name in required_seal_ops)):
+            raise IsolationUnavailable("immutable anonymous plugin staging is unavailable")
+        plugin_fd = os.memfd_create(
+            "oxd-isolated-plugin",
+            os.MFD_CLOEXEC | os.MFD_ALLOW_SEALING,
+        )
         pending = memoryview(snapshot)
         while pending:
             written = os.write(plugin_fd, pending)
@@ -411,6 +427,12 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
                 raise IsolationUnavailable("could not stage plugin source in memory")
             pending = pending[written:]
         os.fchmod(plugin_fd, 0o400)
+        fcntl.fcntl(
+            plugin_fd,
+            fcntl.F_ADD_SEALS,
+            fcntl.F_SEAL_WRITE | fcntl.F_SEAL_GROW
+            | fcntl.F_SEAL_SHRINK | fcntl.F_SEAL_SEAL,
+        )
         os.lseek(plugin_fd, 0, os.SEEK_SET)
         command = _linux_command(
             plugin_fd, executable, app_dir, runtime_dir, python_home,
