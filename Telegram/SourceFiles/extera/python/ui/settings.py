@@ -348,7 +348,27 @@ def find_item(plugin_id: str, index: int) -> Optional[Any]:
 def describe(item: Any, index: int) -> Optional[Dict[str, Any]]:
     raw_kind = type(item).__name__.lower()
     if raw_kind == "custom":
-        return None
+        # Desktop settings cross a JSON bridge; Android View/UItem/Factory
+        # objects cannot be represented there and must not disappear silently.
+        label = getattr(item, "text", None) or getattr(item, "title", None)
+        return {
+            "index": index,
+            "kind": "unsupported",
+            "text": str(label or ""),
+            "api": "ui.settings.Custom (Android custom View/UItem/Factory)",
+        }
+
+    # Android can navigate to a plugin-provided settings sub-fragment. The
+    # desktop bridge has no fragment/navigation callback protocol, so expose
+    # the row as explicitly unsupported instead of rendering a dead button.
+    if callable(getattr(item, "create_sub_fragment", None)):
+        label = getattr(item, "text", None) or getattr(item, "title", None)
+        return {
+            "index": index,
+            "kind": "unsupported",
+            "text": str(label or "Settings subpage"),
+            "api": f"ui.settings.{type(item).__name__}.create_sub_fragment",
+        }
 
     # Wire-format mapping for C++ Settings UI
     kind = raw_kind

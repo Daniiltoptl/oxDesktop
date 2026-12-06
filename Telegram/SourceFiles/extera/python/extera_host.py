@@ -974,6 +974,10 @@ def _settings_items(plugin_id):
         data = settings.describe(item, index)
         if data is None:
             continue
+        unsupported_api = data.get("api")
+        if unsupported_api and unsupported_api not in record.unsupported:
+            if len(record.unsupported) < 64:
+                record.unsupported.append(unsupported_api)
         if data.get("kind") == "selector":
             fallback = getattr(item, "default", data.get("default"))
             stored = get_setting(plugin_id, data.get("key", ""), fallback)

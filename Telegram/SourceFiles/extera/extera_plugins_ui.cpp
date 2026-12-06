@@ -271,7 +271,29 @@ void FillSettings(
 		const auto index = item.value(u"index"_q).toInt();
 		const auto text = item.value(u"text"_q).toString();
 		const auto subtext = item.value(u"subtext"_q).toString();
-		if (kind == u"header"_q) {
+		if (kind == u"unsupported"_q) {
+			const auto api = item.value(u"api"_q).toString();
+			const auto warning = container->add(
+				object_ptr<Ui::LinkButton>(
+					container,
+					tr::lng_oxd_plugin_unsupported_title(tr::now)),
+				st::exteraPluginSubtextPadding);
+			warning->setClickedCallback([=] {
+				ShowPluginError(
+					controller,
+					id,
+					tr::lng_oxd_plugin_unsupported(tr::now),
+					api);
+			});
+			if (!text.isEmpty()) {
+				container->add(
+					object_ptr<Ui::FlatLabel>(
+						container,
+						rpl::single(text),
+						st::exteraSubtitle),
+					st::exteraPluginSubtextPadding);
+			}
+		} else if (kind == u"header"_q) {
 			Ui::AddSkip(container);
 			Ui::AddSubsectionTitle(container, rpl::single(text));
 		} else if (kind == u"divider"_q) {
