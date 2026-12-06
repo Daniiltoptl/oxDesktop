@@ -999,7 +999,7 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 				? st::boxTextFgError->c
 				: (isPurchased
 					? st::boxTextFgGood->c
-					: st::attentionButtonBg->c));
+					: st::attentionButtonFg->c));
 			p.drawText(
 				textX,
 				centerY + 18,
@@ -1902,7 +1902,7 @@ void ImportIconPack(not_null<Window::SessionController*> controller) {
 								});
 							});
 						},
-						.confirmText = tr::lng_settings_install(),
+						.confirmText = tr::lng_extera_plugins_install(),
 					}));
 				});
 			});

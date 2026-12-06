@@ -2,6 +2,7 @@
 
 #include "history/history_item.h"
 #include "history/history.h"
+#include "data/data_session.h"
 #include "history/history_item_components.h"
 #include "history/view/history_view_element.h"
 #include "data/data_forum.h"
@@ -246,8 +247,8 @@ void TakeMessagesShot(
 	const auto shotH = contentH + padY * 2 + bottomBarH;
 
 	auto finalImage = QImage(
-		qRound(shotW * ratio),
-		qRound(shotH * ratio),
+		qRound(static_cast<double>(shotW) * ratio),
+		qRound(static_cast<double>(shotH) * ratio),
 		QImage::Format_ARGB32_Premultiplied);
 	finalImage.setDevicePixelRatio(ratio);
 	finalImage.fill(Qt::transparent);
