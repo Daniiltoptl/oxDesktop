@@ -31,6 +31,9 @@ public:
 	~Manager();
 
 	void start(not_null<PeerData*> peer);
+	[[nodiscard]] bool start(
+		not_null<PeerData*> peer,
+		Fn<void()> finished);
 	void start(
 		not_null<Main::Session*> session,
 		const MTPInputPeer &singlePeer = MTP_inputPeerEmpty());
@@ -46,7 +49,9 @@ public:
 	void stop();
 
 private:
-	void setupPanel(not_null<Main::Session*> session);
+	void setupPanel(
+		not_null<Main::Session*> session,
+		Fn<void()> finished = nullptr);
 
 	std::unique_ptr<Controller> _controller;
 	std::unique_ptr<View::PanelController> _panel;

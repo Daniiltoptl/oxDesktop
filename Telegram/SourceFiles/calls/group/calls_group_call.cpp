@@ -50,6 +50,13 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <QtCore/QJsonArray>
 
 namespace Calls {
+
+bool MicrophonePermissionUndecided() {
+	return Platform::IsMac()
+		&& (Platform::GetPermissionStatus(Platform::PermissionType::Microphone)
+			== Platform::PermissionStatus::CanRequest);
+}
+
 namespace {
 
 constexpr auto kMaxInvitePerSlice = 10;
@@ -62,12 +69,6 @@ constexpr auto kFixSpeakingLargeVideoDuration = 3 * crl::time(1000);
 constexpr auto kFullAsMediumsCount = 4; // 1 Full is like 4 Mediums.
 constexpr auto kMaxMediumQualities = 16; // 4 Fulls or 16 Mediums.
 constexpr auto kShortPollChainBlocksPerRequest = 50;
-
-[[nodiscard]] bool MicrophonePermissionUndecided() {
-	return Platform::IsMac()
-		&& (Platform::GetPermissionStatus(Platform::PermissionType::Microphone)
-			== Platform::PermissionStatus::CanRequest);
-}
 
 [[nodiscard]] const Data::GroupCallParticipant *LookupParticipant(
 		not_null<GroupCall*> call,

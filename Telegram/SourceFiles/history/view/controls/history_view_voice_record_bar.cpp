@@ -21,6 +21,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_session.h"
 #include "history/history_item_components.h"
 #include "history/view/controls/history_view_voice_record_button.h"
+#include "history/view/controls/history_view_voice_record_keys.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
 #include "mainwidget.h" // MainWidget::stopAndClosePlayer
@@ -2739,7 +2740,8 @@ void VoiceRecordBar::startRecording() {
 					&& isRecordingLocked()
 					&& Ui::ShouldSubmit(
 						static_cast<QKeyEvent*>(e.get()),
-						Core::App().settings().sendSubmitWay())) {
+						Core::App().settings().sendSubmitWay())
+					&& KeyMeantForComposer(parentWidget(), _outerContainer)) {
 					stop(true);
 					return Result::Cancel;
 				}
@@ -2749,11 +2751,9 @@ void VoiceRecordBar::startRecording() {
 			}
 		};
 
-		_keyFilterInRecordingState = base::unique_qptr{
-			base::install_event_filter(
-				QCoreApplication::instance(),
-				std::move(keyFilterCallback)).get()
-		};
+		_keyFilterInRecordingState.reset(base::install_event_filter(
+			KeyPressSource(this),
+			std::move(keyFilterCallback)).get());
 	}, lifetime());
 }
 

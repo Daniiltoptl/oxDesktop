@@ -76,6 +76,8 @@ enum class MuteState {
 	RaisedHand,
 };
 
+[[nodiscard]] bool MicrophonePermissionUndecided();
+
 [[nodiscard]] inline auto MapPushToTalkToActive() {
 	return rpl::map([=](MuteState state) {
 		return (state == MuteState::PushToTalk) ? MuteState::Active : state;

@@ -25,6 +25,19 @@ void Manager::start(not_null<PeerData*> peer) {
 	start(&peer->session(), peer->input());
 }
 
+bool Manager::start(
+		not_null<PeerData*> peer,
+		Fn<void()> finished) {
+	if (_panel) {
+		return false;
+	}
+	_controller = std::make_unique<Controller>(
+		&peer->session().mtp(),
+		peer->input());
+	setupPanel(&peer->session(), std::move(finished));
+	return true;
+}
+
 void Manager::startTopic(
 		not_null<PeerData*> peer,
 		MsgId topicRootId,
@@ -55,10 +68,21 @@ void Manager::start(
 	setupPanel(session);
 }
 
-void Manager::setupPanel(not_null<Main::Session*> session) {
+void Manager::setupPanel(
+		not_null<Main::Session*> session,
+		Fn<void()> finished) {
 	_panel = std::make_unique<View::PanelController>(
 		session,
 		_controller.get());
+	if (finished) {
+		const auto completed = std::make_shared<bool>(false);
+		_controller->state() | rpl::on_next([=](const State &state) {
+			if (!*completed && std::holds_alternative<FinishedState>(state)) {
+				*completed = true;
+				finished();
+			}
+		}, _panel->lifetime());
+	}
 	session->account().sessionChanges(
 	) | rpl::filter([=](Main::Session *value) {
 		return (value != session);

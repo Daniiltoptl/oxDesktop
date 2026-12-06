@@ -1,119 +1,55 @@
-﻿7.5.1 (06.12.2026)
+7.5.1 (06.12.2026)
 
 Ru:
-- Плагины: нормализована передача зависимостей `.plugin`/`.elyx`, проверяется совместимость wheel с платформой и версией Python, исправлен вызов действий в настройках; карточки не теряют кнопки после закрепления, поясняется компактный вид, неподдерживаемые кнопки отключены, `.icons` распознают ID премиум-эмодзи. Предупреждения безопасности переведены на белорусский и украинский. ([Плагины](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
-- Бейджи и сообщения: корректный рендер бейджей, цитирование локально сохранённых удалённых сообщений и автоматическое истечение временных меток «Новое»; добавлены действия для чатов ботов. ([Поддержка](tg://support))
-- Интерфейс: прозрачные composer/reply поверхности MD3 и применение акцента темы в навигации и счётчиках. ([Оформление](tg://settings/extera/appearance?=material_design))
-- OCR распознаёт фотографии без подписи; ИИ-чат позволяет выбрать сервис/модель и запросит отсутствующий API-ключ до проверки подключения. ([OCR](tg://settings/extera/chats?=ocr_enabled), [ИИ-чат](tg://settings/extera/aichat?=ai_service))
-- Ghost Mode сохраняет историю онлайна по серверным статусам, не продвигая её синтетическими значениями. ([Ghost Mode](tg://settings?=ghost_mode))
-- Установщики: AppImage, локализация и безопасное удаление; проверяются portable-пути, распаковка защищена от выхода из целевой папки, обновление macOS сохраняет откат. Crash recovery сохраняет логи. ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
-- oxWsProxy переписан на Rust v2: HTTP CONNECT, MTProto relay, TCP/WS/WSS-маршруты с проверкой TLS, строгой проверкой секрета и переключением маршрутов. Windows release build и 13 unit-тестов прошли; live-подключение к Telegram ещё не проверено. ([Обход блокировок](tg://settings/proxy))
-- Чаты, звонки и медиа: игнорируются устаревшие ответы камеры/таймера, исправлено обновление клавиатуры бота; видеоредактор проверяет источник, таблицы Instant View учитывают перенос строк. ([Релизы](https://github.com/nanodevmc/oxDesktop/releases))
-- Перенесены отдельные исправления TDesktop для OCR, Windows Per-Monitor V2, видеоредактора, чек-листов, экспорта и восстановления воспроизведения. ([Релизы](https://github.com/nanodevmc/oxDesktop/releases))
-- Звонки и медиа: добавлен сохраняемый регулятор громкости; при сбоях очищаются ресурсы, ошибочный запрос «звонить от имени» не подключает аккаунт автоматически, восстанавливаются перемотка и загрузки CDN, а запланированные звонки сохраняют подписки при миграции. ([Звонки](tg://settings/calls), [Релизы](https://github.com/nanodevmc/oxDesktop/releases))
-- История чата: исправлена отложенная инициализация полосы ответа и обновление записи голосового сообщения; индикатор прогресса не перерисовывается без изменений. ([Релизы](https://github.com/nanodevmc/oxDesktop/releases))
-- Демонстрация экрана со звуком: сигналы уведомлений воспроизводятся локально и не попадают в трансляцию. ([Релизы](https://github.com/nanodevmc/oxDesktop/releases))
-- Загрузка файлов: ошибка записи или сброса на диск больше не помечает неполный файл завершённым. ([Релизы](https://github.com/nanodevmc/oxDesktop/releases))
-- Контактные карточки можно отправлять из профиля; inline-результаты сохраняют vCard. Редактор медиа доступен без миниатюры. ([Релизы](https://github.com/nanodevmc/oxDesktop/releases))
-En:
-- Plugins: normalized dependency handoff for `.plugin`/`.elyx`, checked bundled wheel compatibility with platform and Python versions, and fixed settings action dispatch; cards keep buttons after pinning, compact view is explained, unsupported buttons are disabled, and `.icons` accepts premium emoji IDs. Safety warnings are localized in Belarusian and Ukrainian. ([Plugins](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
-- Badges and messages: fixed badge rendering, quotes for locally saved deleted messages and expiry for temporary “New” markers; added actions for bot chats. ([Support](tg://support))
-- Appearance: translucent MD3 composer and reply surfaces; theme accent now reaches navigation and counters. ([Appearance](tg://settings/extera/appearance?=material_design))
-- OCR handles photos without captions; AI chat supports provider/model selection and requests a missing API key before connection checks. ([OCR](tg://settings/extera/chats?=ocr_enabled), [AI chat](tg://settings/extera/aichat?=ai_service))
-- Ghost Mode keeps local online history aligned with server status. ([Ghost Mode](tg://settings?=ghost_mode))
-- Installers add AppImage, localization and safer data removal; portable paths are validated, extraction is restricted to its target directory, and macOS updates preserve rollback. Crash recovery preserves logs. ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
-- oxWsProxy was rewritten in Rust v2 with HTTP CONNECT, MTProto relay, TCP/WS/WSS routes, TLS checks, strict secret validation and route failover. The Windows release build and 13 unit tests pass; live Telegram connectivity has not been verified. ([Proxy settings](tg://settings/proxy))
-- Chat, call and media fixes ignore stale camera/timer results, refresh bot keyboards in reply threads, reject missing video sources and measure wrapped Instant View table cells. ([Releases](https://github.com/nanodevmc/oxDesktop/releases))
-- Ported selected TDesktop fixes for OCR, Windows Per-Monitor V2, video editing, checklists, message export and playback recovery. ([Releases](https://github.com/nanodevmc/oxDesktop/releases))
-- Calls and media: added persistent call output volume, cleaned up failed audio capture, stopped failed “join as” requests from auto-joining calls, recovered seeking and CDN downloads, and kept scheduled calls safe across migration. ([Calls](tg://settings/calls), [Releases](https://github.com/nanodevmc/oxDesktop/releases))
-- Chat history: fixed deferred reply bar initialization and voice recording bar updates; progress indicators no longer repaint when unchanged. ([Releases](https://github.com/nanodevmc/oxDesktop/releases))
-- Audio screen sharing keeps notification sounds local instead of including them in the stream. ([Releases](https://github.com/nanodevmc/oxDesktop/releases))
-- Downloads no longer mark incomplete files as finished when a write or flush fails. ([Releases](https://github.com/nanodevmc/oxDesktop/releases))
-- Contact cards can be shared from contact details; inline results preserve vCard data. The media editor remains available without a thumbnail. ([Releases](https://github.com/nanodevmc/oxDesktop/releases))
+- Плагины: починены действия и кнопки карточек; улучшены установка зависимостей `.plugin`/`.elyx`, проверка совместимости пакетов и поддержка ID премиум-эмодзи в `.icons`. ([Плагины](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
+- Чаты и бейджи: восстановлен рендер бейджей и цитирование локально сохранённых удалённых сообщений; добавлены действия для бот-чатов и истечение временных меток «Новое». ([Бейджи](tg://settings/extera/other?=badges), [Чаты](tg://settings/extera/chats))
+- Внешний вид и инструменты: прозрачные элементы MD3, применение акцента темы в навигации, OCR для фото без подписи и выбор сервиса/модели ИИ-чата. ([Оформление](tg://settings/extera/appearance?=material_design), [OCR](tg://settings/extera/chats?=ocr_enabled), [ИИ-чат](tg://settings/extera/aichat?=ai_service))
+- Установщики и сеть: AppImage и Linux-инсталлятор, локализация, защита распаковки и сохранение crash-логов; oxWsProxy переведён на Rust с HTTP CONNECT, MTProto relay, TLS-проверкой и переключением маршрутов. Live-подключение прокси ещё не подтверждено. ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases), [Прокси](tg://settings/proxy))
+- Звонки, медиа и сообщения: исправлены состояния звонков, загрузки и перемотка; добавлена отправка vCard и улучшено обновление клавиатуры ботов. ([Звонки](tg://settings/calls), [Чаты](tg://settings/extera/chats))
+- Изменения Telegram Desktop: перенесены выбранные upstream-исправления OCR, Windows Per-Monitor V2, видео, чек-листов, экспорта и воспроизведения. ([Изменения TDesktop](https://github.com/telegramdesktop/tdesktop/compare/v7.4.7...v7.5.1))
 
+En:
+- Plugins: fixed settings actions and card controls; improved `.plugin`/`.elyx` dependency handling, package compatibility checks and premium emoji IDs in `.icons`. ([Plugins](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
+- Chats and badges: restored badge rendering and quotes for locally saved deleted messages; added bot-chat actions and expiry for temporary “New” markers. ([Badges](tg://settings/extera/other?=badges), [Chats](tg://settings/extera/chats))
+- Appearance and tools: translucent MD3 surfaces, theme accents in navigation, OCR for photos without captions, and AI provider/model selection. ([Appearance](tg://settings/extera/appearance?=material_design), [OCR](tg://settings/extera/chats?=ocr_enabled), [AI chat](tg://settings/extera/aichat?=ai_service))
+- Installers and networking: AppImage and Linux installer, localization, safer extraction and crash-log preservation; oxWsProxy moved to Rust with HTTP CONNECT, MTProto relay, TLS checks and route failover. Live proxy connectivity remains unverified. ([Downloads](https://github.com/nanodevmc/oxDesktop/releases), [Proxy](tg://settings/proxy))
+- Calls, media and messages: fixed call states, downloads and seeking; added vCard sharing and improved bot keyboard updates. ([Calls](tg://settings/calls), [Chats](tg://settings/extera/chats))
+- Telegram Desktop changes: selected upstream fixes for OCR, Windows Per-Monitor V2, video, checklists, message export and playback recovery. ([TDesktop changes](https://github.com/telegramdesktop/tdesktop/compare/v7.4.7...v7.5.1))
 
 7.4.4 (21.11.2026)
 
 Ru:
-- Функция «Снимок» (Shot): локализация кнопки («Снимок»), HD-суперсэмплинг без размытия, экспорт в буфер обмена с прозрачным альфа-каналом (без белых углов), левостороннее выравнивание с круглыми аватарками авторов и отдельная кнопка «Снимок» в верхней панели при выделении нескольких сообщений
-- Исправлена загрузка файлов, фотографий, стикеров и кастомных реакций: в oxWsProxy восстановлен быстрый параллельный коннект (TCP + TLS Fronted WS) для надежной связи со всеми медиа-датацентрами DC1, DC2, DC4, DC5 ([Обход блокировок](tg://settings/proxy))
-- Устранено дублирование значков в профилях: значок oxDesktop больше не задваивается и отображается в единственном числе
-- Защита от случайной смены значка в своем профиле: клик по значку у себя выводит информационный тост/окно вместо вызова меню смены статуса ([Поддержка проекта](tg://support))
-- Восстановлена загрузка значков ExteraGram API (сняты сетевые ограничения NoProxy, добавлена обработка таймаутов)
-- Встроенная система значков badges.json зафиксирована как обязательная базовая система проекта с защитой ролей создателя и разработчиков
-- Экран входа в аккаунт (Intro) приведен к фирменному стилю: синий градиент заменен на тёмный Liquid Glass с изумрудным неоном ([Темы оформления](tg://settings/appearance))
-- Восстановлена работа ссылок добавления прокси (tg://proxy?server=...&port=...) без ложного открытия настроек
-- Исправлено зависание голосовых и видеозвонков на этапе обмена ключами при блокировках UDP ([Звонки](tg://settings/calls))
-- Добавлено автоматическое создание папки oxDesktop с закрепленными каналами новостей при входе ([Папки с чатами](tg://settings/folders))
-- Новый диалог обновления в стиле Material Design 3: круглая иконка приложения, карточка актуального статуса, карточка синхронизации настроек с отметкой времени и кнопка повторной проверки ([Проверить обновления](tg://settings?=check_updates))
-- Обновлена проверка и загрузка обновлений: принудительный обход любого прокси и статус для бета-версий ([Автообновление](tg://settings?=auto_update))
-- Центрирован интерфейс инсталлятора Windows и включен максимальный уровень сжатия
+- «Снимок»: HD-суперсэмплинг, прозрачный экспорт и отдельное действие для выделенных сообщений. ([Чаты](tg://settings/extera/chats))
+- Исправлены загрузки медиа и работа oxWsProxy с дата-центрами; восстановлены ExteraGram API-бейджи и ссылки `tg://proxy`. ([Прокси](tg://settings/proxy))
+- Обновлены бейджи профиля, экран входа и диалог автообновления; инсталлятор Windows получил центрированную разметку и сжатие. ([Оформление](tg://settings/extera/appearance))
+- Исправлены голосовые/видеозвонки при ограничениях UDP и другие элементы интерфейса. ([Звонки](tg://settings/calls))
 
 En:
-- Message "Shot" feature: Russian localization ("Снимок"), high-res supersampling, clipboard export with true alpha transparency (no white corners), left-aligned cards with round author avatars, and top-bar batch selection button
-- Fixed media, photo, file, sticker, and custom reaction loading: restored fast parallel connection race (TCP + TLS Fronted WS) in oxWsProxy across all media datacenters DC1, DC2, DC4, DC5 ([Proxy settings](tg://settings/proxy))
-- Resolved profile badge duplication: oxDesktop badges now render as a single verified badge
-- Prevented accidental badge modification on self-profile: clicking your own badge displays info toast instead of opening the emoji status selector ([Project Support](tg://support))
-- Restored ExteraGram API badge fetching by removing restrictive NoProxy and adding network timeouts
-- badges.json established as a mandatory built-in badge system preserving creator and developer roles
-- Login Intro screen restyled: default blue gradient replaced with signature dark Liquid Glass and emerald neon ([Themes](tg://settings/appearance))
-- Fixed proxy deep links (tg://proxy?server=...&port=...) to properly open the Add Proxy confirmation dialog
-- Fixed voice and video calls freezing on key exchange under UDP restrictions ([Calls](tg://settings/calls))
-- Added automatic creation of oxDesktop folder with pinned news channels on login ([Chat Folders](tg://settings/folders))
-- Material Design 3 Update Dialog: round app icon header, clean status card, settings sync card with timestamp, and check again pill action ([Check for updates](tg://settings?=check_updates))
-- Enhanced update check and download: direct bypass of all proxies and beta/dev build status ([Automatic updates](tg://settings?=auto_update))
-- Centered Windows installer layout and enabled maximum payload compression
+- “Shot”: HD supersampling, transparent export and a dedicated action for selected messages. ([Chats](tg://settings/extera/chats))
+- Fixed media transfers and oxWsProxy routing to data centers; restored ExteraGram API badges and `tg://proxy` links. ([Proxy](tg://settings/proxy))
+- Refined profile badges, login and update screens; centered and compressed the Windows installer. ([Appearance](tg://settings/extera/appearance))
+- Fixed voice/video calls under UDP restrictions and several interface issues. ([Calls](tg://settings/calls))
 
 7.4.3.3.2 (16.11.2026)
 
 Ru:
-- Исправлена работа кнопки «Прочитать» при включенном режиме призрака (Smart Ghost)
-- Добавлена автоматическая отметка прочитанными входящих сообщений при отправке ответа собеседнику
-- Исправлено отображение стрелочек и категорий во вкладке «Что нового»
-- Восстановлен TLS Schannel бэкенд на Windows (устранены ошибки ИИ-чата и встроенного апдейтера)
-- Исправлена загрузка реакций, аватарок ботов и миниаппов (мгновенная маршрутизация к рабочим шлюзам DC)
-- Оптимизирован сетевой движок oxWsProxy (устранены зависания на таймаутах недоступных DC)
-- Исправлен запуск скрипта установки через Invoke-Expression (irm ... | iex)
-- Убрана лишняя кнопка «Открыть канал» в шапках и профилях каналов
-- Улучшено визуальное оформление и центрирование кнопки в окне tg://support
-- Обновлен дизайн инсталлятора (улучшены отступы, убраны лишние чекбоксы)
+- Исправлены Ghost Mode, отметка прочтения и отображение «Что нового».
+- Восстановлены Windows Schannel, загрузка реакций/аватаров и маршрутизация oxWsProxy.
+- Исправлен PowerShell-инсталлятор; обновлены окно поддержки и оформление установщика. ([Установка](https://github.com/nanodevmc/oxDesktop#install))
 
 En:
-- Fixed "Mark as read" button when Smart Ghost mode is enabled
-- Added automatic marking of incoming messages as read upon sending a reply
-- Fixed display of category toggle arrows in "What's New" modal
-- Restored Windows TLS Schannel backend in Qt build (resolved AI chat and updater errors)
-- Fixed loading of reactions, bot avatars and mini apps (instant routing to active DC gateways)
-- Optimized oxWsProxy network engine (eliminated hangs and timeouts on blocked DCs)
-- Fixed PowerShell install script when executed via Invoke-Expression (irm ... | iex)
-- Removed redundant "View Channel" button from channel headers and profiles
-- Improved visual layout and button centering in tg://support modal
-- Updated installer layout (improved spacing and removed redundant checkboxes)
+- Fixed Ghost Mode, read-state handling and the “What’s New” layout.
+- Restored Windows Schannel, reaction/avatar downloads and oxWsProxy routing.
+- Fixed the PowerShell installer and refined the support and installer screens. ([Installation](https://github.com/nanodevmc/oxDesktop#install))
 
 7.4.3.3.1 (15.11.2026)
 
 Ru:
-- Исправлен белый экран при запуске (восстановлены шейдеры Qt)
-- Исправлен тихий режим инсталлятора
-- Убран хардкод версий (синхронизация из version.txt)
-- Установлена дефолтная аватарка Aero Delta для служебного аккаунта 777000
-- Исправлена загрузка реакций, стикеров и аватарок ботов (добавлен TLS Schannel бэкенд)
-- Оптимизирован обход oxWsProxy (устранены зависания и улучшена маршрутизация DC)
-- Исправлен вылет при отключении обхода в меню «Прокси»
-- Убрано ложное предложение проверки GeoIP на tg:// ссылках и обычном тексте
-- Исправлена работа и ошибки GeoIP проверки IP
-- Убрана лишняя кнопка «Закрыть» в tg://support
-- Уменьшена и отцентрирована кнопка подключения подписки в окне промо
+- Исправлен запуск клиента и тихий режим установщика; версии синхронизированы с `version.txt`.
+- Улучшены загрузка реакций и прокси-маршрутизация; исправлены GeoIP и сбой при отключении обхода.
+- Убраны лишние элементы в поддержке и промо-окне.
 
 En:
-- Fixed white screen on startup (restored Qt shaders)
-- Fixed silent installer mode
-- Removed hardcoded versions (synced from version.txt)
-- Set default Aero Delta avatar for service notifications 777000
-- Fixed reactions, stickers and bot avatars loading (enabled TLS Schannel backend)
-- Optimized oxWsProxy bypass stability (eliminated freezes and fixed DC routing)
-- Fixed crash when disabling bypass proxy in settings
-- Removed false GeoIP lookup prompt on tg:// links and regular text
-- Fixed GeoIP lookup errors with reliable fallback
-- Removed redundant Close button in tg://support
-- Reduced and centered subscription button in promo box
+- Fixed client startup and silent installer mode; versions now follow `version.txt`.
+- Improved reaction downloads and proxy routing; fixed GeoIP and a crash when disabling bypass.
+- Removed redundant controls from support and promo screens.

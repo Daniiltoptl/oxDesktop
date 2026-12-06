@@ -1,77 +1,85 @@
 <h1 align="center">oxDesktop</h1>
-<p align="center"><img src="tools/ox_installer/assets/delta_avatar.png" width="112" alt="oxDesktop Delta avatar"></p>
-<p align="center"><strong>Your Telegram Desktop, more expressive.</strong><br>Unofficial Telegram client for Windows and Linux, built on Telegram Desktop and inspired by exteraGram.</p>
-<p align="center"><a href="https://github.com/nanodevmc/oxDesktop/releases"><img src="https://img.shields.io/github/v/release/nanodevmc/oxDesktop?label=Release&amp;color=6750a4&amp;style=for-the-badge" alt="Release"></a> <a href="https://t.me/oxDesktop"><img src="https://img.shields.io/badge/Telegram-community-386a9f?style=for-the-badge&amp;logo=telegram" alt="Telegram community"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/GPL--3.0-open%20source-285e55?style=for-the-badge" alt="GPL-3.0"></a></p>
-<p align="center"><strong>English</strong> · <a href="README.ru.md">Русский</a> · <a href="https://github.com/nanodevmc/oxDesktop/releases">Download</a> · <a href="https://t.me/oxDesktop_Cl">Changelog</a></p>
 
-<p align="center"><img src="docs/assets/readme-expressive.svg" width="100%" alt="Expressive chat and translucent message composer"></p>
+<p align="center">
+  <img src="tools/ox_installer/assets/delta_avatar.png" width="96" alt="oxDesktop icon">
+</p>
+
+<p align="center"><strong>Your Telegram Desktop, made personal.</strong><br>
+An unofficial Telegram client for Windows and Linux, built on Telegram Desktop with ideas from exteraGram and AyuGram.</p>
+
+<p align="center">
+  <a href="https://github.com/nanodevmc/oxDesktop/releases"><img src="https://img.shields.io/github/v/release/nanodevmc/oxDesktop?style=for-the-badge&color=6750a4" alt="Latest release"></a>
+  <a href="https://t.me/oxDesktop"><img src="https://img.shields.io/badge/Telegram-community-386a9f?style=for-the-badge&logo=telegram" alt="Telegram community"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-285e55?style=for-the-badge" alt="GPL-3.0 license"></a>
+</p>
+
+<p align="center"><a href="README.ru.md">Русская версия</a> · <a href="https://github.com/nanodevmc/oxDesktop/releases">Downloads</a> · <a href="https://t.me/oxDesktop_Cl">Changelog</a></p>
+
+<p align="center"><img src="docs/assets/readme-expressive.svg" width="100%" alt="Expressive chat interface with a translucent composer"></p>
 
 ## Make every chat yours
 
-The interface combines Material Design 3 elements with controls made for oxDesktop: a rounded, translucent composer, adjustable avatars and sticker sizes, custom application icons, system fonts and emoji, and the option to hide the All Chats tab. Customize the client without losing the chat wallpaper behind the input bar.
+Personalize the interface with Material Design 3 styling, custom accent colors and application icons, adjustable avatars and sticker sizes, system fonts and emoji, and an optional All Chats tab. The translucent composer keeps the chat wallpaper visible around its edges.
 
-<p align="center"><img src="docs/assets/readme-orbits.svg" width="100%" alt="Expressive interface, privacy tools, plugins and AI"></p>
+<p align="center"><img src="docs/assets/readme-orbits.svg" width="100%" alt="Appearance, privacy, plugins and AI features"></p>
 
-## What you can do
+## Features
 
-| ✨ Appearance | 💬 Messages | 🛡️ Privacy |
+| Appearance and chat | Privacy and control | Tools and extensions |
 | :--- | :--- | :--- |
-| Material Design 3 elements; custom app icons; avatar and UI settings; sticker size; system fonts and emoji; optional All Chats tab. | Quick actions; QuoteReply; scheduled posts for channel editors; forwarding from another account; translation that preserves formatting. | Ghost mode; streamer mode; hide your phone number; show IDs and registration dates; reveal hidden group members; local online history; hide archive. |
+| Material Design 3 elements, custom themes and icons, adjustable avatars, sticker sizing, system fonts and emoji | Ghost Mode, streamer mode, phone number controls, peer IDs and registration dates, hidden-member viewer, local online history | Python plugins with per-plugin settings, dependency checks and import/export; built-in AI chat; OCR; contact cards and vCard sharing |
+| Quick actions, reply and quote tools, scheduled channel posts, cross-account forwarding, translation that preserves formatting | Hide archive, control chat folders and manage bot conversations | Built-in WebSocket proxy, transfer controls, notifications, multiple accounts and automatic updates |
 
-| ✍️ Input and media | ⚡ Network and alerts | 🧩 Plugins and AI |
-| :--- | :--- | :--- |
-| Calculations in the composer; character counter; favorite emoji; emoji pack ordering; local premium emoji; video notes from videos. | Built-in WebSocket proxy; faster transfers; notification appearance and sound; more accounts; automatic update controls. | Python plugin engine; per-plugin settings; import and export; install from a file; built-in AI chat. |
+Some options require enabling a setting or configuring a service. Plugin isolation is platform- and mode-dependent; consult the in-client security notice before enabling it.
 
-These options are available in the client settings; some require enabling their corresponding switches or configuring a service.
+<details><summary><strong>More screenshots</strong></summary>
 
-<details><summary><strong>More screenshots: appearance, chats, plugins, settings</strong></summary>
+![oxDesktop interface](docs/screenshots/oxdesktop.png)
 
-![oxDesktop interface preview](docs/screenshots/oxdesktop.png)
-
-<table><tr><td><img src="docs/screenshots/appearance.png" alt="Appearance"></td><td><img src="docs/screenshots/chats.png" alt="Chats"></td></tr><tr><td><img src="docs/screenshots/plugins.png" alt="Plugins"></td><td><img src="docs/screenshots/settings.png" alt="Settings"></td></tr></table>
+<table><tr><td><img src="docs/screenshots/appearance.png" alt="Appearance settings"></td><td><img src="docs/screenshots/chats.png" alt="Chat settings"></td></tr><tr><td><img src="docs/screenshots/plugins.png" alt="Plugin settings"></td><td><img src="docs/screenshots/settings.png" alt="Client settings"></td></tr></table>
 
 </details>
 
 ## Install
 
-### One command
+### Linux
 
-**Linux** — the repository's [install.sh](install.sh) downloads the current Linux archive and integrates the app with your desktop:
+Run the repository installer to download and integrate the latest release:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/nanodevmc/oxDesktop/main/install.sh | sh
 ```
 
-**Windows PowerShell** — [install.ps1](install.ps1) downloads the current Windows installer. Download the script first if you want to inspect it before running it:
+Or download an [AppImage](https://github.com/nanodevmc/oxDesktop/releases), make it executable and launch it:
+
+```bash
+chmod +x oxDesktop-linux-x64*.AppImage
+./oxDesktop-linux-x64*.AppImage
+```
+
+### Windows PowerShell
+
+The installer script downloads the latest Windows setup package. Review [install.ps1](install.ps1) before running it if you prefer:
 
 ```powershell
 irm https://raw.githubusercontent.com/nanodevmc/oxDesktop/main/install.ps1 | iex
 ```
 
-Run a downloaded `install.sh` with `--prefix=DIR` or `--quiet` to customize Linux installation. Its `--portable` option applies to Windows environments such as Git Bash. The PowerShell script supports `-Portable` and `-Prefix`.
+### Release files
 
-### Choose a release file
-
-| Platform | File | Purpose |
+| Platform | Package | Use |
 | :--- | :--- | :--- |
-| Windows | `oxDesktop-setup-x64.*.exe` | Custom desktop installer. |
-| Windows | `oxDesktop-portable-x64.*.zip` | Portable application. |
-| Linux | `oxDesktop-linux-x64.*.AppImage` | Single-file application: make it executable and launch it. |
-| Linux | `oxDesktop-setup-linux-x64.*` | Custom AppImage installer with desktop integration, `--prefix=/absolute/path`, and `--uninstall`. |
-| Linux | `oxDesktop-linux-x64.*.tar.gz` | Unpacked application for manual installation or `install.sh`. |
+| Windows | `oxDesktop-setup-x64.*.exe` | Custom desktop installer |
+| Windows | `oxDesktop-portable-x64.*.zip` | Portable client |
+| Linux | `oxDesktop-linux-x64.*.AppImage` | Single-file application |
+| Linux | `oxDesktop-setup-linux-x64.*` | Custom AppImage installer with desktop integration and `--uninstall` |
+| Linux | `oxDesktop-linux-x64.*.tar.gz` | Manually unpacked application |
 
-Find the files on [GitHub Releases](https://github.com/nanodevmc/oxDesktop/releases). The exact set depends on the release. macOS packages are not currently provided.
+See all available packages on [GitHub Releases](https://github.com/nanodevmc/oxDesktop/releases). macOS packages are not currently provided. The Linux installer supports `--prefix=/absolute/path`; see the [Linux guide](docs/building-linux.md).
 
-```bash
-chmod +x oxDesktop-linux-x64.*.AppImage
-./oxDesktop-linux-x64.*.AppImage
-```
+## Build and contribute
 
-The custom Linux installer preserves user data when you run it with `--uninstall`. More details are in the [Linux guide](docs/building-linux.md).
-
-## Build, extend, contribute
-
-Read the [Windows](docs/building-win.md) or [Linux](docs/building-linux.md) build guide, set up [Telegram API credentials](docs/api_credentials.md), and see [BUILD.md](BUILD.md) for additional build notes. Plugin authors can start with the [plugin documentation](docs/index.html). Contributions are covered in [CONTRIBUTING.md](CONTRIBUTING.md). Current findings from the code and log audit are in [BUG_REPORT.md](BUG_REPORT.md).
+Read the [Windows build guide](docs/building-win.md) or [Linux build guide](docs/building-linux.md), configure [Telegram API credentials](docs/api_credentials.md), and see [BUILD.md](BUILD.md) for additional notes. Plugin authors can start with the [plugin documentation](docs/index.html). Contribution guidelines are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Community
 

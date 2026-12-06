@@ -20,6 +20,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/peers/edit_peer_permissions_box.h"
 #include "core/application.h"
 #include "core/ui_integration.h"
+#include "export/export_manager.h"
 #include "data/data_channel.h"
 #include "data/data_chat.h"
 #include "data/data_chat_filters.h"
@@ -1687,6 +1688,19 @@ void DeleteChatBoxImpl(
 				st::defaultBoxCheckbox));
 	}();
 
+	const auto maybeSaveChatCheckbox = [&]() -> Ui::Checkbox* {
+		if (!maybeUser || !maybeCheckbox) {
+			return nullptr;
+		}
+		Ui::AddSkip(container);
+		Ui::AddSkip(container);
+		return box->addRow(object_ptr<Ui::Checkbox>(
+			container,
+			tr::lng_profile_export_chat(tr::now),
+			false,
+			st::defaultBoxCheckbox));
+	}();
+
 	const auto maybeBotCheckbox = [&]() -> Ui::Checkbox* {
 		if (!isBot) {
 			return nullptr;
@@ -1756,9 +1770,52 @@ void DeleteChatBoxImpl(
 	const auto close = crl::guard(box, [=] { box->closeBox(); });
 	box->addButton(std::move(buttonText), [=] {
 		const auto revoke = maybeCheckbox && maybeCheckbox->checked();
+		const auto saveChat = maybeSaveChatCheckbox
+			&& maybeSaveChatCheckbox->checked();
 		const auto stopBot = maybeBotCheckbox && maybeBotCheckbox->checked();
 		const auto removeFromChats = maybeChatsFiltersCheckbox
 			&& maybeChatsFiltersCheckbox->checked();
+		if (saveChat && maybeUser && !revoke) {
+			box->uiShow()->show(Ui::MakeConfirmBox({
+				.text = tr::lng_delete_for_other_check(
+					tr::now,
+					lt_user,
+					TextWithEntities{ maybeUser->firstName },
+					tr::rich),
+				.confirmed = [=](Fn<void()> closeConfirm) {
+					closeConfirm();
+					maybeCheckbox->setChecked(true, anim::type::normal);
+				},
+				.confirmText = tr::lng_box_yes(),
+			}));
+			return;
+		}
+		if (saveChat && maybeUser) {
+			const auto show = box->uiShow();
+			close();
+			const auto finished = [=] {
+				show->show(Ui::MakeConfirmBox({
+					.text = tr::lng_sure_delete_history(
+						tr::now,
+						lt_contact,
+						maybeUser->name()),
+					.confirmed = [=](Fn<void()> closeConfirm) {
+						closeConfirm();
+						peer->session().api().deleteConversation(
+							peer,
+							true);
+					},
+					.confirmText = tr::lng_box_delete(),
+					.confirmStyle = &st::attentionBoxButton,
+				}));
+			};
+			if (!Core::App().exportManager().start(peer, finished)) {
+				Core::App().exportManager().start(peer);
+				show->show(Ui::MakeInformBox(
+					tr::lng_export_progress_title(tr::now)));
+			}
+			return;
+		}
 		if (!revoke && leaveAsCreator) {
 			leaveAsCreator([=] { finish(false, stopBot, removeFromChats); });
 		} else {
