@@ -48,21 +48,25 @@ idle -> shutdown -> exit`. Frames are capped at 64 KiB; the broker accepts no
 generic call message. Startup has a 5-second launcher handshake and a
 15-second `on_start` deadline, the process is limited to 180 seconds and
 4,096 requests, and IPC reads/writes are nonblocking with bounded timeouts.
+If the platform, gate, entrypoint, or requirements check rejects a worker,
+the host clears its enabled state instead of leaving a non-running plugin
+marked enabled.
 The C++ worker syscall filter denies all `clone`/thread creation because this
 protocol does not multiplex background callers. A plugin that needs to keep
 running, register callbacks, construct UI, access files/network, or call any
 client API beyond logging/settings is unsupported and must fail closed.
 The host broker's settings callbacks use the plugin settings store's lock and
 JSON file persistence only; they do not request UI reloads or call Qt from the
-worker thread. Lifecycle callbacks carry a per-run stop-event identity so a
-late worker cannot overwrite a restarted plugin's state, and process teardown
-is idempotent under the IPC lock. The environment gate remains off by default.
+worker thread. Worker writes are capped to 256 KiB of total serialized plugin
+settings. Lifecycle callbacks carry a per-run stop-event identity so a late
+worker cannot overwrite a restarted plugin's state, and process teardown is
+idempotent under the IPC lock. The environment gate remains off by default.
 
 ## Platform implementation status
 
 | Platform | Implemented pieces | Missing before support can be enabled |
 | --- | --- | --- |
-| Linux x86_64/aarch64 | The manager calls the bwrap launcher and brokers versioned JSONL for `host.log` and plugin-scoped `settings.get/set`; strict frame/schema validation; safe source snapshot under the approved plugin root; unshared user/PID/mount/network namespaces; bounded tmpfs root and `/tmp`; read-only runtime/system mounts and plugin source; worker-side namespace/mount verification; C++ seccomp blocking network sockets, process/thread creation, exec, namespace/mount changes, io_uring and process inspection; CPU, address-space, file-size and descriptor limits; bounded startup/runtime/IPC and process-group teardown. | Experimental gate remains off by default and the worker path has not been runtime-tested on Linux. Other architectures fail closed. bwrap, user namespaces and proc namespace handles must be available. Only standalone `.py` plugins with no external requirements and a synchronous `on_start(api)` are supported by this prototype. The host cannot broker UI, client actions, hooks, event callbacks, legacy Java APIs, or background threads. |
+| Linux x86_64/aarch64 | The manager calls the bwrap launcher and brokers versioned JSONL for `host.log` and plugin-scoped `settings.get/set`; strict frame/schema validation; safe source snapshot under the approved plugin root; unshared user/PID/mount/network namespaces; bounded tmpfs root and `/tmp`; read-only runtime/system mounts and the single plugin source file; worker-side namespace/mount verification; C++ seccomp blocking network sockets, process/thread creation, exec, namespace/mount changes, io_uring and process inspection; CPU, address-space, file-size and descriptor limits; bounded startup/runtime/IPC and process-group teardown. Runtime paths must remain beneath the executable directory; missing `python311/lib` fails before worker startup. The worker verifies the Python runtime mount and accepts kernel tmpfs size suffixes while enforcing byte limits. | Experimental gate remains off by default and the worker path has not been runtime-tested on Linux. Other architectures fail closed. bwrap, user namespaces and proc namespace handles must be available. Only standalone `.py` plugins with no external requirements and a synchronous `on_start(api)` are supported by this prototype. The host cannot broker UI, client actions, hooks, event callbacks, legacy Java APIs, or background threads. |
 | Windows | Worker-side verification code checks for an AppContainer token with no optional capabilities and a Job Object requiring kill-on-close and active-process limit 1. This verifies a process after launch; it does not create that boundary. | No native `CreateProcessW` + `STARTUPINFOEX` + `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` launcher exists. AppContainer with an empty capability list cannot read the shared installed executable/runtime by default. Granting the per-worker SID access to the shared install tree would mutate persistent ACLs and needs crash-safe restoration, so it is intentionally not attempted. A correct design needs a private per-run copy of the executable, its dependent DLL closure, and the complete `python/` runtime; a protected per-run staging DACL granting that unique SID read/execute only; an IPC transport that works with Windows pipe handles (the existing `select`/`killpg` implementation is POSIX-only); and Job assignment/limits before resuming the suspended child. Until that is implemented and negatively tested on Windows, all worker plugins fail closed there. |
 | macOS | None. | No equivalent OS profile and worker verifier. Remains gated. |
 

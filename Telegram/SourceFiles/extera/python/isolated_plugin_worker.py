@@ -9,6 +9,7 @@ and explicit versioned broker protocol below.
 import importlib.util
 import io
 import os
+import re
 import sys
 import threading
 import traceback
@@ -34,6 +35,19 @@ def _read_frame():
 def _write_frame(message):
     _IPC_STDOUT.buffer.write(protocol.encode_frame(message))
     _IPC_STDOUT.buffer.flush()
+
+
+def _tmpfs_size_bytes(value):
+    match = re.fullmatch(r"([0-9]+)([kKmMgG]?)", value)
+    if match is None:
+        raise PermissionError("worker tmpfs size option is malformed")
+    multiplier = {
+        "": 1,
+        "k": 1024,
+        "m": 1024 * 1024,
+        "g": 1024 * 1024 * 1024,
+    }[match.group(2).lower()]
+    return int(match.group(1)) * multiplier
 
 
 class _PluginLogStream(io.TextIOBase):
@@ -202,6 +216,8 @@ def _verify_os_boundary():
                 mountpoint = fields[4]
                 for encoded, decoded in (("\\040", " "), ("\\011", "\t"), ("\\134", "\\")):
                     mountpoint = mountpoint.replace(encoded, decoded)
+                if mountpoint in mounts:
+                    raise PermissionError("worker mount table contains a stacked mount")
                 separator = fields.index("-")
                 super_options = fields[separator + 3].split(",") if len(fields) > separator + 3 else []
                 mounts[mountpoint] = (
@@ -217,7 +233,7 @@ def _verify_os_boundary():
         required_mounts = {
             "/", "/proc", "/dev", "/tmp", "/runtime/oxd-plugin-worker",
             "/runtime/python", "/plugin/main.py", "/host-netns", "/host-pidns",
-            "/host-mntns", "/host-userns",
+            "/runtime/python311", "/host-mntns", "/host-userns",
         }
         if not required_mounts.issubset(mounts):
             raise PermissionError("worker is missing a required isolated mount")
@@ -237,7 +253,8 @@ def _verify_os_boundary():
                 raise PermissionError("worker has an unapproved writable mount")
         for path, limit in (("/", 256 * 1024 * 1024), ("/tmp", 64 * 1024 * 1024)):
             size_options = [option for option in mounts[path][2] if option.startswith("size=")]
-            if not size_options or int(size_options[0].split("=", 1)[1]) > limit:
+            if (len(size_options) != 1
+                    or _tmpfs_size_bytes(size_options[0].split("=", 1)[1]) > limit):
                 raise PermissionError("worker temporary filesystem limit is missing")
         return
 

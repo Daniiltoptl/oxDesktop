@@ -44,6 +44,7 @@ OS_LEVEL_PLUGIN_ISOLATION_ENABLED = False
 # disabled; this variable is read only when a plugin explicitly declares
 # ``__isolation__ = "worker-v1"``. It does not mark full isolation support.
 LINUX_PLUGIN_WORKER_ENV = "OXD_ENABLE_LINUX_PLUGIN_WORKER"
+LINUX_PLUGIN_WORKER_SETTINGS_LIMIT = 256 * 1024
 
 
 # Log
@@ -693,6 +694,7 @@ def _activate(record):
         return
     if isolation:
         record.error = "Unsupported plugin isolation mode: " + str(isolation)
+        _set_enabled_state(record.id, False)
         return
     try:
         if record.instance is None and not record.library:
@@ -738,24 +740,27 @@ def _activate(record):
 
 def _activate_linux_worker(record):
     if not sys.platform.startswith("linux"):
-        record.error = "Isolated worker plugins are currently unsupported on this platform."
+        _reject_worker_activation(
+            record,
+            "Isolated worker plugins are currently unsupported on this platform.")
         return
     if os.environ.get(LINUX_PLUGIN_WORKER_ENV) != "1":
-        record.error = (
+        _reject_worker_activation(record,
             "Linux worker API v1 is experimental and disabled. Set "
             + LINUX_PLUGIN_WORKER_ENV
-            + "=1 only for an explicit local security review."
-        )
+            + "=1 only for an explicit local security review.")
         return
     if _safe_mode:
         record.error = "OXD_PLUGIN_SAFE_MODE"
         return
     if (record.elyx or record.meta.get("is_archive")
             or not record.path.lower().endswith(".py")):
-        record.error = "Worker API v1 supports only standalone .py plugins."
+        _reject_worker_activation(
+            record, "Worker API v1 supports only standalone .py plugins.")
         return
     if record.meta.get("requirements"):
-        record.error = "Worker API v1 does not support external requirements yet."
+        _reject_worker_activation(
+            record, "Worker API v1 does not support external requirements yet.")
         return
     if record.worker_starting or record.worker_thread is not None:
         return
@@ -790,8 +795,7 @@ def _activate_linux_worker(record):
                         "[%s] %s" % (plugin_id, message)),
                     setting_get_callback=lambda plugin_id, key: get_setting(
                         plugin_id, key),
-                    setting_set_callback=lambda plugin_id, key, value: (
-                        set_setting(plugin_id, key, value) or True),
+                    setting_set_callback=_set_linux_worker_setting,
                 )
                 if frame is None:
                     continue
@@ -820,6 +824,30 @@ def _activate_linux_worker(record):
     )
     record.worker_thread = thread
     thread.start()
+
+
+def _reject_worker_activation(record, error):
+    record.error = error
+    _set_enabled_state(record.id, False)
+
+
+def _set_linux_worker_setting(plugin_id, key, value):
+    # Keep one worker from turning its narrow settings capability into an
+    # unbounded persistent disk write. plugin_settings serializes every
+    # configured plugin value under its own lock and does not call its UI
+    # notifier unless reload_settings=True (which this path never requests).
+    data = export_settings(plugin_id)
+    data[key] = value
+    try:
+        encoded = json.dumps(
+            data, ensure_ascii=False, allow_nan=False, separators=(",", ":"),
+        ).encode("utf-8")
+    except (TypeError, ValueError, UnicodeError):
+        return False
+    if len(encoded) > LINUX_PLUGIN_WORKER_SETTINGS_LIMIT:
+        return False
+    set_setting(plugin_id, key, value)
+    return True
 
 
 def _worker_started(record, worker, stop):

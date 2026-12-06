@@ -32,6 +32,19 @@ class IsolationUnavailable(RuntimeError):
     pass
 
 
+def _signal_worker_group(process, sig):
+    try:
+        os.killpg(process.pid, sig)
+    except ProcessLookupError:
+        return
+    except OSError:
+        if process.poll() is None:
+            if sig == signal.SIGTERM:
+                process.terminate()
+            else:
+                process.kill()
+
+
 class WorkerProcess:
     """Owns the worker process and its read-only plugin staging directory."""
 
@@ -115,17 +128,11 @@ class WorkerProcess:
                     pass
             try:
                 if self.process.poll() is None:
-                    try:
-                        os.killpg(self.process.pid, signal.SIGTERM)
-                    except ProcessLookupError:
-                        pass
+                    _signal_worker_group(self.process, signal.SIGTERM)
                     try:
                         self.process.wait(timeout=timeout)
                     except subprocess.TimeoutExpired:
-                        try:
-                            os.killpg(self.process.pid, signal.SIGKILL)
-                        except ProcessLookupError:
-                            pass
+                        _signal_worker_group(self.process, signal.SIGKILL)
                         self.process.wait()
             finally:
                 self._staging.cleanup()
@@ -274,8 +281,22 @@ def _append_directory_bind(args, host_path, target):
         args.extend(("--dir", target, "--ro-bind", host_path, target))
 
 
+def _app_runtime_path(app_dir, relative, *, required=False):
+    candidate = os.path.join(app_dir, relative)
+    resolved = os.path.realpath(candidate)
+    try:
+        inside_app = os.path.commonpath((app_dir, resolved)) == app_dir
+    except ValueError:
+        inside_app = False
+    if not inside_app:
+        raise IsolationUnavailable("packaged runtime path escapes the application directory")
+    if required and not os.path.isdir(resolved):
+        raise IsolationUnavailable("packaged worker runtime is incomplete")
+    return resolved
+
+
 def _linux_command(plugin_snapshot, app_executable, app_dir, runtime_dir,
-                   python_home, bwrap):
+                   python_home, app_lib, bwrap):
     args = [
         bwrap,
         "--die-with-parent",
@@ -298,7 +319,7 @@ def _linux_command(plugin_snapshot, app_executable, app_dir, runtime_dir,
         "--dir", "/runtime",
         "--ro-bind", app_executable, "/runtime/oxd-plugin-worker",
     ]
-    _append_directory_bind(args, os.path.join(app_dir, "lib"), "/runtime/lib")
+    _append_directory_bind(args, app_lib, "/runtime/lib")
     _append_directory_bind(args, runtime_dir, "/runtime/python")
     _append_directory_bind(args, python_home, "/runtime/python311")
     for path in _SYSTEM_MOUNTS:
@@ -365,9 +386,11 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
 
     executable = os.path.realpath(os.sys.executable or "")
     app_dir = os.path.dirname(executable)
-    runtime_dir = os.path.join(app_dir, "python")
-    python_home = os.path.join(app_dir, "python311")
-    if not executable or not os.path.isfile(executable) or not os.path.isdir(runtime_dir):
+    runtime_dir = _app_runtime_path(app_dir, "python", required=True)
+    python_home = _app_runtime_path(app_dir, "python311", required=True)
+    app_lib = _app_runtime_path(app_dir, "lib")
+    if (not executable or not os.path.isfile(executable)
+            or not os.path.isdir(os.path.join(python_home, "lib"))):
         raise IsolationUnavailable("packaged worker runtime is incomplete")
     if not os.path.isdir("/proc/1/ns"):
         raise IsolationUnavailable("host namespace handles are unavailable")
@@ -385,7 +408,7 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
         os.chmod(snapshot_path, 0o400)
         command = _linux_command(
             snapshot_path, executable, app_dir, runtime_dir, python_home,
-            bwrap)
+            app_lib, bwrap)
         process = subprocess.Popen(
             command,
             stdin=subprocess.PIPE,
@@ -443,10 +466,7 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
         return worker
     except Exception:
         if process is not None and process.poll() is None:
-            try:
-                os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+            _signal_worker_group(process, signal.SIGKILL)
             process.wait()
         if process is not None:
             for stream in (process.stdin, process.stdout):
