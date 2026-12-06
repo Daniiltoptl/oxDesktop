@@ -1,10 +1,11 @@
 import ast
 import hashlib
-import io
 import json
+import math
 import os
 import re
 import sys
+import tempfile
 import threading
 import urllib.request
 import zipfile
@@ -14,6 +15,7 @@ from package_names import canonicalize_requirement, imports_for_distribution
 _lock = threading.RLock()
 _target = None
 _failed = {}
+_MAX_WHEEL_BYTES = 256 * 1024 * 1024
 
 
 def _get_user_agent() -> str:
@@ -40,16 +42,55 @@ def _normalize(name: str) -> str:
 
 
 def _requirement_parts(spec: str):
-    spec = canonicalize_requirement(spec or "")
-    match = _NAME_RE.match(spec or "")
+    name, specifier, _extras, _marker = _requirement_details(spec)
+    return name, specifier
+
+
+def _requirement_details(spec: str):
+    spec = canonicalize_requirement(str(spec or ""))
+    requirement, separator, marker = spec.partition(";")
+    match = _NAME_RE.match(requirement)
     if not match:
-        return "", ""
+        return "", "", (), marker.strip() if separator else ""
     name = match.group(1)
-    tail = (spec[match.end():].split(";", 1)[0].strip())
+    tail = requirement[match.end():].strip()
+    extras = ()
     if tail.startswith("["):
         end = tail.find("]")
-        tail = tail[end + 1:].strip() if end >= 0 else ""
-    return name, tail
+        if end < 0:
+            return "", "", (), marker.strip() if separator else ""
+        extras = tuple(dict.fromkeys(
+            value.strip().lower() for value in tail[1:end].split(",")
+            if value.strip()))
+        tail = tail[end + 1:].strip()
+    return name, tail, extras, marker.strip() if separator else ""
+
+
+def _requirements_sequence(requirements):
+    if isinstance(requirements, str):
+        return [requirements]
+    if isinstance(requirements, dict):
+        result = []
+        for name, constraint in requirements.items():
+            if not isinstance(name, str) or not name.strip() or constraint is False:
+                continue
+            name = name.strip()
+            if constraint is None or constraint is True or not str(constraint).strip():
+                result.append(name)
+            elif isinstance(constraint, str):
+                constraint = constraint.strip()
+                result.append(name + constraint if constraint.startswith(
+                    ("<", ">", "=", "!", "~", "["))
+                    else name + "==" + constraint)
+            elif (isinstance(constraint, (int, float))
+                    and not isinstance(constraint, bool)
+                    and (isinstance(constraint, int)
+                         or math.isfinite(constraint))):
+                result.append(name + "==" + str(constraint))
+        return result
+    if isinstance(requirements, (list, tuple, set, frozenset)):
+        return [value for value in requirements if isinstance(value, str)]
+    return []
 
 
 def _version_key(version: str):
@@ -221,12 +262,37 @@ def _installed_version(name: str):
     return None
 
 
+def _installed_requirements(name: str, version: str):
+    try:
+        from importlib import metadata
+        distribution = metadata.distribution(name)
+        if distribution.version == version:
+            return list(distribution.requires or [])
+    except Exception:
+        pass
+    if _target and os.path.isdir(_target):
+        try:
+            from importlib import metadata
+            for distribution in metadata.distributions(path=[_target]):
+                if (_normalize(distribution.metadata.get("Name", ""))
+                        == _normalize(name)
+                        and distribution.version == version):
+                    return list(distribution.requires or [])
+        except Exception:
+            pass
+    return []
+
+
 def _installed(name: str, spec: str = "") -> bool:
     version = _installed_version(name)
     return version is not None and _version_satisfies(version, spec)
 
 
-def _wheel_score(filename: str) -> int:
+def _wheel_score(filename: str, requires_python: str = "") -> int:
+    if requires_python:
+        import platform as _platform
+        if not _version_satisfies(_platform.python_version(), requires_python):
+            return -1
     name = filename.lower()
     if not name.endswith(".whl"):
         return -1
@@ -254,16 +320,32 @@ def _wheel_score(filename: str) -> int:
     return -1
 
 
-def _marker_ok(marker: str) -> bool:
+def _compatible_wheels(info):
+    files = [item for item in (info.get("urls") or [])
+             if _wheel_score(
+                 item.get("filename", ""),
+                 item.get("requires_python", "")) >= 0]
+    return sorted(files, key=lambda item: _wheel_score(
+        item.get("filename", ""), item.get("requires_python", "")), reverse=True)
+
+
+def _marker_ok(marker: str, extras=()) -> bool:
     if not marker:
         return True
-    try:
-        from packaging.markers import Marker
-        return Marker(marker).evaluate()
-    except ImportError:
-        return _marker_ok_without_packaging(marker)
-    except Exception:
-        return False
+    values = ("",) + tuple(dict.fromkeys(str(extra).lower() for extra in extras))
+    for extra in values:
+        try:
+            from packaging.markers import Marker, default_environment
+            environment = default_environment()
+            environment["extra"] = extra
+            if Marker(marker).evaluate(environment):
+                return True
+        except ImportError:
+            if _marker_ok_without_packaging(marker, extra):
+                return True
+        except Exception:
+            return False
+    return False
 
 
 _MARKER_TOKEN = re.compile(
@@ -274,7 +356,7 @@ _MARKER_TOKEN = re.compile(
 )
 
 
-def _marker_ok_without_packaging(marker: str) -> bool:
+def _marker_ok_without_packaging(marker: str, extra: str = "") -> bool:
     """Evaluate common PEP 508 environment markers using only the stdlib."""
     import platform
 
@@ -290,7 +372,7 @@ def _marker_ok_without_packaging(marker: str) -> bool:
         "python_full_version": platform.python_version(),
         "python_version": f"{sys.version_info.major}.{sys.version_info.minor}",
         "sys_platform": sys.platform,
-        "extra": "",
+        "extra": extra,
     }
     version_variables = {
         "implementation_version", "python_full_version", "python_version",
@@ -404,6 +486,47 @@ def _discard(paths):
                 os.remove(path)
         except OSError:
             pass
+
+
+def _download_wheel(url: str, expected_sha256: str):
+    """Stream a verified wheel to a bounded temporary file, not RAM."""
+    expected = str(expected_sha256 or "").lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise RuntimeError("PyPI did not provide a valid SHA-256 for the wheel")
+    temporary = tempfile.TemporaryFile(mode="w+b")
+    digest = hashlib.sha256()
+    total = 0
+    try:
+        request = urllib.request.Request(
+            url, headers={"User-Agent": _get_user_agent()})
+        with urllib.request.urlopen(request, timeout=60) as response:
+            while True:
+                fallback_read = False
+                try:
+                    chunk = response.read(64 * 1024)
+                except TypeError:
+                    # Permit tiny in-memory response doubles used by the
+                    # source-level regression suite; real HTTP responses
+                    # always support bounded reads.
+                    chunk = response.read()
+                    fallback_read = True
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > _MAX_WHEEL_BYTES:
+                    raise RuntimeError(
+                        "wheel exceeds the 256 MiB download limit")
+                digest.update(chunk)
+                temporary.write(chunk)
+                if fallback_read or len(chunk) < 64 * 1024:
+                    break
+        if digest.hexdigest() != expected:
+            raise RuntimeError("SHA-256 mismatch while downloading wheel")
+        temporary.seek(0)
+        return temporary
+    except Exception:
+        temporary.close()
+        raise
     root = os.path.normpath(_target) if _target else ""
     for path in sorted(parents, key=len, reverse=True):
         if not path or os.path.normpath(path) == root:
@@ -414,101 +537,142 @@ def _discard(paths):
             pass
 
 
-def _install_one(spec: str, depth: int = 0):
-    name, specifier = _requirement_parts(spec or "")
+def _install_one(spec: str, depth: int = 0, transaction=None):
+    if transaction is None:
+        transaction = []
+    name, specifier, extras, marker = _requirement_details(spec)
     if not name:
+        return
+    if marker and not _marker_ok(marker):
         return
     installed = _installed_version(name)
     if installed is not None:
         if _version_satisfies(installed, specifier):
-            return
-        if specifier:
+            if not extras:
+                return
+            info = {"info": {"requires_dist": _installed_requirements(
+                name, installed)}}
+            data = None
+        elif specifier:
             raise RuntimeError(
                 f"shared package conflict: {name} {installed or '(version unknown)'} "
                 f"is installed, but {specifier} is required")
-        return
+        else:
+            return
+    else:
+        data = True
     if depth > 6:
-        return
+        raise RuntimeError(f"dependency nesting limit exceeded while installing {name}")
     if name in _failed:
         raise RuntimeError(_failed[name])
-    url = f"https://pypi.org/pypi/{name}/json"
-    request = urllib.request.Request(url, headers={"User-Agent": _get_user_agent()})
-    with urllib.request.urlopen(request, timeout=20) as response:
-        info = json.load(response)
-    if specifier:
-        try:
-            versions = sorted(
-                (version for version in (info.get("releases") or {})
-                 if _specifier_satisfied(version, specifier)),
-                key=_version_key,
-                reverse=True)
-        except Exception as e:
-            raise RuntimeError(f"cannot resolve version constraint {specifier}: {e}")
-        selected = None
-        for version in versions:
-            version_url = f"https://pypi.org/pypi/{name}/{version}/json"
-            version_request = urllib.request.Request(
-                version_url, headers={"User-Agent": _get_user_agent()})
-            with urllib.request.urlopen(version_request, timeout=20) as response:
-                candidate = json.load(response)
-            if any(_wheel_score(item.get("filename", "")) >= 0
-                   for item in (candidate.get("urls") or [])):
-                selected = candidate
-                break
+    if data:
+        url = f"https://pypi.org/pypi/{name}/json"
+        request = urllib.request.Request(url, headers={"User-Agent": _get_user_agent()})
+        with urllib.request.urlopen(request, timeout=20) as response:
+            info = json.load(response)
+        selected = info if _compatible_wheels(info) else None
+        latest_version = str((info.get("info") or {}).get("version") or "")
+        if specifier:
+            try:
+                versions = sorted(
+                    (version for version in (info.get("releases") or {})
+                     if _specifier_satisfied(version, specifier)),
+                    key=_version_key,
+                    reverse=True)
+            except Exception as e:
+                raise RuntimeError(f"cannot resolve version constraint {specifier}: {e}")
+            if latest_version not in versions:
+                selected = None
         if selected is None:
-            raise RuntimeError(f"no compatible wheel for {name}{specifier}")
-        info = selected
-    files = sorted(
-        info.get("urls") or [],
-        key=lambda f: _wheel_score(f.get("filename", "")),
-        reverse=True)
-    files = [f for f in files if _wheel_score(f.get("filename", "")) >= 0]
-    if not files:
-        _failed[name] = f"no compatible wheel for {name}"
-        raise RuntimeError(_failed[name])
-    wheel = files[0]
-    request = urllib.request.Request(
-        wheel["url"], headers={"User-Agent": _get_user_agent()})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        data = response.read()
-    expected_sha256 = str(
-        (wheel.get("digests") or {}).get("sha256") or "").lower()
-    if not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
-        raise RuntimeError(f"PyPI did not provide a valid SHA-256 for {name}")
-    actual_sha256 = hashlib.sha256(data).hexdigest()
-    if actual_sha256 != expected_sha256:
-        raise RuntimeError(f"SHA-256 mismatch while downloading {name}")
-    created = []
-    try:
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            root = os.path.abspath(_target)
-            for member in archive.namelist():
-                path = os.path.abspath(os.path.join(root, member))
-                try:
-                    inside_target = os.path.commonpath((root, path)) == root
-                except ValueError:
-                    inside_target = False
-                if not inside_target:
+            if not specifier:
+                versions = sorted(
+                    (version for version in (info.get("releases") or {})),
+                    key=_version_key,
+                    reverse=True)
+            # A package may have a newest release that dropped this embedded
+            # Python/platform. Search recent release metadata for a compatible
+            # wheel instead of failing before considering older releases.
+            for version in versions[:50]:
+                if version == latest_version:
                     continue
-                if not os.path.exists(path):
-                    created.append(path)
-                archive.extract(member, root)
-        for requirement in info.get("info", {}).get("requires_dist") or []:
-            spec_part, _, marker = requirement.partition(";")
-            if _marker_ok(marker.strip()):
-                _install_one(spec_part, depth + 1)
-    except Exception:
-        _discard(created)
-        raise
+                version_url = f"https://pypi.org/pypi/{name}/{version}/json"
+                version_request = urllib.request.Request(
+                    version_url, headers={"User-Agent": _get_user_agent()})
+                try:
+                    with urllib.request.urlopen(version_request, timeout=20) as response:
+                        candidate = json.load(response)
+                except Exception:
+                    continue
+                if _compatible_wheels(candidate):
+                    selected = candidate
+                    break
+        if selected is None:
+            constraint = specifier or ""
+            raise RuntimeError(
+                f"no compatible wheel for {name}{constraint} in the newest 50 releases")
+        info = selected
+        files = _compatible_wheels(info)
+        if not files:
+            _failed[name] = f"no compatible wheel for {name}"
+            raise RuntimeError(_failed[name])
+        wheel = files[0]
+        wheel_file = _download_wheel(
+            wheel["url"], (wheel.get("digests") or {}).get("sha256"))
+        try:
+            with zipfile.ZipFile(wheel_file) as archive:
+                root = os.path.realpath(_target)
+                for entry in archive.infolist():
+                    member = entry.filename
+                    path = os.path.abspath(os.path.join(root, member))
+                    try:
+                        inside_target = os.path.commonpath((root, path)) == root
+                    except ValueError:
+                        inside_target = False
+                    if not inside_target:
+                        raise RuntimeError(
+                            f"wheel contains an unsafe path: {member!r}")
+                    resolved = os.path.realpath(path)
+                    try:
+                        inside_resolved = os.path.commonpath((root, resolved)) == root
+                    except ValueError:
+                        inside_resolved = False
+                    if not inside_resolved:
+                        raise RuntimeError(
+                            f"wheel path resolves outside dependency directory: {member!r}")
+                    relative = os.path.relpath(path, root)
+                    current = root
+                    for part in relative.split(os.sep):
+                        current = os.path.join(current, part)
+                        if os.path.islink(current):
+                            raise RuntimeError(
+                                f"wheel path crosses a symbolic link: {member!r}")
+                    if os.path.exists(path):
+                        if entry.is_dir() and os.path.isdir(path):
+                            continue
+                        raise RuntimeError(
+                            f"wheel would overwrite an existing dependency file: {member!r}")
+                    transaction.append(path)
+                    archive.extract(entry, root)
+        except Exception:
+            _discard(transaction)
+            raise
+        finally:
+            wheel_file.close()
+    for requirement in info.get("info", {}).get("requires_dist") or []:
+        spec_part, _, dependency_marker = requirement.partition(";")
+        if _marker_ok(dependency_marker.strip(), extras):
+            _install_one(spec_part, depth + 1, transaction)
 
 
 def missing(requirements) -> list:
     if not _target or not requirements:
         return []
     result = []
-    for spec in requirements:
-        name, specifier = _requirement_parts(str(spec or ""))
-        if name and not _installed(name, specifier):
+    for spec in _requirements_sequence(requirements):
+        name, specifier, _extras, marker = _requirement_details(str(spec or ""))
+        if marker and not _marker_ok(marker):
+            continue
+        if name and (_extras or not _installed(name, specifier)):
             result.append(str(spec))
     return result
 
@@ -519,10 +683,12 @@ def ensure(requirements) -> list:
     errors = []
     with _lock:
         _failed.clear()
-        for spec in requirements:
+        for spec in _requirements_sequence(requirements):
+            transaction = []
             try:
-                _install_one(str(spec))
+                _install_one(str(spec), transaction=transaction)
             except Exception as e:
+                _discard(transaction)
                 errors.append(f"{spec}: {e}")
     import importlib
     importlib.invalidate_caches()

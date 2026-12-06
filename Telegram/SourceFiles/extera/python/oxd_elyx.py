@@ -15,6 +15,7 @@ import pathlib
 import re
 import shutil
 import sys
+import tempfile
 import types
 import zipfile
 
@@ -264,48 +265,98 @@ def extract(path, plugin_id):
 
 
 def _install_wheels(context):
-    folder = context["wheels_dir"]
-    if not folder or not os.path.isdir(folder):
-        return
-    libs = os.path.join(os.path.dirname(_host.PLUGINS_DIR), "elyx_local_libs", context["id"])
+    folder = context.get("wheels_dir")
+    libs_parent = os.path.join(os.path.dirname(_host.PLUGINS_DIR), "elyx_local_libs")
+    os.makedirs(libs_parent, exist_ok=True)
+    libs_parent = os.path.realpath(libs_parent)
+    libs = os.path.join(libs_parent, context["id"])
+    if os.path.islink(libs):
+        raise ElyxError("plugin wheel cache path is a symbolic link")
     os.makedirs(libs, exist_ok=True)
+    if os.path.commonpath((libs_parent, os.path.realpath(libs))) != libs_parent:
+        raise ElyxError("plugin wheel cache path escapes its parent directory")
     wanted = set()
-    for name in sorted(os.listdir(folder)):
+    wheel_names = sorted(os.listdir(folder)) if folder and os.path.isdir(folder) else []
+    for name in wheel_names:
         if not name.lower().endswith(".whl"):
             continue
+        if (os.path.basename(name) != name
+                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]*\.whl", name, re.I)):
+            raise ElyxError("wheel filename is invalid: %s" % name)
         stem = name[:-4]
         wanted.add(stem)
+        wheel_path = os.path.join(folder, name)
         target = os.path.join(libs, stem)
-        if not os.path.isdir(target):
-            with zipfile.ZipFile(os.path.join(folder, name)) as wheel:
-                root = os.path.abspath(target)
+        digest = _digest(wheel_path)
+        stamp = os.path.join(target, ".oxd-wheel-sha256")
+        if os.path.islink(target):
+            raise ElyxError("wheel cache path is a symbolic link")
+        try:
+            with open(stamp, encoding="ascii") as handle:
+                if os.path.isdir(target) and handle.read().strip() == digest:
+                    if target not in sys.path:
+                        sys.path.append(target)
+                    continue
+        except OSError:
+            pass
+        if os.path.isdir(target):
+            shutil.rmtree(target)
+        elif os.path.exists(target):
+            os.remove(target)
+        staging = tempfile.mkdtemp(prefix=".oxd-wheel-", dir=libs)
+        try:
+            with zipfile.ZipFile(wheel_path) as wheel:
+                root = os.path.realpath(staging)
                 for member in wheel.infolist():
-                    destination = os.path.abspath(os.path.join(root, member.filename))
+                    relative = member.filename.replace("\\", "/")
+                    parts = relative.split("/")
+                    if (relative.startswith("/") or ":" in relative
+                            or ".." in parts):
+                        raise ElyxError(
+                            "wheel contains an unsafe path: %s" % member.filename)
+                    destination = os.path.abspath(os.path.join(root, *parts))
                     try:
                         inside_root = os.path.commonpath((root, destination)) == root
                     except ValueError:
                         inside_root = False
-                    if not inside_root:
+                    if (not inside_root
+                            or os.path.commonpath((root, os.path.realpath(destination))) != root):
                         raise ElyxError(
                             "wheel contains an unsafe path: %s" % member.filename)
                     wheel.extract(member, root)
+            with open(os.path.join(staging, ".oxd-wheel-sha256"), "w", encoding="ascii") as handle:
+                handle.write(digest)
+            os.replace(staging, target)
+        except Exception as exc:
+            shutil.rmtree(staging, ignore_errors=True)
+            if isinstance(exc, ElyxError):
+                raise
+            raise ElyxError("could not install bundled wheel %s: %s" % (name, exc)) from exc
         if target not in sys.path:
             sys.path.append(target)
     for name in os.listdir(libs):
         if name not in wanted:
-            shutil.rmtree(os.path.join(libs, name), ignore_errors=True)
+            stale = os.path.join(libs, name)
+            stale_path = os.path.abspath(stale)
+            sys.path[:] = [entry for entry in sys.path
+                           if os.path.abspath(entry) != stale_path]
+            if os.path.isdir(stale) and not os.path.islink(stale):
+                shutil.rmtree(stale, ignore_errors=True)
+            elif os.path.isfile(stale) and not os.path.islink(stale):
+                try:
+                    os.remove(stale)
+                except OSError:
+                    pass
 
 
 def prepare_wheels(record):
     """Expose bundled wheels before host dependency checks run."""
     elyx = record.meta.get("elyx") or {}
     layout = elyx.get("layout") or {}
-    if not layout.get("wheels"):
-        return
-    root = extract(record.path, record.id).replace("\\", "/")
+    root = extract(record.path, record.id).replace("\\", "/") if layout.get("wheels") else None
     _install_wheels({
         "id": record.id,
-        "wheels_dir": os.path.join(root, *layout["wheels"].split("/")),
+        "wheels_dir": os.path.join(root, *layout["wheels"].split("/")) if root else None,
     })
 
 

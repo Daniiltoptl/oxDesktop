@@ -2,6 +2,7 @@ import ast
 import copy
 import importlib.util
 import json
+import math
 import os
 import re
 import sys
@@ -328,6 +329,11 @@ def _normalize_requirements(value: Any) -> List[str]:
                     # A bare version in a name -> version mapping means an
                     # exact pin; explicit PEP 440 operators stay untouched.
                     items.append(name + "==" + constraint)
+            elif (isinstance(raw_constraint, (int, float))
+                    and not isinstance(raw_constraint, bool)
+                    and (isinstance(raw_constraint, int)
+                         or math.isfinite(raw_constraint))):
+                items.append(name + "==" + str(raw_constraint))
     elif isinstance(value, (list, tuple, set, frozenset)):
         items = [item.strip() for item in value
                  if isinstance(item, str) and item.strip()]
