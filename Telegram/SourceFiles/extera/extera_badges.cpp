@@ -133,12 +133,13 @@ void NotifyBadgeChanges() {
 
 bool ApplySingleProfile(const QJsonObject &obj, ProfileSource source) {
 	const auto id = ReadId(obj.value(u"id"_q));
+	const auto incomingType = obj.value(u"type"_q).toString().toUpper();
 	if (!id) {
 		return false;
 	}
 	auto &state = State();
 	if (const auto i = state.items.find(id); i != state.items.end()
-		i->second.source == ProfileSource::OxDesktop
+		&& i->second.source == ProfileSource::OxDesktop
 		&& source == ProfileSource::ExteraGram) {
 		// Our registry is authoritative for our own badge roles. The per-user
 		// ExteraGram endpoint can omit `type`, so checking only USER/CHAT would
