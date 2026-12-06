@@ -535,7 +535,10 @@ elif [ "$IS_WIN" = 1 ]; then
 			unzip -q -o "$PKG_FILE" -d "$PREFIX"
 		elif command -v 7z >/dev/null 2>&1; then
 			7z x -y -o"$PREFIX" "$PKG_FILE" >/dev/null
+		else
+			log_fail "unzip or 7z is required to extract the Windows portable archive" "Для распаковки архива Windows portable требуется unzip или 7z"
 		fi
+		[ -f "$PREFIX/oxDesktop.exe" ] || log_fail "Portable archive did not contain oxDesktop.exe" "В архиве portable не найден oxDesktop.exe"
 		log_step "Installed to $PREFIX" "Установлено в $PREFIX"
 		if [ "$RU" = 1 ]; then
 			printf "\n${C_BOLD}▶ Готово:${C_RESET} ${C_CYAN}$PREFIX/oxDesktop.exe${C_RESET}\n\n"

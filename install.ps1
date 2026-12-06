@@ -385,6 +385,9 @@ try {
         New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
         Expand-Archive -Path $outPath -DestinationPath $extractDir -Force
         Copy-PortablePayload $extractDir $targetDir
+        if (-not (Test-Path -LiteralPath (Join-Path $targetDir "oxDesktop.exe") -PathType Leaf)) {
+            throw "Portable archive did not contain oxDesktop.exe: $targetDir"
+        }
         $markerPath = Join-Path $targetDir ".oxdesktop-portable-install"
         Assert-PortableDestinationPath $targetDir $markerPath
         Set-Content -LiteralPath $markerPath -Value "nanodevmc/oxDesktop portable v1" -Encoding ascii -NoNewline
