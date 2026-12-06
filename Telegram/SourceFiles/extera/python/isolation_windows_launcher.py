@@ -397,7 +397,6 @@ def _stage_runtime(app_exe, plugin_source, appcontainer_sid, kernel32, advapi32)
                 if os.path.isfile(path):
                     shutil.copy2(path, os.path.join(stage, name), follow_symlinks=False)
         shutil.copytree(source_python, os.path.join(stage, "python"), symlinks=True)
-        staged_entries = _scan_tree(kernel32, stage)
         worker_dir = os.path.join(stage, "python", "extera")
         if not os.path.isfile(os.path.join(worker_dir, "isolated_plugin_worker.py")):
             raise WindowsIsolationUnavailable("staged Python worker module is missing")
@@ -405,6 +404,12 @@ def _stage_runtime(app_exe, plugin_source, appcontainer_sid, kernel32, advapi32)
             raise WindowsIsolationUnavailable("worker source snapshot is invalid or too large")
         with open(os.path.join(worker_dir, "plugin.py"), "xb") as target:
             target.write(plugin_source)
+
+        # Include the plugin snapshot itself in the explicit AppContainer ACL.
+        # Scanning before writing it left this file with only the temporary
+        # directory's inherited ACL, which can make the worker fail to import
+        # it (or, on a differently configured temp directory, grant too much).
+        staged_entries = _scan_tree(kernel32, stage)
 
         # Add only read/execute rights for this unique AppContainer SID. The
         # current user and SYSTEM retain their existing private-stage access.

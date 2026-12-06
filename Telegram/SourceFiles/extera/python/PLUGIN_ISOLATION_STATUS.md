@@ -27,7 +27,7 @@ settings reads/writes; it rejects generic method dispatch and unknown
 capabilities. It also has a callback-scoped dispatcher that can only route
 those three operations and returns sanitized failures. These are protocol and
 broker primitives. `isolated_plugin_worker.py` and
-`isolated_plugin_sdk.py` add an opt-in worker entry point for one `.py` file,
+`isolated_plugin_sdk.py` add a gated worker entry point for one `.py` file,
 `on_start(api)`, captured `print()` logging, and the same three API methods.
 The worker does not import `_extera` or expose client method dispatch.
 
@@ -63,9 +63,9 @@ settings. Lifecycle callbacks carry a per-run stop-event identity so a late
 worker cannot overwrite a restarted plugin's state, and process teardown is
 owned by one broker thread after cancellation, avoiding competing IPC readers
 or duplicate shutdown commands. The worker process close itself is idempotent
-under the IPC lock. Runtime activation is hard-gated off in source until Linux
-negative-access/lifecycle checks have been run; an environment variable cannot
-enable the unverified worker.
+under the IPC lock. Runtime activation is hard-gated off in source on both
+platforms until their negative-access/lifecycle checks have been run; an
+environment variable cannot enable either unverified worker.
 
 ## Platform implementation status
 

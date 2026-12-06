@@ -41,9 +41,9 @@ _plugin_stack = []
 OS_LEVEL_PLUGIN_ISOLATION_SUPPORTED = False
 OS_LEVEL_PLUGIN_ISOLATION_ENABLED = False
 
-# Worker source exists for Linux, but remains unreachable until its namespace,
-# filesystem and network policy has passed negative runtime checks on Linux.
-# An environment variable must not let users enable an unverified boundary.
+# Experimental worker launchers exist for Linux and Windows, but both remain
+# unreachable until their OS filesystem/network policies pass negative runtime
+# checks. An environment variable must not enable an unverified boundary.
 LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED = False
 WINDOWS_PLUGIN_WORKER_RUNTIME_VERIFIED = False
 PLUGIN_WORKER_SETTINGS_LIMIT = 256 * 1024
