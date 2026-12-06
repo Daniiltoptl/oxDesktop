@@ -113,9 +113,40 @@ intended boundary.
    call Qt/UI code from the broker thread.
 
 Run these checks only in a disposable, unprivileged Linux x86_64/aarch64
-environment with bubblewrap available. A maintainer must explicitly enable
-the source gate for the test and restore it to false afterward. These checks
-are a prerequisite for any support claim.
+environment with bubblewrap available, using a separate test-only checkout or
+harness; do not switch on the shipped manager gate. These checks are a
+prerequisite for any support claim.
+
+## Windows runtime checks still required (not run)
+
+1. **Token and filesystem:** confirm the process has an AppContainer SID,
+   non-elevated restricted token, zero optional capabilities, and only the
+   staged runtime/plugin paths are readable. Attempt reads from the client
+   install, `%USERPROFILE%`, Documents, sibling plugins, and arbitrary paths;
+   attempt writes to every staged file and directory. Confirm only the staged
+   worker/runtime can be read and that its DACL is read/execute for the
+   package SID.
+2. **Network and process limits:** attempt DNS, TCP/UDP, raw socket, named
+   pipe, and WinHTTP/WinINet access. Verify that no network capability is
+   present and the Job refuses a second process. Exercise thread creation and
+   confirm the worker remains subject to wall-clock/resource limits. Confirm
+   the 1 GiB process limit and kill-on-close behavior.
+3. **Environment and staging:** poison the parent `SystemRoot`, `WINDIR`,
+   `PATH`, and Python-related environment values before launch; verify the
+   child receives only the allowlisted environment and OS-derived system
+   paths. Inject a reparse point, staging ACL failure, unsupported native API,
+   and process/Job assignment failure; each must abort before plugin code and
+   clean up the owned process and stage safely.
+4. **Lifecycle and IPC:** exercise handshake timeout, malformed/oversized
+   frames, worker exception, disable/reload, parent exit, and repeated close.
+   Verify only the owned worker/Job is terminated, the stage is removed only
+   after process exit is confirmed, and plugin enabled state is cleared on all
+   failures.
+
+Run these checks as an ordinary unprivileged Windows user in a disposable
+test environment using a separate harness/checkout. Do not run the plugin or
+supervisor elevated, and do not change the shipped manager gate merely to
+make an unverified mode appear available.
 
 ## Why a launcher alone is insufficient
 
