@@ -52,6 +52,11 @@ The C++ worker syscall filter denies all `clone`/thread creation because this
 protocol does not multiplex background callers. A plugin that needs to keep
 running, register callbacks, construct UI, access files/network, or call any
 client API beyond logging/settings is unsupported and must fail closed.
+The host broker's settings callbacks use the plugin settings store's lock and
+JSON file persistence only; they do not request UI reloads or call Qt from the
+worker thread. Lifecycle callbacks carry a per-run stop-event identity so a
+late worker cannot overwrite a restarted plugin's state, and process teardown
+is idempotent under the IPC lock. The environment gate remains off by default.
 
 ## Platform implementation status
 
