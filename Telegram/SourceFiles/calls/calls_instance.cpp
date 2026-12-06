@@ -216,7 +216,11 @@ void Instance::startOutgoingCall(
 			user->name())));
 		return;
 	}
-	requestPermissionsOrFail(crl::guard(this, [=] {
+	const auto session = &user->session();
+	requestPermissionsOrFail(crl::guard(session, [=] {
+		if (session->account().maybeSession() != session) {
+			return;
+		}
 		if (activateCurrentCall()
 			|| (!args.isConfirmed && activateUnconfirmedCall(user))) {
 			return;

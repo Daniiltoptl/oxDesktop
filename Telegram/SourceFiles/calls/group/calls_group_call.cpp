@@ -23,6 +23,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/toast/toast.h"
 #include "ui/ui_utility.h"
 #include "base/unixtime.h"
+#include "base/platform/base_platform_info.h"
 #include "core/application.h"
 #include "core/core_settings.h"
 #include "data/data_changes.h"
@@ -39,6 +40,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "webrtc/webrtc_video_track.h"
 #include "webrtc/webrtc_create_adm.h"
 #include "webrtc/webrtc_environment.h"
+#include "platform/platform_specific.h"
 
 #include <tgcalls/group/GroupInstanceCustomImpl.h>
 #include <tgcalls/VideoCaptureInterface.h>
@@ -60,6 +62,12 @@ constexpr auto kFixSpeakingLargeVideoDuration = 3 * crl::time(1000);
 constexpr auto kFullAsMediumsCount = 4; // 1 Full is like 4 Mediums.
 constexpr auto kMaxMediumQualities = 16; // 4 Fulls or 16 Mediums.
 constexpr auto kShortPollChainBlocksPerRequest = 50;
+
+[[nodiscard]] bool MicrophonePermissionUndecided() {
+	return Platform::IsMac()
+		&& (Platform::GetPermissionStatus(Platform::PermissionType::Microphone)
+			== Platform::PermissionStatus::CanRequest);
+}
 
 [[nodiscard]] const Data::GroupCallParticipant *LookupParticipant(
 		not_null<GroupCall*> call,
@@ -2324,7 +2332,11 @@ void GroupCall::setMuted(MuteState mute) {
 		}
 	};
 	if (mute == MuteState::Active || mute == MuteState::PushToTalk) {
-		_delegate->groupCallRequestPermissionsOrFail(crl::guard(this, set));
+		_delegate->groupCallRequestPermissionsOrFail(crl::guard(this, [=] {
+			if (!MicrophonePermissionUndecided()) {
+				set();
+			}
+		}));
 	} else {
 		set();
 	}
@@ -2706,7 +2718,8 @@ void GroupCall::setupMediaDevices() {
 			const auto devices = &Core::App().mediaDevices();
 			const auto muted = (state != MuteState::Active)
 				&& (state != MuteState::PushToTalk);
-			const auto track = !muted || (state == MuteState::Muted);
+			const auto track = (!muted || (state == MuteState::Muted))
+				&& !MicrophonePermissionUndecided();
 			devices->setCaptureMuted(muted);
 			devices->setCaptureMuteTracker(this, track);
 		}, _lifetime);

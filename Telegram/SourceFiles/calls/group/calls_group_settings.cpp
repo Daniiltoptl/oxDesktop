@@ -32,6 +32,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/event_filter.h"
 #include "base/global_shortcuts.h"
 #include "base/platform/base_platform_info.h"
+#include "platform/platform_specific.h"
 #include "base/unixtime.h"
 #include "data/data_channel.h"
 #include "data/data_chat.h"
@@ -66,6 +67,12 @@ constexpr auto kMicrophoneTooltipAfterLoudCount = 3;
 constexpr auto kDropLoudAfterQuietCount = 5;
 constexpr auto kMicrophoneTooltipLevelThreshold = 0.2;
 constexpr auto kMicrophoneTooltipCheckInterval = crl::time(500);
+
+[[nodiscard]] bool MicrophonePermissionUndecided() {
+	return Platform::IsMac()
+		&& (Platform::GetPermissionStatus(Platform::PermissionType::Microphone)
+			== Platform::PermissionStatus::CanRequest);
+}
 
 #ifdef Q_OS_MAC
 constexpr auto kCheckAccessibilityInterval = crl::time(500);
@@ -862,6 +869,9 @@ void SettingsBox(
 	if (!rtmp) {
 		box->setShowFinishedCallback([=] {
 			// Means we finished showing the box.
+			if (MicrophonePermissionUndecided()) {
+				return;
+			}
 			crl::on_main(box, [=] {
 				state->deviceId = std::make_unique<Webrtc::DeviceResolver>(
 					&Core::App().mediaDevices(),
