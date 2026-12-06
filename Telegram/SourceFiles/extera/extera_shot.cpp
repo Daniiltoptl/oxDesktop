@@ -2,15 +2,19 @@
 
 #include "history/history_item.h"
 #include "history/history.h"
+#include "history/history_item_components.h"
 #include "history/view/history_view_element.h"
+#include "data/data_forum.h"
 #include "window/window_session_controller.h"
 #include "data/data_peer.h"
 #include "ui/userpic_view.h"
 #include "ui/chat/chat_style.h"
 #include "ui/chat/chat_theme.h"
+#include "ui/effects/path_shift_gradient.h"
 #include "ui/painter.h"
 #include "lang/lang_keys.h"
 #include "styles/style_basic.h"
+#include "styles/style_chat.h"
 
 #include <QtCore/QBuffer>
 #include <QtCore/QMimeData>
@@ -21,6 +25,7 @@
 #include <QtGui/QLinearGradient>
 #include <cmath>
 #include <algorithm>
+#include <memory>
 #include <vector>
 #include <optional>
 
@@ -28,111 +33,87 @@ namespace Extera {
 namespace {
 
 struct RenderedMessage {
-	QImage image;
-	int width = 0;
-	int height = 0;
-	bool isOut = false;
-	PeerData *peer = nullptr;
+	HistoryItem *item = nullptr;
+	std::unique_ptr<HistoryView::Element> view;
 };
 
-std::optional<RenderedMessage> RenderSingleItem(
-		Window::SessionController *controller,
-		HistoryItem *item,
-		float64 ratio) {
-	if (!item) {
-		return std::nullopt;
-	}
-	const auto view = item->mainView();
-	if (!view) {
-		return std::nullopt;
-	}
-
-	const auto viewW = std::max(view->width(), 120);
-	const auto viewH = std::max(view->height(), 32);
-	if (viewW <= 0 || viewH <= 0) {
-		return std::nullopt;
+class MessageShotDelegate final : public HistoryView::DefaultElementDelegate {
+public:
+	MessageShotDelegate(
+		not_null<Window::SessionController*> controller,
+		not_null<History*> history)
+	: _history(history)
+	, _pathGradient(HistoryView::MakePathShiftGradient(
+		controller->chatStyle(),
+		[] {})) {
 	}
 
-	auto fullImage = QImage(
-		viewW * ratio,
-		viewH * ratio,
-		QImage::Format_ARGB32_Premultiplied);
-	fullImage.setDevicePixelRatio(ratio);
-	fullImage.fill(Qt::transparent);
-
-	{
-		Painter p(&fullImage);
-		p.setRenderHint(QPainter::Antialiasing);
-		p.setRenderHint(QPainter::SmoothPixmapTransform);
-		p.setRenderHint(QPainter::TextAntialiasing);
-
-		auto context = controller->preparePaintContext({
-			.theme = controller->currentChatTheme(),
-			.clip = QRect(0, 0, viewW, viewH),
-			.visibleAreaPositionGlobal = QPoint(0, 0),
-			.visibleAreaTop = 0,
-			.visibleAreaWidth = viewW,
-			.visibleAreaHeight = viewH,
-		});
-		context.outbg = view->hasOutLayout();
-		context.selection = TextSelection();
-		context.fullMessageSelected = false;
-		context.messageSelection = nullptr;
-		context.highlight = Ui::ChatPaintHighlight();
-
-		view->draw(p, context);
+	bool elementAnimationsPaused() override {
+		return true;
 	}
 
-	const auto imgW = fullImage.width();
-	const auto imgH = fullImage.height();
-	int minX = imgW;
-	int maxX = -1;
-	int minY = imgH;
-	int maxY = -1;
+	not_null<Ui::PathShiftGradient*> elementPathShiftGradient() override {
+		return _pathGradient.get();
+	}
 
-	for (int y = 0; y < imgH; ++y) {
-		const auto *line = reinterpret_cast<const uint32_t*>(fullImage.constScanLine(y));
-		for (int x = 0; x < imgW; ++x) {
-			if (line[x] & 0xFF000000) {
-				if (x < minX) minX = x;
-				if (x > maxX) maxX = x;
-				if (y < minY) minY = y;
-				if (y > maxY) maxY = y;
+	HistoryView::Context elementContext() override {
+		return HistoryView::Context::AdminLog;
+	}
+
+	bool elementHideReply(
+			not_null<const HistoryView::Element*> view) override {
+		if (const auto reply = view->data()->Get<HistoryMessageReply>()) {
+			const auto peerId = reply->externalPeerId()
+				? reply->externalPeerId()
+				: _history->peer->id;
+			if (reply->fields().manualQuote) {
+				return false;
+			} else if (peerId == _history->peer->id) {
+				return _history->asForum()
+					&& _history->asForum()->topicFor(reply->messageId());
+			}
+		}
+		return false;
+	}
+
+	HistoryView::ElementChatMode elementChatMode() override {
+		return HistoryView::ElementChatMode::Wide;
+	}
+
+private:
+	const not_null<History*> _history;
+	const std::unique_ptr<Ui::PathShiftGradient> _pathGradient;
+};
+
+QImage CropTransparentBounds(const QImage &image, float64 ratio) {
+	if (image.isNull()) {
+		return {};
+	}
+	auto minX = image.width();
+	auto minY = image.height();
+	auto maxX = -1;
+	auto maxY = -1;
+	for (auto y = 0; y != image.height(); ++y) {
+		const auto line = image.constScanLine(y);
+		for (auto x = 0; x != image.width(); ++x) {
+			if (qAlpha(reinterpret_cast<const QRgb*>(line)[x])) {
+				minX = std::min(minX, x);
+				minY = std::min(minY, y);
+				maxX = std::max(maxX, x);
+				maxY = std::max(maxY, y);
 			}
 		}
 	}
-
-	QImage contentImage;
-	if (minX <= maxX && minY <= maxY) {
-		const auto margin = int(std::round(4 * ratio));
-		const auto cropLeft = std::max(0, minX - margin);
-		const auto cropTop = std::max(0, minY - margin);
-		const auto cropRight = std::min(imgW - 1, maxX + margin);
-		const auto cropBottom = std::min(imgH - 1, maxY + margin);
-		contentImage = fullImage.copy(
-			cropLeft,
-			cropTop,
-			cropRight - cropLeft + 1,
-			cropBottom - cropTop + 1);
-		contentImage.setDevicePixelRatio(ratio);
-	} else {
-		contentImage = fullImage;
+	if (maxX < minX || maxY < minY) {
+		return {};
 	}
-
-	const auto contentW = int(std::ceil(contentImage.width() / ratio));
-	const auto contentH = int(std::ceil(contentImage.height() / ratio));
-
-	const auto peer = item->displayFrom()
-		? item->displayFrom()
-		: item->from().get();
-
-	return RenderedMessage{
-		.image = std::move(contentImage),
-		.width = contentW,
-		.height = contentH,
-		.isOut = view->hasOutLayout(),
-		.peer = peer,
-	};
+	const auto left = std::max(0, minX - qRound(4. * ratio));
+	const auto top = std::max(0, minY - qRound(4. * ratio));
+	const auto right = std::min(image.width() - 1, maxX + qRound(4. * ratio));
+	const auto bottom = std::min(image.height() - 1, maxY + qRound(4. * ratio));
+	auto result = image.copy(left, top, right - left + 1, bottom - top + 1);
+	result.setDevicePixelRatio(ratio);
+	return result;
 }
 
 } // namespace
@@ -144,22 +125,25 @@ void TakeMessagesShot(
 		return;
 	}
 
-	const auto ratio = std::max(style::DevicePixelRatio() * 2.0, 2.0);
-	auto rendered = std::vector<RenderedMessage>();
-	rendered.reserve(items.size());
-
-	int maxContentW = 0;
-	int totalContentH = 0;
-	const auto spacing = 8;
-
+	const auto ratio = style::DevicePixelRatio();
+	auto validItems = std::vector<not_null<HistoryItem*>>();
+	validItems.reserve(items.size());
 	for (const auto item : items) {
-		if (auto msg = RenderSingleItem(controller, item, ratio)) {
-			maxContentW = std::max(maxContentW, msg->width);
-			if (!rendered.empty()) {
-				totalContentH += spacing;
-			}
-			totalContentH += msg->height;
-			rendered.push_back(std::move(*msg));
+		if (item
+				&& controller->session().data().message(item->fullId()) == item
+				&& (validItems.empty()
+					|| item->history() == validItems.front()->history())) {
+			validItems.push_back(item);
+		}
+	}
+	auto rendered = std::vector<RenderedMessage>();
+	if (!validItems.empty()) {
+		auto delegate = MessageShotDelegate(
+			controller,
+			validItems.front()->history());
+		rendered.reserve(validItems.size());
+		for (const auto item : validItems) {
+			rendered.push_back({ item, item->createView(&delegate) });
 		}
 	}
 
@@ -168,17 +152,103 @@ void TakeMessagesShot(
 		return;
 	}
 
+	auto width = 430;
+	for (const auto item : validItems) {
+		const auto view = item->mainView();
+		width = std::max(width, view ? view->width() : 0);
+	}
+	if (rendered.size() > 1) {
+		auto current = rendered.front().view.get();
+		current->setAttachToPrevious(false);
+		for (auto i = 1; i != int(rendered.size()); ++i) {
+			auto next = rendered[i].view.get();
+			if (next->isHidden()) {
+				next->setDisplayDate(false);
+				continue;
+			}
+			next->setDisplayDate(next->dateTime().date()
+				!= current->dateTime().date());
+			const auto attached = next->computeIsAttachToPrevious(current);
+			next->setAttachToPrevious(attached, current);
+			current->setAttachToNext(attached, next);
+			current = next;
+		}
+		current->setAttachToNext(false);
+	} else {
+		rendered.front().view->setAttachToPrevious(false);
+		rendered.front().view->setAttachToNext(false);
+	}
+
+	auto totalContentH = 0;
+	for (auto &message : rendered) {
+		message.view->itemDataChanged();
+		totalContentH += message.view->resizeGetHeight(width);
+	}
+	if (totalContentH <= 0) {
+		return;
+	}
+	auto contentImage = QImage(
+		qRound(width * ratio),
+		qRound(totalContentH * ratio),
+		QImage::Format_ARGB32_Premultiplied);
+	contentImage.setDevicePixelRatio(ratio);
+	contentImage.fill(Qt::transparent);
+	{
+		Painter p(&contentImage);
+		p.setRenderHint(QPainter::Antialiasing);
+		p.setRenderHint(QPainter::SmoothPixmapTransform);
+		p.setRenderHint(QPainter::TextAntialiasing);
+		const auto viewport = QRect(0, 0, width, totalContentH);
+		const auto theme = controller->currentChatTheme();
+		const auto style = controller->chatStyle();
+		auto userpicView = Ui::PeerUserpicView();
+		int y = 0;
+		for (const auto &message : rendered) {
+			const auto view = message.view.get();
+			const auto rect = QRect(0, 0, width, view->height());
+			auto context = theme->preparePaintContext(
+				style,
+				viewport,
+				rect,
+				rect,
+				true);
+			context.outbg = view->hasOutLayout();
+			p.translate(0, y);
+			view->draw(p, context);
+			if (view->displayFromPhoto() || message.item->isPost()) {
+				const auto peer = message.item->displayFrom()
+					? message.item->displayFrom()
+					: message.item->from().get();
+				if (peer) {
+					peer->paintUserpic(
+						p,
+						userpicView,
+						st::msgMargin.left(),
+						view->height() - st::msgPhotoSize,
+						st::msgPhotoSize,
+						context.paused);
+				}
+			}
+			p.translate(0, -y);
+			y += view->height();
+		}
+	}
+	contentImage = CropTransparentBounds(contentImage, ratio);
+	if (contentImage.isNull()) {
+		return;
+	}
+	const auto contentW = int(std::ceil(contentImage.width() / ratio));
+	const auto contentH = int(std::ceil(contentImage.height() / ratio));
+
 	const auto padX = 26;
 	const auto padY = 22;
 	const auto bottomBarH = 20;
-	const auto avatarSize = 36;
-	const auto avatarSkip = 10;
-	const auto shotW = maxContentW + padX * 2 + avatarSize + avatarSkip;
-	const auto shotH = totalContentH + padY * 2 + bottomBarH;
+	const auto shotW = contentW + padX * 2;
+	const auto shotH = contentH + padY * 2 + bottomBarH;
 
 	auto finalImage = QImage(
-		shotW * ratio,
-		shotH * ratio,
+		qRound(shotW * ratio),
+		qRound(shotH * ratio),
 		QImage::Format_ARGB32_Premultiplied);
 	finalImage.setDevicePixelRatio(ratio);
 	finalImage.fill(Qt::transparent);
@@ -198,17 +268,7 @@ void TakeMessagesShot(
 		p.setPen(QPen(QColor(255, 255, 255, 24), 1.0));
 		p.drawRoundedRect(cardRect, 14.0, 14.0);
 
-		int curY = padY;
-		auto userpicView = Ui::PeerUserpicView();
-		for (const auto &msg : rendered) {
-			const auto itemX = padX + avatarSize + avatarSkip;
-			if (msg.peer) {
-				const auto avatarY = curY + std::max(0, msg.height - avatarSize);
-				msg.peer->paintUserpic(p, userpicView, padX, avatarY, avatarSize, true);
-			}
-			p.drawImage(itemX, curY, msg.image);
-			curY += msg.height + spacing;
-		}
+		p.drawImage(padX, padY, contentImage);
 
 		p.setFont(st::semiboldFont);
 		p.setPen(QColor(255, 255, 255, 80));
