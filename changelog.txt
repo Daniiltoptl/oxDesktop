@@ -1,20 +1,22 @@
 ﻿7.5.1 (06.12.2026)
 
 Ru:
-- Плагины: `.plugin`/`.elyx`, зависимости, права и SDK; исправлены карточки и поддержаны `.icons` с премиум-эмодзи. ([Плагины](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
+- Плагины: `.plugin`/`.elyx`, зависимости, права и SDK; карточки не теряют действия после закрепления, неподдерживаемые кнопки отключены, `.icons` распознают ID премиум-эмодзи. Предупреждения безопасности переведены на белорусский и украинский. ([Плагины](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
 - Бейджи и сообщения: корректный рендер бейджей и цитирование локально сохранённых удалённых сообщений; добавлены действия для чатов ботов. ([Поддержка](tg://support))
 - Интерфейс: прозрачные composer/reply поверхности MD3 и применение акцента темы в навигации и счётчиках. ([Оформление](tg://settings/extera/appearance?=material_design))
 - OCR распознаёт фотографии без подписи; ИИ-чат позволяет выбрать сервис/модель и запросит отсутствующий API-ключ до проверки подключения. ([OCR](tg://settings/extera/chats?=ocr_enabled), [ИИ-чат](tg://settings/extera/aichat?=ai_service))
 - Ghost Mode сохраняет историю онлайна по серверным статусам, не продвигая её синтетическими значениями. ([Ghost Mode](tg://settings?=ghost_mode))
-- Установщики Windows/Linux: AppImage, локализация и безопасное удаление; crash recovery сохраняет предыдущие логи, поздние quit-callbacks больше не обращаются к уничтоженному приложению. ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
+- Установщики: AppImage, локализация и безопасное удаление; проверяются portable-пути, распаковка защищена от выхода из целевой папки, обновление macOS сохраняет откат. Crash recovery сохраняет логи. ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
+- Чаты, звонки и медиа: игнорируются устаревшие ответы камеры/таймера, исправлено обновление клавиатуры бота; видеоредактор проверяет источник, таблицы Instant View учитывают перенос строк. ([Релизы](https://github.com/nanodevmc/oxDesktop/releases))
 - Перенесены отдельные исправления TDesktop для OCR, Windows Per-Monitor V2, видеоредактора, чек-листов, экспорта и восстановления воспроизведения. ([Релизы](https://github.com/nanodevmc/oxDesktop/releases))
 En:
-- Plugins: `.plugin`/`.elyx`, dependency and permission flows, SDK callbacks, stable cards, `.icons` packs and premium emoji. ([Plugins](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
+- Plugins: `.plugin`/`.elyx`, dependencies, permissions and SDK callbacks; cards keep actions after pinning, unsupported buttons are disabled, and `.icons` accepts premium emoji IDs. Safety warnings are localized in Belarusian and Ukrainian. ([Plugins](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
 - Badges and messages: fixed badge rendering and quotes for locally saved deleted messages; added actions for bot chats. ([Support](tg://support))
 - Appearance: translucent MD3 composer and reply surfaces; theme accent now reaches navigation and counters. ([Appearance](tg://settings/extera/appearance?=material_design))
 - OCR handles photos without captions; AI chat supports provider/model selection and requests a missing API key before connection checks. ([OCR](tg://settings/extera/chats?=ocr_enabled), [AI chat](tg://settings/extera/aichat?=ai_service))
 - Ghost Mode keeps local online history aligned with server status. ([Ghost Mode](tg://settings?=ghost_mode))
-- Windows/Linux installers add AppImage, localization and safer data removal; crash recovery preserves logs and late quit callbacks no longer access a destroyed app. ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
+- Installers add AppImage, localization and safer data removal; portable paths are validated, extraction is restricted to its target directory, and macOS updates preserve rollback. Crash recovery preserves logs. ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
+- Chat, call and media fixes ignore stale camera/timer results, refresh bot keyboards in reply threads, reject missing video sources and measure wrapped Instant View table cells. ([Releases](https://github.com/nanodevmc/oxDesktop/releases))
 - Ported selected TDesktop fixes for OCR, Windows Per-Monitor V2, video editing, checklists, message export and playback recovery. ([Releases](https://github.com/nanodevmc/oxDesktop/releases))
 
 
