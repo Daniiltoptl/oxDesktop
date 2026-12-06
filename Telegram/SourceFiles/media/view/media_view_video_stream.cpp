@@ -129,7 +129,7 @@ auto VideoStream::Delegate::groupCallGetVideoCapture(const QString &deviceId)
 }
 
 FnMut<void()> VideoStream::Delegate::groupCallAddAsyncWaiter() {
-	return [] {};
+	return Core::App().calls().addAsyncWaiter();
 }
 
 VideoStream::Loading::Loading(
