@@ -46,7 +46,7 @@ constexpr auto kMaxCompressionRatio = 250ULL;
 constexpr auto kMaxImagePixels = 16LL * 1024 * 1024;
 constexpr auto kMaxRenderedSide = 1024;
 constexpr auto kMaxImageCacheBytes = 64LL * 1024 * 1024;
-constexpr auto kActivePacksKey = u"extera/icons/activePacks"_q;
+const auto kActivePacksKey = u"extera/icons/activePacks"_q;
 
 struct ZipEntry {
 	QString name;
@@ -106,10 +106,10 @@ bool ValidResourceName(const QString &name) {
 
 bool SafeRelativePath(const QString &path) {
 	if (path.isEmpty()
-		|| path.startsWith(u'/'_q)
-		|| path.startsWith(u'\\'_q)
-		|| path.contains(u'\\'_q)
-		|| path.contains(u':'_q)
+		|| path.startsWith(QLatin1Char('/'))
+		|| path.startsWith(QLatin1Char('\\'))
+		|| path.contains(QLatin1Char('\\'))
+		|| path.contains(QLatin1Char(':'))
 		|| path.contains(QChar::Null)
 		|| QDir::isAbsolutePath(path)) {
 		return false;
@@ -117,7 +117,7 @@ bool SafeRelativePath(const QString &path) {
 	static const auto reservedDeviceName = QRegularExpression(
 		u"^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])$"_q,
 		QRegularExpression::CaseInsensitiveOption);
-	const auto parts = path.split(u'/'_q, Qt::KeepEmptyParts);
+	const auto parts = path.split(QLatin1Char('/'), Qt::KeepEmptyParts);
 	return !parts.isEmpty() && ranges::all_of(parts, [&](const QString &part) {
 		if (part.isEmpty()
 			|| part == u"."_q
@@ -125,7 +125,7 @@ bool SafeRelativePath(const QString &path) {
 			|| part.endsWith(u'.')
 			|| part.endsWith(u' ')
 			|| ranges::any_of(part, [](QChar c) {
-				return c.isControl()
+				return c.category() == QChar::Other_Control
 					|| c == u'<'
 					|| c == u'>'
 					|| c == u'"'
@@ -218,7 +218,7 @@ bool SafeSvg(const QByteArray &svg) {
 			? match.captured(2)
 			: match.captured(1)).trimmed();
 		if (!value.isEmpty()
-			&& !value.startsWith(u'#'_q)
+			&& !value.startsWith(QLatin1Char('#'))
 			&& !value.startsWith(u"data:image/png;base64,"_q, Qt::CaseInsensitive)
 			&& !value.startsWith(u"data:image/jpeg;base64,"_q, Qt::CaseInsensitive)
 			&& !value.startsWith(u"data:image/webp;base64,"_q, Qt::CaseInsensitive)) {
@@ -478,7 +478,7 @@ bool BuildArchiveIndex(const QString &path, Archive *archive, QString *error) {
 		}
 		const auto rawName = QByteArray(nameBytes.constData(), int(info.size_filename));
 		const auto name = QString::fromUtf8(rawName);
-		const auto directory = name.endsWith(u'/'_q);
+		const auto directory = name.endsWith(QLatin1Char('/'));
 		const auto safeName = directory
 			? name.left(name.size() - 1)
 			: name;
@@ -591,7 +591,8 @@ bool RenameSibling(const QString &from, const QString &to) {
 
 bool IsInstalled(const QString &id) {
 	const auto directory = QFileInfo(PackDirectory(id));
-	const auto metadata = QFileInfo(directory.filePath(u"metadata.json"_q));
+	const auto metadata = QFileInfo(
+		QDir(directory.absoluteFilePath()).filePath(u"metadata.json"_q));
 	return ValidPackId(id)
 		&& directory.isDir()
 		&& !directory.isSymLink()
@@ -968,3 +969,4 @@ rpl::producer<> Changes() {
 }
 
 } // namespace Extera::IconPacks
+
