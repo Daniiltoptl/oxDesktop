@@ -4213,6 +4213,19 @@ void ApiWrap::shareContact(
 }
 
 void ApiWrap::shareContact(
+		const Data::SharedContact &contact,
+		const SendAction &action,
+		Fn<void(bool)> done) {
+	return sendSharedContact(
+		contact.phoneNumber,
+		contact.firstName,
+		contact.lastName,
+		contact.userId,
+		action,
+		std::move(done));
+}
+
+void ApiWrap::shareContact(
 		not_null<UserData*> user,
 		const SendAction &action,
 		Fn<void(bool)> done) {

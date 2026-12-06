@@ -32,6 +32,7 @@ struct RichPage;
 namespace Data {
 struct ReactionId;
 struct UpdatedFileReferences;
+struct SharedContact;
 class WallPaper;
 struct ResolvedForwardDraft;
 enum class DefaultNotify : uint8_t;
@@ -357,6 +358,10 @@ public:
 		const QString &phone,
 		const QString &firstName,
 		const QString &lastName,
+		const SendAction &action,
+		Fn<void(bool)> done = nullptr);
+	void shareContact(
+		const Data::SharedContact &contact,
 		const SendAction &action,
 		Fn<void(bool)> done = nullptr);
 	void shareContact(

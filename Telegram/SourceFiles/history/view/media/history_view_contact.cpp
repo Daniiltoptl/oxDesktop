@@ -15,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history.h"
 #include "history/history_item_components.h"
 #include "history/view/history_view_cursor_state.h"
+#include "history/view/history_view_list_widget.h"
 #include "history/view/history_view_reply.h"
 #include "history/view/media/history_view_media_common.h"
 #include "lang/lang_keys.h"
@@ -29,6 +30,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/text_options.h"
 #include "ui/text/text_utilities.h" // Ui::Text::Wrapped.
 #include "ui/vertical_list.h"
+#include "window/window_peer_menu.h"
 #include "window/window_session_controller.h"
 #include "styles/style_boxes.h"
 #include "styles/style_chat.h"
@@ -200,6 +202,42 @@ ClickHandlerPtr AddContactClickHandler(not_null<HistoryItem*> item) {
 	};
 }
 
+void AddShareButton(
+		not_null<Ui::GenericBox*> box,
+		base::weak_ptr<Window::SessionController> window,
+		FullMsgId id) {
+	const auto shareable = [=]() -> const Data::SharedContact* {
+		const auto controller = window.get();
+		const auto item = controller
+			? controller->session().data().message(id)
+			: nullptr;
+		if (!item
+			|| !item->allowsForward()
+			|| CopyRestrictionTypeFor(item->history()->peer, item)
+				!= CopyRestrictionType::None) {
+			return nullptr;
+		}
+		return item->media()
+			? item->media()->sharedContact()
+			: nullptr;
+	};
+	if (shareable()) {
+		const auto share = [=] {
+			if (const auto card = shareable()) {
+				const auto copy = *card;
+				const auto close = crl::guard(box, [=] {
+					box->closeBox();
+				});
+				Window::PeerMenuShareContactBox(
+					window.get(),
+					copy,
+					close);
+			}
+		};
+		box->addLeftButton(tr::lng_info_share_contact(), share);
+	}
+}
+
 } // namespace
 
 Contact::Contact(
@@ -284,11 +322,16 @@ QSize Contact::countOptimalSize() {
 		});
 	}
 	if (vcardBoxFactory && !mediaEditor) {
+		const auto id = _parent->data()->fullId();
 		_mainButton.link = std::make_shared<LambdaClickHandler>([=](
 				const ClickContext &context) {
 			const auto my = context.other.value<ClickHandlerContext>();
 			if (const auto controller = my.sessionWindow.get()) {
-				controller->uiShow()->show(Box(vcardBoxFactory));
+				const auto fill = [=](not_null<Ui::GenericBox*> box) {
+					vcardBoxFactory(box);
+					AddShareButton(box, base::make_weak(controller), id);
+				};
+				controller->uiShow()->show(Box(fill));
 			}
 		});
 	}

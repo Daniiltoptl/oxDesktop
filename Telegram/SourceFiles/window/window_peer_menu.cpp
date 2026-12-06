@@ -2395,12 +2395,25 @@ void PeerMenuDeleteTopic(
 	PeerMenuDeleteTopic(navigation, topic->peer(), topic->rootId());
 }
 
-void PeerMenuShareContactBox(
+namespace {
+
+using ShareContactSender = Fn<void(
+	const Api::SendAction &,
+	Fn<void(bool)>)>;
+
+void ShareContactBoxImpl(
 		not_null<Window::SessionNavigation*> navigation,
-		not_null<UserData*> user) {
+		ShareContactSender sendContact,
+		Fn<void()> submitted) {
 	if (navigation->showFrozenError()) {
 		return;
 	}
+	const auto sender = std::make_shared<ShareContactSender>(
+		std::move(sendContact));
+	const auto onSubmitted = std::make_shared<Fn<void()>>(
+		std::move(submitted));
+	const auto weakController = base::make_weak(
+		navigation->parentController());
 	// There is no async to make weak from controller.
 	const auto weak = std::make_shared<base::weak_qptr<Ui::BoxContent>>();
 	auto callback = [=](not_null<Data::Thread*> thread) {
@@ -2412,11 +2425,20 @@ void PeerMenuShareContactBox(
 		} else if (peer->isSelf()) {
 			auto action = Api::SendAction(thread);
 			action.clearDraft = false;
-			user->session().api().shareContact(user, action);
-			navigation->showToast(tr::lng_share_done(tr::now));
-			if (auto strong = *weak) {
-				strong->closeBox();
-			}
+			(*sender)(action, [=](bool success) {
+				if (!success) {
+					return;
+				}
+				if (const auto controller = weakController.get()) {
+					controller->showToast(tr::lng_share_done(tr::now));
+				}
+				if (auto strong = *weak) {
+					strong->closeBox();
+				}
+				if (*onSubmitted) {
+					(*onSubmitted)();
+				}
+			});
 			return;
 		}
 		const auto title = thread->asTopic()
@@ -2467,7 +2489,11 @@ void PeerMenuShareContactBox(
 				strong,
 				ShowAtTheEndMsgId,
 				Window::SectionShow::Way::ClearStack);
-			strong->session().api().shareContact(user, action);
+			(*sender)(action, [=](bool success) {
+				if (success && *onSubmitted) {
+					(*onSubmitted)();
+				}
+			});
 			state->share = nullptr;
 		};
 
@@ -2497,6 +2523,38 @@ void PeerMenuShareContactBox(
 					box->closeBox();
 				});
 			}));
+}
+
+} // namespace
+
+void PeerMenuShareContactBox(
+		not_null<Window::SessionNavigation*> navigation,
+		not_null<UserData*> user) {
+	ShareContactBoxImpl(
+		navigation,
+		[=](const Api::SendAction &action, Fn<void(bool)> done) {
+			user->session().api().shareContact(
+				user,
+				action,
+				std::move(done));
+		},
+		nullptr);
+}
+
+void PeerMenuShareContactBox(
+		not_null<Window::SessionNavigation*> navigation,
+		const Data::SharedContact &contact,
+		Fn<void()> submitted) {
+	const auto copy = contact;
+	ShareContactBoxImpl(
+		navigation,
+		[=](const Api::SendAction &action, Fn<void(bool)> done) {
+			navigation->session().api().shareContact(
+				copy,
+				action,
+				std::move(done));
+		},
+		std::move(submitted));
 }
 
 void PeerMenuCreatePoll(

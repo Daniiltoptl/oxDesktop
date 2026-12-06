@@ -32,6 +32,7 @@ class Forum;
 class Folder;
 class Session;
 struct ForwardDraft;
+struct SharedContact;
 class ForumTopic;
 class SavedMessages;
 class SavedSublist;
@@ -110,6 +111,10 @@ void PeerMenuDeleteContact(
 void PeerMenuShareContactBox(
 	not_null<Window::SessionNavigation*> navigation,
 	not_null<UserData*> user);
+void PeerMenuShareContactBox(
+	not_null<Window::SessionNavigation*> navigation,
+	const Data::SharedContact &contact,
+	Fn<void()> submitted = nullptr);
 void PeerMenuAddChannelMembers(
 	not_null<Window::SessionNavigation*> navigation,
 	not_null<ChannelData*> channel);
