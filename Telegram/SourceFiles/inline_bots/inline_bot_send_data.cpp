@@ -125,7 +125,7 @@ SendDataCommon::SentMessageFields SendContact::getSentMessageFields() const {
 		MTP_string(_phoneNumber),
 		MTP_string(_firstName),
 		MTP_string(_lastName),
-		MTP_string(), // vcard
+		MTP_string(_vcard),
 		MTP_long(0)) }; // user_id
 }
 
