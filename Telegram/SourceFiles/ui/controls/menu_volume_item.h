@@ -29,6 +29,9 @@ public:
 		const style::Menu &st,
 		float64 volume);
 
+	not_null<QAction*> action() const override;
+	bool isEnabled() const override;
+
 	[[nodiscard]] rpl::producer<float64> changes() const;
 
 protected:
@@ -48,6 +51,7 @@ private:
 	bool _muted = false;
 
 	const base::unique_qptr<Ui::MediaSlider> _slider;
+	const not_null<QAction*> _dummyAction;
 	const style::Menu &_st;
 	const style::CrossLineAnimation &_stCross;
 
