@@ -401,9 +401,17 @@ bool PreservePreviousLog(const QString &path) {
 		}
 		const auto renameError = current.errorString();
 		if (current.copy(backup)) {
-			LOG(("Copied previous log to '%1' after rename failed: %2")
-				.arg(backup, renameError));
-			return true;
+			// The caller replaces or reopens the original path. Remove the
+			// source only after the archived copy succeeded, or that replacement
+			// can fail (and leave startup logging unusable) on the copy fallback.
+			if (current.remove()) {
+				LOG(("Copied previous log to '%1' after rename failed: %2")
+					.arg(backup, renameError));
+				return true;
+			}
+			LOG(("Archived previous log to '%1' but could not remove '%2': %3")
+				.arg(backup, path, current.errorString()));
+			return false;
 		}
 		LOG(("Could not preserve log '%1' (rename: %2, copy: %3)")
 			.arg(path, renameError, current.errorString()));
