@@ -16,6 +16,8 @@ _lock = threading.RLock()
 _target = None
 _failed = {}
 _MAX_WHEEL_BYTES = 256 * 1024 * 1024
+_MAX_WHEEL_ENTRIES = 20_000
+_MAX_WHEEL_UNPACKED_BYTES = 512 * 1024 * 1024
 
 
 def _get_user_agent() -> str:
@@ -476,16 +478,111 @@ def forget_failures():
 
 def _discard(paths):
     """Remove files created by a failed wheel extraction (best effort)."""
-    parents = set()
+    root = os.path.realpath(_target) if _target else ""
+    directories = set()
     for path in reversed(paths):
         try:
-            if os.path.isdir(path):
-                parents.add(path)
-            elif os.path.exists(path):
-                parents.add(os.path.dirname(path))
-                os.remove(path)
+            absolute = os.path.abspath(path)
+            try:
+                inside = root and os.path.commonpath((root, absolute)) == root
+            except ValueError:
+                inside = False
+            if not inside or absolute == root:
+                continue
+            if os.path.islink(absolute):
+                os.remove(absolute)
+            elif os.path.isdir(absolute):
+                directories.add(absolute)
+            elif os.path.lexists(absolute):
+                os.remove(absolute)
         except OSError:
             pass
+    # Remove directories only after every tracked file has been removed. The
+    # path list contains only entries that did not exist before extraction.
+    for path in sorted(directories, key=len, reverse=True):
+        try:
+            if (not os.path.islink(path)
+                    and os.path.commonpath((root, os.path.realpath(path))) == root):
+                os.rmdir(path)
+        except (OSError, ValueError):
+            pass
+
+
+def _wheel_destination(root: str, member: str) -> str:
+    normalized = member.replace("\\", "/")
+    parts = normalized.split("/")
+    if normalized.startswith("/") or ":" in normalized or ".." in parts:
+        raise RuntimeError(f"wheel contains an unsafe path: {member!r}")
+    path = os.path.abspath(os.path.join(root, *parts))
+    try:
+        inside = os.path.commonpath((root, path)) == root
+        resolved_inside = os.path.commonpath((root, os.path.realpath(path))) == root
+    except ValueError:
+        inside = resolved_inside = False
+    if not inside or not resolved_inside:
+        raise RuntimeError(f"wheel path resolves outside dependency directory: {member!r}")
+    current = root
+    for part in os.path.relpath(path, root).split(os.sep):
+        current = os.path.join(current, part)
+        if os.path.islink(current):
+            raise RuntimeError(f"wheel path crosses a symbolic link: {member!r}")
+    return path
+
+
+def _extract_wheel(archive: zipfile.ZipFile, transaction):
+    configured_root = os.path.abspath(_target)
+    if os.path.islink(configured_root):
+        raise RuntimeError("dependency directory is a symbolic link")
+    root = os.path.realpath(configured_root)
+    entries = archive.infolist()
+    if len(entries) > _MAX_WHEEL_ENTRIES:
+        raise RuntimeError("wheel contains more than 20,000 entries")
+    declared_size = sum(entry.file_size for entry in entries if not entry.is_dir())
+    if declared_size > _MAX_WHEEL_UNPACKED_BYTES:
+        raise RuntimeError("wheel expands beyond the 512 MiB extraction limit")
+    extracted_size = 0
+
+    def ensure_directory(path):
+        relative = os.path.relpath(path, root)
+        if relative == ".":
+            return
+        current = root
+        for part in relative.split(os.sep):
+            current = os.path.join(current, part)
+            if os.path.islink(current):
+                raise RuntimeError("wheel extraction path crosses a symbolic link")
+            if os.path.exists(current):
+                if not os.path.isdir(current):
+                    raise RuntimeError("wheel extraction path collides with a file")
+            else:
+                os.mkdir(current)
+                transaction.append(current)
+
+    for entry in entries:
+        path = _wheel_destination(root, entry.filename)
+        if entry.is_dir():
+            ensure_directory(path)
+            continue
+        ensure_directory(os.path.dirname(path))
+        if os.path.lexists(path):
+            raise RuntimeError(
+                f"wheel would overwrite an existing dependency file: {entry.filename!r}")
+        transaction.append(path)
+        written = 0
+        with archive.open(entry, "r") as source, open(path, "xb") as destination:
+            while True:
+                chunk = source.read(64 * 1024)
+                if not chunk:
+                    break
+                written += len(chunk)
+                extracted_size += len(chunk)
+                if (written > entry.file_size
+                        or extracted_size > _MAX_WHEEL_UNPACKED_BYTES):
+                    raise RuntimeError(
+                        "wheel expands beyond the 512 MiB extraction limit")
+                destination.write(chunk)
+        if written != entry.file_size:
+            raise RuntimeError("wheel entry size does not match its directory record")
 
 
 def _download_wheel(url: str, expected_sha256: str):
@@ -527,14 +624,6 @@ def _download_wheel(url: str, expected_sha256: str):
     except Exception:
         temporary.close()
         raise
-    root = os.path.normpath(_target) if _target else ""
-    for path in sorted(parents, key=len, reverse=True):
-        if not path or os.path.normpath(path) == root:
-            continue
-        try:
-            os.rmdir(path)
-        except OSError:
-            pass
 
 
 def _install_one(spec: str, depth: int = 0, transaction=None):
@@ -620,39 +709,7 @@ def _install_one(spec: str, depth: int = 0, transaction=None):
             wheel["url"], (wheel.get("digests") or {}).get("sha256"))
         try:
             with zipfile.ZipFile(wheel_file) as archive:
-                root = os.path.realpath(_target)
-                for entry in archive.infolist():
-                    member = entry.filename
-                    path = os.path.abspath(os.path.join(root, member))
-                    try:
-                        inside_target = os.path.commonpath((root, path)) == root
-                    except ValueError:
-                        inside_target = False
-                    if not inside_target:
-                        raise RuntimeError(
-                            f"wheel contains an unsafe path: {member!r}")
-                    resolved = os.path.realpath(path)
-                    try:
-                        inside_resolved = os.path.commonpath((root, resolved)) == root
-                    except ValueError:
-                        inside_resolved = False
-                    if not inside_resolved:
-                        raise RuntimeError(
-                            f"wheel path resolves outside dependency directory: {member!r}")
-                    relative = os.path.relpath(path, root)
-                    current = root
-                    for part in relative.split(os.sep):
-                        current = os.path.join(current, part)
-                        if os.path.islink(current):
-                            raise RuntimeError(
-                                f"wheel path crosses a symbolic link: {member!r}")
-                    if os.path.exists(path):
-                        if entry.is_dir() and os.path.isdir(path):
-                            continue
-                        raise RuntimeError(
-                            f"wheel would overwrite an existing dependency file: {member!r}")
-                    transaction.append(path)
-                    archive.extract(entry, root)
+                _extract_wheel(archive, transaction)
         except Exception:
             _discard(transaction)
             raise
