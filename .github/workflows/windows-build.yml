@@ -57,7 +57,6 @@ jobs:
           cd /d "%GITHUB_WORKSPACE%\tdesktop"
           git submodule update --init --recursive --depth 1 --jobs 8
           python tools/patch_qt_schannel.py
-          python tools/patch_lib_ui.py
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -98,7 +97,7 @@ jobs:
               # new C++ binary. CI, docs and installer-only changes can safely
               # package the last successful portable artifact.
               $cppDiff = @($rawDiff | Where-Object {
-                ($_ -match '^(Telegram/SourceFiles/|Telegram/Resources/|Telegram/ThirdParty/|Telegram/(lib_[^/]+|codegen)$|Telegram/(CMakeLists\.txt$|cmake/)|CMakeLists\.txt$|cmake/|tools/patch_(lib_ui|qt_schannel)\.py$|tools/patches/|version\.(txt|h\.in)$|build_(linux|mac)\.sh$|build_win\.bat$)') -and
+                ($_ -match '^(Telegram/SourceFiles/|Telegram/Resources/|Telegram/ThirdParty/|Telegram/(lib_[^/]+|codegen)$|Telegram/(CMakeLists\.txt$|cmake/)|CMakeLists\.txt$|cmake/|tools/patch_qt_schannel\.py$|version\.(txt|h\.in)$|build_(linux|mac)\.sh$|build_win\.bat$)') -and
                 ($_ -notmatch '^Telegram/SourceFiles/extera/rust/') -and
                 ($_ -notmatch '^Telegram/SourceFiles/extera/python/')
               })
