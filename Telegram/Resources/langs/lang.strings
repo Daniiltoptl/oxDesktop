@@ -10104,6 +10104,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_oxd_plugins_sort_enabled" = "Enabled first";
 "lng_oxd_plugin_unsupported_title" = "Some plugin APIs are unsupported";
 "lng_oxd_plugin_unsupported" = "These API calls are not implemented in the desktop version of oxDesktop:";
+"lng_oxd_plugin_request_button" = "? Request support";
+"lng_oxd_plugin_request_sent" = "Request sent to @oxsup_bot.";
+"lng_oxd_plugin_request_failed" = "Couldn't send the request to @oxsup_bot.";
 "lng_oxd_plugin_dependencies" = "Installed when you enable the plugin:";
 "lng_oxd_quote_deleted_author" = "Include the original author's name";
 "lng_oxd_quote_deleted_author_about" = "Adds the sender's name before locally saved text from a deleted message.";

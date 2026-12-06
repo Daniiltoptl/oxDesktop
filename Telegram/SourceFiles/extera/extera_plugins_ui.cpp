@@ -1,6 +1,7 @@
 #include "extera/extera_plugins_ui.h"
 
 #include "apiwrap.h"
+#include "api/api_common.h"
 #include "boxes/sticker_set_box.h"
 #include "data/data_document.h"
 #include "data/data_document_media.h"
@@ -49,6 +50,7 @@
 #include "ui/wrap/slide_wrap.h"
 #include "extera/extera_config.h"
 #include "base/timer.h"
+#include "base/call_delayed.h"
 #include "core/click_handler_types.h"
 #include <QtWidgets/QTextEdit>
 #include <QtCore/QRegularExpression>
@@ -511,7 +513,63 @@ void SharePluginFile(
 void ShowPluginError(
 		not_null<Window::SessionController*> controller,
 		const QString &name,
-		const QString &error) {
+		const QString &error,
+		const QString &unsupportedMethods = QString());
+
+void SendPluginApiRequest(
+		not_null<Window::SessionController*> controller,
+		const QString &name,
+		const QString &unsupportedMethods) {
+	const auto session = &controller->session();
+	const auto payload = u"/pl_query\nPlugin: "_q
+		+ name.left(128)
+		+ u"\nUnsupported APIs:\n"_q
+		+ unsupportedMethods.left(3000);
+	const auto send = [=](PeerData *peer) {
+		if (!peer) {
+			controller->showToast(tr::lng_oxd_plugin_request_failed(tr::now));
+			return;
+		}
+		const auto bot = peer->asUser();
+		if (!bot || !bot->isBot()) {
+			controller->showToast(tr::lng_oxd_plugin_request_failed(tr::now));
+			return;
+		}
+		const auto history = session->data().history(peer);
+		auto message = Api::MessageToSend(Api::SendAction(history));
+		message.textWithTags = TextWithTags{ payload, {} };
+		session->api().sendMessage(std::move(message));
+		controller->showPeerHistory(peer);
+		controller->showToast(tr::lng_oxd_plugin_request_sent(tr::now));
+	};
+	if (const auto peer = session->data().peerByUsername(u"oxsup_bot"_q)) {
+		send(peer);
+		return;
+	}
+	session->api().request(MTPcontacts_ResolveUsername(
+		MTP_flags(0),
+		MTP_string(u"oxsup_bot"_q),
+		MTP_string()
+	)).done([=](const MTPcontacts_ResolvedPeer &result) {
+		session->data().processUsers(result.data().vusers());
+		session->data().processChats(result.data().vchats());
+		const auto peer = session->data().peerLoaded(
+			peerFromMTP(result.data().vpeer()));
+		if (peer) {
+			send(peer);
+		} else {
+			controller->showToast(tr::lng_oxd_plugin_request_failed(tr::now));
+		}
+	}).fail([=] {
+		controller->showToast(tr::lng_oxd_plugin_request_failed(tr::now));
+	}).send();
+}
+
+void ShowPluginError(
+		not_null<Window::SessionController*> controller,
+		const QString &name,
+		const QString &error,
+		const QString &unsupportedMethods) {
 	const auto log = error.left(128 * 1024);
 	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
 		box->setTitle(rpl::single(name));
@@ -524,6 +582,17 @@ void ShowPluginError(
 			QGuiApplication::clipboard()->setText(log);
 			controller->showToast(tr::lng_text_copied(tr::now));
 		});
+		if (!unsupportedMethods.isEmpty()) {
+			box->addButton(tr::lng_oxd_plugin_request_button(), [=] {
+				box->closeBox();
+				base::call_delayed(crl::time(500), [=] {
+					SendPluginApiRequest(
+						controller,
+						name,
+						unsupportedMethods);
+				});
+			});
+		}
 		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
 	}));
 }
@@ -1110,6 +1179,7 @@ void FillPluginsList(
 					}
 				}
 				if (!details.isEmpty()) {
+					const auto methods = details.join(u"\n"_q);
 					const auto text = tr::lng_oxd_plugin_unsupported(
 						tr::now) + u"\n\n• "_q + details.join(u"\n• "_q);
 					const auto warning = card->add(
@@ -1118,7 +1188,7 @@ void FillPluginsList(
 							tr::lng_oxd_plugin_unsupported_title(tr::now)),
 						st::exteraPluginDescriptionPadding);
 					warning->setClickedCallback([=] {
-						ShowPluginError(controller, name, text);
+						ShowPluginError(controller, name, text, methods);
 					});
 				}
 			}

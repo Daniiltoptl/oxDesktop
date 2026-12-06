@@ -771,6 +771,9 @@
 "lng_oxd_plugins_sort_enabled" = "Enabled first";
 "lng_oxd_plugin_unsupported_title" = "Some plugin APIs are unsupported";
 "lng_oxd_plugin_unsupported" = "These API calls are not implemented in the desktop version of oxDesktop:";
+"lng_oxd_plugin_request_button" = "? Request support";
+"lng_oxd_plugin_request_sent" = "Request sent to @oxsup_bot.";
+"lng_oxd_plugin_request_failed" = "Couldn't send the request to @oxsup_bot.";
 "lng_oxd_plugin_dependencies" = "Installed when you enable the plugin:";
 
 "lng_oxd_plugin_critical_threat" = "A critical security threat was detected in this plugin. It has been blocked. Review the plugin source and its security report before enabling it.";
