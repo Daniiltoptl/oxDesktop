@@ -302,7 +302,7 @@ def _linux_command(plugin_snapshot, app_executable, app_dir, runtime_dir,
     _append_directory_bind(args, python_home, "/runtime/python311")
     for path in _SYSTEM_MOUNTS:
         _append_directory_bind(args, path, path)
-    args.extend(("--dir", "/plugin", "--ro-bind", plugin_snapshot, "/plugin"))
+    args.extend(("--dir", "/plugin", "--ro-bind", plugin_snapshot, "/plugin/main.py"))
     args.extend((
         # --file creates the mount target in the new tmpfs root from the empty
         # /dev/null fd. The following ro-bind replaces that placeholder with

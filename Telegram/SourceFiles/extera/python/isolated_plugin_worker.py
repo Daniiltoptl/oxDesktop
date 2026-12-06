@@ -209,20 +209,20 @@ def _verify_os_boundary():
         allowed_mounts = {
             "/", "/proc", "/dev", "/tmp", "/usr", "/lib", "/lib64", "/bin",
             "/runtime", "/runtime/lib", "/runtime/python", "/runtime/python311",
-            "/runtime/oxd-plugin-worker", "/plugin", "/host-netns", "/host-pidns",
+            "/runtime/oxd-plugin-worker", "/plugin/main.py", "/host-netns", "/host-pidns",
             "/host-mntns", "/host-userns",
         }
         if set(mounts) - allowed_mounts:
             raise PermissionError("worker exposes an unapproved mount")
         required_mounts = {
             "/", "/proc", "/dev", "/tmp", "/runtime/oxd-plugin-worker",
-            "/runtime/python", "/plugin", "/host-netns", "/host-pidns",
+            "/runtime/python", "/plugin/main.py", "/host-netns", "/host-pidns",
             "/host-mntns", "/host-userns",
         }
         if not required_mounts.issubset(mounts):
             raise PermissionError("worker is missing a required isolated mount")
-        if mounts.get("/plugin", ([], "", []))[0].count("ro") != 1:
-            raise PermissionError("plugin staging directory is not mounted read-only")
+        if mounts.get("/plugin/main.py", ([], "", []))[0].count("ro") != 1:
+            raise PermissionError("plugin entry point is not mounted read-only")
         if mounts.get("/runtime/oxd-plugin-worker", ([], "", []))[0].count("ro") != 1:
             raise PermissionError("worker executable is not mounted read-only")
         immutable_mounts = allowed_mounts - {"/proc", "/dev", "/tmp"}
