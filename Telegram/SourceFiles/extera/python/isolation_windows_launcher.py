@@ -519,7 +519,19 @@ class _NativeProcess:
         if self._job:
             if not self._kernel32.CloseHandle(self._job):
                 failures.append("Job close")
+                # If closing the kill-on-close job failed, explicitly stop
+                # only this worker before releasing the process handle.
+                if not self._kernel32.TerminateJobObject(self._job, 1):
+                    failures.append("Job termination")
             self._job = None
+        if self._process:
+            wait_result = self._kernel32.WaitForSingleObject(self._process, 5000)
+            if wait_result == _WAIT_TIMEOUT:
+                if not self._kernel32.TerminateProcess(self._process, 1):
+                    failures.append("worker termination")
+                wait_result = self._kernel32.WaitForSingleObject(self._process, 5000)
+            if wait_result != _WAIT_OBJECT_0:
+                failures.append("worker exit wait")
         for handle_name in ("_thread", "_process"):
             handle = getattr(self, handle_name)
             if handle:
