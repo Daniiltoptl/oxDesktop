@@ -24,8 +24,15 @@ IPC contract. Its initial allowlist is limited to structured logging and
 settings reads/writes; it rejects generic method dispatch and unknown
 capabilities. It also has a callback-scoped dispatcher that can only route
 those three operations and returns sanitized failures. These are protocol and
-broker primitives only: there is not yet a worker, OS policy launcher, or
-plugin execution path using them.
+broker primitives. `isolated_plugin_worker.py` and
+`isolated_plugin_sdk.py` add an opt-in worker entry point for one `.py` file,
+`on_start(api)`, captured `print()` logging, and the same three API methods.
+The worker does not import `_extera` or expose client method dispatch.
+
+These are not yet an end-to-end runtime: the client does not launch the worker
+or broker its IPC, and no OS policy launcher is integrated. The worker script
+must not be started directly; it does not provide containment itself. The
+feature remains unsupported and disabled everywhere.
 
 ## Why a launcher alone is insufficient
 
