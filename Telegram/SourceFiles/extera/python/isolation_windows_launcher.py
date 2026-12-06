@@ -1,0 +1,706 @@
+"""Windows AppContainer/Job launcher for the isolated plugin worker.
+
+This module intentionally has no in-process fallback. A launch is accepted
+only after private runtime staging, AppContainer token creation, restricted
+IPC handle inheritance, and Job assignment all succeed.
+"""
+
+import ctypes
+from ctypes import wintypes
+import os
+import shutil
+import subprocess
+import tempfile
+import uuid
+
+
+class WindowsIsolationUnavailable(RuntimeError):
+    pass
+
+
+_PROC_THREAD_ATTRIBUTE_HANDLE_LIST = 0x00020002
+_PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES = 0x00020009
+_CREATE_SUSPENDED = 0x00000004
+_CREATE_UNICODE_ENVIRONMENT = 0x00000400
+_EXTENDED_STARTUPINFO_PRESENT = 0x00080000
+_CREATE_NO_WINDOW = 0x08000000
+_JOB_OBJECT_LIMIT_ACTIVE_PROCESS = 0x00000008
+_JOB_OBJECT_LIMIT_PROCESS_MEMORY = 0x00000100
+_JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
+_JOB_OBJECT_EXTENDED_LIMIT_INFORMATION = 9
+_SE_FILE_OBJECT = 1
+_DACL_SECURITY_INFORMATION = 0x00000004
+_PROTECTED_DACL_SECURITY_INFORMATION = 0x80000000
+_WAIT_OBJECT_0 = 0
+_WAIT_TIMEOUT = 258
+_INFINITE = 0xFFFFFFFF
+_OPEN_EXISTING = 3
+_FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000
+_FILE_FLAG_BACKUP_SEMANTICS = 0x02000000
+_FILE_FLAG_SEQUENTIAL_SCAN = 0x08000000
+_FILE_ATTRIBUTE_DIRECTORY = 0x00000010
+_FILE_ATTRIBUTE_REPARSE_POINT = 0x00000400
+_FILE_READ_ATTRIBUTES = 0x00000080
+_MAX_STAGED_FILES = 50000
+_MAX_STAGED_BYTES = 1024 * 1024 * 1024
+
+
+class _SecurityCapabilities(ctypes.Structure):
+    _fields_ = (
+        ("AppContainerSid", ctypes.c_void_p),
+        ("Capabilities", ctypes.c_void_p),
+        ("CapabilityCount", wintypes.DWORD),
+        ("Reserved", wintypes.DWORD),
+    )
+
+
+class _StartupInfo(ctypes.Structure):
+    _fields_ = (
+        ("cb", wintypes.DWORD), ("lpReserved", wintypes.LPWSTR),
+        ("lpDesktop", wintypes.LPWSTR), ("lpTitle", wintypes.LPWSTR),
+        ("dwX", wintypes.DWORD), ("dwY", wintypes.DWORD),
+        ("dwXSize", wintypes.DWORD), ("dwYSize", wintypes.DWORD),
+        ("dwXCountChars", wintypes.DWORD), ("dwYCountChars", wintypes.DWORD),
+        ("dwFillAttribute", wintypes.DWORD), ("dwFlags", wintypes.DWORD),
+        ("wShowWindow", wintypes.WORD), ("cbReserved2", wintypes.WORD),
+        ("lpReserved2", ctypes.POINTER(ctypes.c_ubyte)),
+        ("hStdInput", wintypes.HANDLE), ("hStdOutput", wintypes.HANDLE),
+        ("hStdError", wintypes.HANDLE),
+    )
+
+
+class _StartupInfoEx(ctypes.Structure):
+    _fields_ = (("StartupInfo", _StartupInfo), ("lpAttributeList", ctypes.c_void_p))
+
+
+class _ProcessInformation(ctypes.Structure):
+    _fields_ = (
+        ("hProcess", wintypes.HANDLE), ("hThread", wintypes.HANDLE),
+        ("dwProcessId", wintypes.DWORD), ("dwThreadId", wintypes.DWORD),
+    )
+
+
+class _BasicLimitInformation(ctypes.Structure):
+    _fields_ = (
+        ("PerProcessUserTimeLimit", ctypes.c_longlong),
+        ("PerJobUserTimeLimit", ctypes.c_longlong),
+        ("LimitFlags", wintypes.DWORD),
+        ("MinimumWorkingSetSize", ctypes.c_size_t),
+        ("MaximumWorkingSetSize", ctypes.c_size_t),
+        ("ActiveProcessLimit", wintypes.DWORD),
+        ("Affinity", ctypes.c_size_t),
+        ("PriorityClass", wintypes.DWORD),
+        ("SchedulingClass", wintypes.DWORD),
+    )
+
+
+class _IoCounters(ctypes.Structure):
+    _fields_ = tuple((name, ctypes.c_ulonglong) for name in (
+        "ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
+        "ReadTransferCount", "WriteTransferCount", "OtherTransferCount"))
+
+
+class _ExtendedLimitInformation(ctypes.Structure):
+    _fields_ = (
+        ("BasicLimitInformation", _BasicLimitInformation),
+        ("IoInfo", _IoCounters),
+        ("ProcessMemoryLimit", ctypes.c_size_t),
+        ("JobMemoryLimit", ctypes.c_size_t),
+        ("PeakProcessMemoryUsed", ctypes.c_size_t),
+        ("PeakJobMemoryUsed", ctypes.c_size_t),
+    )
+
+
+class _FileTime(ctypes.Structure):
+    _fields_ = (("dwLowDateTime", wintypes.DWORD), ("dwHighDateTime", wintypes.DWORD))
+
+
+class _ByHandleFileInformation(ctypes.Structure):
+    _fields_ = (
+        ("dwFileAttributes", wintypes.DWORD),
+        ("ftCreationTime", _FileTime), ("ftLastAccessTime", _FileTime),
+        ("ftLastWriteTime", _FileTime), ("dwVolumeSerialNumber", wintypes.DWORD),
+        ("nFileSizeHigh", wintypes.DWORD), ("nFileSizeLow", wintypes.DWORD),
+        ("nNumberOfLinks", wintypes.DWORD), ("nFileIndexHigh", wintypes.DWORD),
+        ("nFileIndexLow", wintypes.DWORD),
+    )
+
+
+def _win_error(api):
+    return WindowsIsolationUnavailable(
+        "%s failed with Windows error %d" % (api, ctypes.get_last_error()))
+
+
+def _apis():
+    if os.name != "nt":
+        raise WindowsIsolationUnavailable("Windows worker launcher used off Windows")
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    userenv = ctypes.WinDLL("userenv", use_last_error=True)
+    advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+    required = (
+        (userenv, "CreateAppContainerProfile"),
+        (userenv, "DeleteAppContainerProfile"),
+        (kernel32, "InitializeProcThreadAttributeList"),
+        (kernel32, "UpdateProcThreadAttribute"),
+        (kernel32, "CreateProcessW"),
+        (kernel32, "GetFileInformationByHandle"),
+        (kernel32, "GetFinalPathNameByHandleW"),
+        (kernel32, "CreateJobObjectW"),
+        (kernel32, "SetInformationJobObject"),
+        (kernel32, "AssignProcessToJobObject"),
+        (kernel32, "ResumeThread"),
+        (advapi32, "ConvertSidToStringSidW"),
+        (advapi32, "ConvertStringSecurityDescriptorToSecurityDescriptorW"),
+        (advapi32, "GetSecurityDescriptorDacl"),
+        (advapi32, "SetNamedSecurityInfoW"),
+    )
+    if any(not hasattr(dll, name) for dll, name in required):
+        raise WindowsIsolationUnavailable("required AppContainer/Job APIs are unavailable")
+    userenv.CreateAppContainerProfile.argtypes = (
+        wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.LPCWSTR,
+        ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p))
+    userenv.CreateAppContainerProfile.restype = ctypes.c_long
+    userenv.DeleteAppContainerProfile.argtypes = (wintypes.LPCWSTR,)
+    userenv.DeleteAppContainerProfile.restype = ctypes.c_long
+    kernel32.LocalFree.argtypes = (ctypes.c_void_p,)
+    kernel32.LocalFree.restype = ctypes.c_void_p
+    kernel32.InitializeProcThreadAttributeList.argtypes = (
+        ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD,
+        ctypes.POINTER(ctypes.c_size_t))
+    kernel32.InitializeProcThreadAttributeList.restype = wintypes.BOOL
+    kernel32.UpdateProcThreadAttribute.argtypes = (
+        ctypes.c_void_p, wintypes.DWORD, ctypes.c_size_t, ctypes.c_void_p,
+        ctypes.c_size_t, ctypes.c_void_p, ctypes.c_void_p)
+    kernel32.UpdateProcThreadAttribute.restype = wintypes.BOOL
+    kernel32.DeleteProcThreadAttributeList.argtypes = (ctypes.c_void_p,)
+    kernel32.DeleteProcThreadAttributeList.restype = None
+    kernel32.CreatePipe.argtypes = (
+        ctypes.POINTER(wintypes.HANDLE), ctypes.POINTER(wintypes.HANDLE),
+        ctypes.c_void_p, wintypes.DWORD)
+    kernel32.CreatePipe.restype = wintypes.BOOL
+    kernel32.SetHandleInformation.argtypes = (
+        wintypes.HANDLE, wintypes.DWORD, wintypes.DWORD)
+    kernel32.SetHandleInformation.restype = wintypes.BOOL
+    kernel32.CreateFileW.argtypes = (
+        wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+        wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+    kernel32.CreateFileW.restype = wintypes.HANDLE
+    kernel32.GetFileInformationByHandle.argtypes = (
+        wintypes.HANDLE, ctypes.POINTER(_ByHandleFileInformation))
+    kernel32.GetFileInformationByHandle.restype = wintypes.BOOL
+    kernel32.GetFileAttributesW.argtypes = (wintypes.LPCWSTR,)
+    kernel32.GetFileAttributesW.restype = wintypes.DWORD
+    kernel32.GetFinalPathNameByHandleW.argtypes = (
+        wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD)
+    kernel32.GetFinalPathNameByHandleW.restype = wintypes.DWORD
+    kernel32.CreateJobObjectW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR)
+    kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+    kernel32.SetInformationJobObject.argtypes = (
+        wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)
+    kernel32.SetInformationJobObject.restype = wintypes.BOOL
+    kernel32.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
+    kernel32.AssignProcessToJobObject.restype = wintypes.BOOL
+    kernel32.ResumeThread.argtypes = (wintypes.HANDLE,)
+    kernel32.ResumeThread.restype = wintypes.DWORD
+    kernel32.CreateProcessW.argtypes = (
+        wintypes.LPCWSTR, wintypes.LPWSTR, ctypes.c_void_p, ctypes.c_void_p,
+        wintypes.BOOL, wintypes.DWORD, ctypes.c_void_p, wintypes.LPCWSTR,
+        ctypes.c_void_p, ctypes.POINTER(_ProcessInformation))
+    kernel32.CreateProcessW.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    kernel32.CloseHandle.restype = wintypes.BOOL
+    kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+    kernel32.WaitForSingleObject.restype = wintypes.DWORD
+    kernel32.GetExitCodeProcess.argtypes = (
+        wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+    kernel32.GetExitCodeProcess.restype = wintypes.BOOL
+    kernel32.TerminateProcess.argtypes = (wintypes.HANDLE, wintypes.UINT)
+    kernel32.TerminateProcess.restype = wintypes.BOOL
+    kernel32.TerminateJobObject.argtypes = (wintypes.HANDLE, wintypes.UINT)
+    kernel32.TerminateJobObject.restype = wintypes.BOOL
+    advapi32.ConvertSidToStringSidW.argtypes = (
+        ctypes.c_void_p, ctypes.POINTER(wintypes.LPWSTR))
+    advapi32.ConvertSidToStringSidW.restype = wintypes.BOOL
+    advapi32.FreeSid.argtypes = (ctypes.c_void_p,)
+    advapi32.FreeSid.restype = ctypes.c_void_p
+    advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW.argtypes = (
+        wintypes.LPCWSTR, wintypes.DWORD, ctypes.POINTER(ctypes.c_void_p),
+        ctypes.POINTER(wintypes.DWORD))
+    advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW.restype = wintypes.BOOL
+    advapi32.GetSecurityDescriptorDacl.argtypes = (
+        ctypes.c_void_p, ctypes.POINTER(wintypes.BOOL),
+        ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(wintypes.BOOL))
+    advapi32.GetSecurityDescriptorDacl.restype = wintypes.BOOL
+    advapi32.SetNamedSecurityInfoW.argtypes = (
+        wintypes.LPWSTR, ctypes.c_int, wintypes.DWORD, ctypes.c_void_p,
+        ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p)
+    advapi32.SetNamedSecurityInfoW.restype = wintypes.DWORD
+    return kernel32, userenv, advapi32
+
+
+def _file_attributes(kernel32, path):
+    value = kernel32.GetFileAttributesW(path)
+    if value == 0xFFFFFFFF:
+        raise _win_error("GetFileAttributesW")
+    return value
+
+
+def _reject_reparse(kernel32, path):
+    if _file_attributes(kernel32, path) & _FILE_ATTRIBUTE_REPARSE_POINT:
+        raise WindowsIsolationUnavailable("reparse points are not allowed in worker staging")
+
+
+def _final_path(kernel32, handle):
+    size = 512
+    while size <= 32768:
+        buffer = ctypes.create_unicode_buffer(size)
+        length = kernel32.GetFinalPathNameByHandleW(handle, buffer, size, 0)
+        if not length:
+            raise _win_error("GetFinalPathNameByHandleW")
+        if length < size:
+            return os.path.normcase(buffer.value.rstrip("\\"))
+        size = length + 1
+    raise WindowsIsolationUnavailable("worker source path exceeds Windows path limits")
+
+
+def read_plugin_snapshot(path, plugin_root, limit):
+    """Read a stable regular source file under the canonical plugin root."""
+    kernel32, _userenv, _advapi32 = _apis()
+    source = os.path.abspath(os.fspath(path))
+    root = os.path.abspath(os.fspath(plugin_root))
+    try:
+        if os.path.commonpath((os.path.normcase(root), os.path.normcase(source))) != os.path.normcase(root):
+            raise WindowsIsolationUnavailable("plugin is outside the approved plugin root")
+    except ValueError as error:
+        raise WindowsIsolationUnavailable("plugin is outside the approved plugin root") from error
+
+    root_handle = kernel32.CreateFileW(
+        root, _FILE_READ_ATTRIBUTES, 1, None, _OPEN_EXISTING,
+        _FILE_FLAG_OPEN_REPARSE_POINT | _FILE_FLAG_BACKUP_SEMANTICS, None)
+    if root_handle == wintypes.HANDLE(-1).value:
+        raise _win_error("CreateFileW(plugin root)")
+    source_handle = None
+    try:
+        root_info = _ByHandleFileInformation()
+        if not kernel32.GetFileInformationByHandle(root_handle, ctypes.byref(root_info)):
+            raise _win_error("GetFileInformationByHandle(plugin root)")
+        if not root_info.dwFileAttributes & _FILE_ATTRIBUTE_DIRECTORY or root_info.dwFileAttributes & _FILE_ATTRIBUTE_REPARSE_POINT:
+            raise WindowsIsolationUnavailable("approved plugin root is not a real directory")
+        canonical_root = _final_path(kernel32, root_handle)
+        source_handle = kernel32.CreateFileW(
+            source, 0x80000000, 1, None, _OPEN_EXISTING,
+            _FILE_FLAG_OPEN_REPARSE_POINT | _FILE_FLAG_SEQUENTIAL_SCAN, None)
+        if source_handle == wintypes.HANDLE(-1).value:
+            source_handle = None
+            raise _win_error("CreateFileW(plugin source)")
+        source_info = _ByHandleFileInformation()
+        if not kernel32.GetFileInformationByHandle(source_handle, ctypes.byref(source_info)):
+            raise _win_error("GetFileInformationByHandle(plugin source)")
+        size = (source_info.nFileSizeHigh << 32) | source_info.nFileSizeLow
+        if (source_info.dwFileAttributes & (_FILE_ATTRIBUTE_DIRECTORY | _FILE_ATTRIBUTE_REPARSE_POINT)
+                or size > limit or not source.lower().endswith(".py")):
+            raise WindowsIsolationUnavailable("plugin source is not a bounded regular .py file")
+        canonical_source = _final_path(kernel32, source_handle)
+        if not canonical_source.startswith(canonical_root.rstrip("\\") + "\\"):
+            raise WindowsIsolationUnavailable("plugin source resolves outside the approved root")
+        import msvcrt
+        fd = msvcrt.open_osfhandle(int(source_handle), os.O_RDONLY | os.O_BINARY)
+        source_handle = None  # The CRT descriptor owns the Win32 handle now.
+        try:
+            chunks = []
+            remaining = limit + 1
+            while remaining:
+                chunk = os.read(fd, min(1024 * 1024, remaining))
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                remaining -= len(chunk)
+            content = b"".join(chunks)
+            if len(content) > limit:
+                raise WindowsIsolationUnavailable("plugin source exceeds its size limit")
+            return content
+        finally:
+            os.close(fd)
+    finally:
+        if source_handle:
+            kernel32.CloseHandle(source_handle)
+        kernel32.CloseHandle(root_handle)
+
+
+def _stage_runtime(app_exe, plugin_source, appcontainer_sid, kernel32, advapi32):
+    app_exe = os.path.realpath(app_exe)
+    app_dir = os.path.dirname(app_exe)
+    source_python = os.path.join(app_dir, "python")
+    if (not os.path.isfile(app_exe) or not os.path.isdir(source_python)
+            or os.path.islink(source_python)):
+        raise WindowsIsolationUnavailable("installed client worker runtime is incomplete")
+    _reject_reparse(kernel32, source_python)
+
+    total_bytes = os.path.getsize(app_exe)
+    file_count = 1
+    for name in os.listdir(app_dir):
+        candidate = os.path.join(app_dir, name)
+        if name.lower().endswith(".dll"):
+            _reject_reparse(kernel32, candidate)
+            if not os.path.isfile(candidate):
+                raise WindowsIsolationUnavailable("client DLL staging source is not a regular file")
+            total_bytes += os.path.getsize(candidate)
+            file_count += 1
+            if total_bytes > _MAX_STAGED_BYTES or file_count > _MAX_STAGED_FILES:
+                raise WindowsIsolationUnavailable("private worker runtime exceeds staging limits")
+    for current, dirs, files in os.walk(source_python, followlinks=False):
+        for name in dirs + files:
+            candidate = os.path.join(current, name)
+            _reject_reparse(kernel32, candidate)
+            if name in files:
+                if not os.path.isfile(candidate):
+                    raise WindowsIsolationUnavailable("Python runtime entry is not a regular file")
+                total_bytes += os.path.getsize(candidate)
+                file_count += 1
+            else:
+                file_count += 1
+            if total_bytes > _MAX_STAGED_BYTES or file_count > _MAX_STAGED_FILES:
+                raise WindowsIsolationUnavailable("private worker runtime exceeds staging limits")
+
+    # AppContainer must never receive access to the shared install tree.
+    # Stage only the worker executable, its same-directory DLLs, and Python.
+    stage = tempfile.mkdtemp(prefix="oxd-worker-")
+    try:
+        if os.path.normcase(os.path.realpath(stage)) != os.path.normcase(os.path.abspath(stage)):
+            raise WindowsIsolationUnavailable("worker stage path traverses a reparse point")
+        staged_exe = os.path.join(stage, os.path.basename(app_exe))
+        shutil.copy2(app_exe, staged_exe, follow_symlinks=False)
+        for name in os.listdir(app_dir):
+            path = os.path.join(app_dir, name)
+            if name.lower().endswith(".dll"):
+                _reject_reparse(kernel32, path)
+                if os.path.isfile(path):
+                    shutil.copy2(path, os.path.join(stage, name), follow_symlinks=False)
+        shutil.copytree(source_python, os.path.join(stage, "python"), symlinks=True)
+        for current, dirs, files in os.walk(stage, followlinks=False):
+            _reject_reparse(kernel32, current)
+            for name in dirs + files:
+                _reject_reparse(kernel32, os.path.join(current, name))
+        worker_dir = os.path.join(stage, "python", "extera")
+        if not os.path.isfile(os.path.join(worker_dir, "isolated_plugin_worker.py")):
+            raise WindowsIsolationUnavailable("staged Python worker module is missing")
+        if not isinstance(plugin_source, bytes) or len(plugin_source) > 16 * 1024 * 1024:
+            raise WindowsIsolationUnavailable("worker source snapshot is invalid or too large")
+        with open(os.path.join(worker_dir, "plugin.py"), "xb") as target:
+            target.write(plugin_source)
+
+        # Add only read/execute rights for this unique AppContainer SID. The
+        # current user and SYSTEM retain their existing private-stage access.
+        app_sid_string = wintypes.LPWSTR()
+        if not advapi32.ConvertSidToStringSidW(
+            appcontainer_sid, ctypes.byref(app_sid_string)
+        ):
+            raise _win_error("ConvertSidToStringSidW")
+        descriptor = ctypes.c_void_p()
+        sddl = (
+            "D:P(A;OICI;GA;;;SY)(A;OICI;GA;;;BA)(A;OICI;GA;;;OW)"
+            "(A;OICI;GRGX;;;%s)" % app_sid_string.value
+        )
+        try:
+            if not advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                sddl, 1, ctypes.byref(descriptor), None
+            ):
+                raise _win_error("ConvertStringSecurityDescriptorToSecurityDescriptorW")
+            dacl = ctypes.c_void_p()
+            dacl_present = wintypes.BOOL()
+            dacl_defaulted = wintypes.BOOL()
+            if not advapi32.GetSecurityDescriptorDacl(
+                descriptor, ctypes.byref(dacl_present), ctypes.byref(dacl),
+                ctypes.byref(dacl_defaulted)
+            ) or not dacl_present.value or not dacl:
+                raise WindowsIsolationUnavailable("worker staging DACL could not be constructed")
+        finally:
+            kernel32.LocalFree(app_sid_string)
+        for current, dirs, files in os.walk(stage, followlinks=False):
+            if any(os.path.islink(os.path.join(current, name)) for name in dirs + files):
+                raise WindowsIsolationUnavailable("reparse points are not allowed in worker staging")
+            for path in [current] + [os.path.join(current, name) for name in files]:
+                result = advapi32.SetNamedSecurityInfoW(
+                    path, _SE_FILE_OBJECT,
+                    _DACL_SECURITY_INFORMATION | _PROTECTED_DACL_SECURITY_INFORMATION,
+                    None, None, dacl, None,
+                )
+                if result:
+                    raise WindowsIsolationUnavailable(
+                        "SetNamedSecurityInfoW failed with Windows error %d" % result)
+        kernel32.LocalFree(descriptor)
+        return stage, staged_exe
+    except Exception:
+        if 'descriptor' in locals() and descriptor:
+            kernel32.LocalFree(descriptor)
+        shutil.rmtree(stage, ignore_errors=True)
+        raise
+
+
+class _NativeProcess:
+    """Popen-like owner for the process, IPC streams and kill-on-close Job."""
+
+    def __init__(self, process_info, job, stdin, stdout, profile_name, profile_sid, stage, userenv, advapi32, kernel32):
+        self._process = process_info.hProcess
+        self._thread = process_info.hThread
+        self._job = job
+        self.stdin = stdin
+        self.stdout = stdout
+        self.pid = process_info.dwProcessId
+        self._sid = profile_sid
+        self._advapi32 = advapi32
+        self._profile_name = profile_name
+        self._stage = stage
+        self._userenv = userenv
+        self._kernel32 = kernel32
+        self._exit_code = None
+        self._closed = False
+
+    def poll(self):
+        if self._exit_code is not None:
+            return self._exit_code
+        result = self._kernel32.WaitForSingleObject(self._process, 0)
+        if result == _WAIT_TIMEOUT:
+            return None
+        if result != _WAIT_OBJECT_0:
+            raise _win_error("WaitForSingleObject")
+        value = wintypes.DWORD()
+        if not self._kernel32.GetExitCodeProcess(self._process, ctypes.byref(value)):
+            raise _win_error("GetExitCodeProcess")
+        self._exit_code = value.value
+        return self._exit_code
+
+    def wait(self, timeout=None):
+        wait_ms = _INFINITE if timeout is None else max(0, int(timeout * 1000))
+        result = self._kernel32.WaitForSingleObject(self._process, wait_ms)
+        if result == _WAIT_TIMEOUT:
+            raise subprocess.TimeoutExpired("oxDesktop isolated plugin worker", timeout)
+        if result != _WAIT_OBJECT_0:
+            raise _win_error("WaitForSingleObject")
+        return self.poll()
+
+    def terminate(self):
+        if self._job and self._kernel32.TerminateJobObject(self._job, 1):
+            return
+        if not self._kernel32.TerminateProcess(self._process, 1):
+            raise _win_error("TerminateProcess")
+
+    kill = terminate
+
+    def close(self):
+        if self._closed:
+            return
+        self._closed = True
+        failures = []
+        for stream in (self.stdin, self.stdout):
+            try:
+                stream.close()
+            except Exception:
+                failures.append("pipe close")
+        if self._job:
+            if not self._kernel32.CloseHandle(self._job):
+                failures.append("Job close")
+            self._job = None
+        for handle_name in ("_thread", "_process"):
+            handle = getattr(self, handle_name)
+            if handle:
+                if not self._kernel32.CloseHandle(handle):
+                    failures.append("process handle close")
+                setattr(self, handle_name, None)
+        if self._profile_name:
+            if self._userenv.DeleteAppContainerProfile(self._profile_name) != 0:
+                failures.append("AppContainer profile removal")
+            self._profile_name = None
+        if self._sid:
+            if self._advapi32.FreeSid(self._sid):
+                failures.append("AppContainer SID release")
+            self._sid = None
+        if self._stage:
+            shutil.rmtree(self._stage, ignore_errors=True)
+            if os.path.exists(self._stage):
+                failures.append("private staging cleanup")
+            self._stage = None
+        if failures:
+            raise WindowsIsolationUnavailable(
+                "worker cleanup incomplete: " + ", ".join(failures))
+
+
+def launch(app_exe, plugin_source):
+    """Create a no-capability AppContainer worker and a kill-on-close Job.
+
+    The process remains suspended until Job assignment and all launch policy
+    setup have succeeded. IPC handles are inherited through an explicit handle
+    allowlist. Any unsupported ACL, API, or process setup fails closed.
+    """
+    kernel32, userenv, advapi32 = _apis()
+    profile_name = "oxd-worker-" + uuid.uuid4().hex
+    sid = ctypes.c_void_p()
+    hr = userenv.CreateAppContainerProfile(
+        profile_name, "oxDesktop plugin worker", "Restricted plugin worker",
+        None, 0, ctypes.byref(sid),
+    )
+    if hr != 0:
+        raise WindowsIsolationUnavailable("CreateAppContainerProfile failed with HRESULT 0x%08X" % (hr & 0xFFFFFFFF))
+    stage = None
+    process_info = _ProcessInformation()
+    job = None
+    attribute_list = None
+    pipe_handles = []
+    stdin = None
+    stdout = None
+    try:
+        stage, staged_exe = _stage_runtime(
+            app_exe, plugin_source, sid, kernel32, advapi32)
+
+        # Parent pipe ends are non-inheritable. Only child stdin/stdout/stderr
+        # handles are admitted through PROC_THREAD_ATTRIBUTE_HANDLE_LIST.
+        class _SecurityAttributes(ctypes.Structure):
+            _fields_ = (("nLength", wintypes.DWORD), ("lpSecurityDescriptor", ctypes.c_void_p), ("bInheritHandle", wintypes.BOOL))
+        sa = _SecurityAttributes(ctypes.sizeof(_SecurityAttributes), None, True)
+        child_stdin = wintypes.HANDLE()
+        parent_stdin = wintypes.HANDLE()
+        child_stdout = wintypes.HANDLE()
+        parent_stdout = wintypes.HANDLE()
+        if not kernel32.CreatePipe(ctypes.byref(child_stdin), ctypes.byref(parent_stdin), ctypes.byref(sa), 0):
+            raise _win_error("CreatePipe(stdin)")
+        pipe_handles.extend((child_stdin, parent_stdin))
+        if not kernel32.CreatePipe(ctypes.byref(parent_stdout), ctypes.byref(child_stdout), ctypes.byref(sa), 0):
+            raise _win_error("CreatePipe(stdout)")
+        pipe_handles.extend((child_stdout, parent_stdout))
+        for handle in (parent_stdin, parent_stdout):
+            if not kernel32.SetHandleInformation(handle, 1, 0):
+                raise _win_error("SetHandleInformation")
+        null_handle = kernel32.CreateFileW(
+            "NUL", 0x40000000, 3, ctypes.byref(sa), 3, 0x80, None)
+        if null_handle == wintypes.HANDLE(-1).value:
+            raise _win_error("CreateFileW(NUL)")
+        pipe_handles.append(null_handle)
+
+        count = ctypes.c_size_t()
+        kernel32.InitializeProcThreadAttributeList(None, 2, 0, ctypes.byref(count)
+        )
+        attribute_list = ctypes.create_string_buffer(count.value)
+        if not kernel32.InitializeProcThreadAttributeList(
+            attribute_list, 2, 0, ctypes.byref(count)
+        ):
+            raise _win_error("InitializeProcThreadAttributeList")
+        caps = _SecurityCapabilities(sid, None, 0, 0)
+        if not kernel32.UpdateProcThreadAttribute(
+            attribute_list, 0, _PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
+            ctypes.byref(caps), ctypes.sizeof(caps), None, None
+        ):
+            raise _win_error("UpdateProcThreadAttribute(SecurityCapabilities)")
+        allowed_handles = (wintypes.HANDLE * 3)(child_stdin, child_stdout, null_handle)
+        if not kernel32.UpdateProcThreadAttribute(
+            attribute_list, 0, _PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
+            allowed_handles, ctypes.sizeof(allowed_handles), None, None
+        ):
+            raise _win_error("UpdateProcThreadAttribute(HandleList)")
+
+        job = kernel32.CreateJobObjectW(None, None)
+        if not job:
+            raise _win_error("CreateJobObjectW")
+        limits = _ExtendedLimitInformation()
+        limits.BasicLimitInformation.LimitFlags = (
+            _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+            | _JOB_OBJECT_LIMIT_ACTIVE_PROCESS
+            | _JOB_OBJECT_LIMIT_PROCESS_MEMORY
+        )
+        limits.BasicLimitInformation.ActiveProcessLimit = 1
+        limits.ProcessMemoryLimit = 1024 * 1024 * 1024
+        if not kernel32.SetInformationJobObject(
+            job, _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION,
+            ctypes.byref(limits), ctypes.sizeof(limits)
+        ):
+            raise _win_error("SetInformationJobObject")
+
+        startup = _StartupInfoEx()
+        startup.StartupInfo.cb = ctypes.sizeof(_StartupInfoEx)
+        startup.StartupInfo.dwFlags = 0x00000100  # STARTF_USESTDHANDLES
+        startup.StartupInfo.hStdInput = child_stdin
+        startup.StartupInfo.hStdOutput = child_stdout
+        startup.StartupInfo.hStdError = null_handle
+        startup.lpAttributeList = ctypes.cast(attribute_list, ctypes.c_void_p)
+        command = ctypes.create_unicode_buffer(
+            subprocess.list2cmdline([staged_exe, "--oxd-isolated-plugin-worker"]))
+        system_root = os.environ.get("SystemRoot", "C:\\Windows")
+        environment = {
+            "PATH": os.pathsep.join((stage, os.path.join(system_root, "System32"))),
+            "SystemRoot": system_root,
+            "WINDIR": os.environ.get("WINDIR", system_root),
+        }
+        env = "\0".join(
+            "%s=%s" % (key, environment[key])
+            for key in sorted(environment, key=str.casefold)
+        ) + "\0\0"
+        if not kernel32.CreateProcessW(
+            staged_exe, command, None, None, True,
+            _CREATE_SUSPENDED | _CREATE_UNICODE_ENVIRONMENT
+            | _EXTENDED_STARTUPINFO_PRESENT | _CREATE_NO_WINDOW,
+            ctypes.create_unicode_buffer(env), stage,
+            ctypes.byref(startup), ctypes.byref(process_info)
+        ):
+            raise _win_error("CreateProcessW(AppContainer)")
+        if not kernel32.AssignProcessToJobObject(job, process_info.hProcess):
+            raise _win_error("AssignProcessToJobObject")
+        if kernel32.ResumeThread(process_info.hThread) == 0xFFFFFFFF:
+            raise _win_error("ResumeThread")
+
+        import msvcrt
+        import os as _os
+        stdin_fd = msvcrt.open_osfhandle(
+            parent_stdin.value, _os.O_WRONLY | _os.O_BINARY)
+        pipe_handles = [handle for handle in pipe_handles if handle.value != parent_stdin.value]
+        try:
+            stdout_fd = msvcrt.open_osfhandle(
+                parent_stdout.value, _os.O_RDONLY | _os.O_BINARY)
+        except Exception:
+            _os.close(stdin_fd)
+            raise
+        pipe_handles = [handle for handle in pipe_handles if handle.value != parent_stdout.value]
+        stdin = _os.fdopen(stdin_fd, "wb", buffering=0)
+        try:
+            stdout = _os.fdopen(stdout_fd, "rb", buffering=0)
+        except Exception:
+            stdin.close()
+            _os.close(stdout_fd)
+            raise
+        native = _NativeProcess(
+            process_info, job, stdin, stdout, profile_name, sid, stage,
+            userenv, advapi32, kernel32)
+        process_info = _ProcessInformation()
+        job = None
+        sid = None
+        profile_name = None
+        stage = None
+        stdin = None
+        stdout = None
+        return native
+    except Exception:
+        for stream in (stdin, stdout):
+            if stream is not None:
+                try:
+                    stream.close()
+                except Exception:
+                    pass
+        if process_info.hProcess:
+            if job:
+                kernel32.TerminateJobObject(job, 1)
+            kernel32.TerminateProcess(process_info.hProcess, 1)
+            kernel32.WaitForSingleObject(process_info.hProcess, 5000)
+            kernel32.CloseHandle(process_info.hProcess)
+            kernel32.CloseHandle(process_info.hThread)
+        if job:
+            kernel32.CloseHandle(job)
+        if sid:
+            userenv.DeleteAppContainerProfile(profile_name)
+            advapi32.FreeSid(sid)
+        if stage:
+            shutil.rmtree(stage, ignore_errors=True)
+        raise
+    finally:
+        if attribute_list:
+            kernel32.DeleteProcThreadAttributeList(attribute_list)
+        for handle in pipe_handles:
+            if handle:
+                kernel32.CloseHandle(handle)

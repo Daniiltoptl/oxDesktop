@@ -140,6 +140,16 @@ def _verify_os_boundary():
                 token, 29, ctypes.byref(value), ctypes.sizeof(value), ctypes.byref(size)
             ) or not value.value:
                 raise PermissionError("worker is not running in an AppContainer")
+            elevated = wintypes.DWORD()
+            if not advapi32.GetTokenInformation(
+                token, 20, ctypes.byref(elevated), ctypes.sizeof(elevated), ctypes.byref(size)
+            ) or elevated.value:
+                raise PermissionError("worker token is elevated or cannot be verified")
+            restricted = wintypes.BOOL()
+            if not advapi32.GetTokenInformation(
+                token, 21, ctypes.byref(restricted), ctypes.sizeof(restricted), ctypes.byref(size)
+            ) or not restricted.value:
+                raise PermissionError("worker token is not restricted")
             # TokenCapabilities = 30; the no-network profile has no optional
             # capabilities. Reject profiles that grant any capability.
             needed = wintypes.DWORD()
@@ -174,9 +184,32 @@ def _verify_os_boundary():
                 None, 2, ctypes.byref(limits), ctypes.sizeof(limits), None
             ):
                 raise PermissionError("worker Job Object limits cannot be inspected")
-            required_limits = 0x00002000 | 0x00000008
+            required_limits = 0x00002000 | 0x00000008 | 0x00000100
             if (limits.flags & required_limits) != required_limits or limits.active_process_limit != 1:
                 raise PermissionError("worker Job Object kill/resource limits are missing")
+            class _IoCounters(ctypes.Structure):
+                _fields_ = tuple((name, ctypes.c_ulonglong) for name in (
+                    "ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
+                    "ReadTransferCount", "WriteTransferCount", "OtherTransferCount"))
+
+            class _ExtendedJobLimits(ctypes.Structure):
+                _fields_ = (
+                    ("BasicLimitInformation", _BasicJobLimits),
+                    ("IoInfo", _IoCounters),
+                    ("ProcessMemoryLimit", ctypes.c_size_t),
+                    ("JobMemoryLimit", ctypes.c_size_t),
+                    ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                    ("PeakJobMemoryUsed", ctypes.c_size_t),
+                )
+
+            extended = _ExtendedJobLimits()
+            if not kernel32.QueryInformationJobObject(
+                None, 9, ctypes.byref(extended), ctypes.sizeof(extended), None
+            ):
+                raise PermissionError("worker Job Object extended limits cannot be inspected")
+            if (not extended.ProcessMemoryLimit
+                    or extended.ProcessMemoryLimit > 1024 * 1024 * 1024):
+                raise PermissionError("worker Job Object process memory limit is missing or excessive")
         finally:
             kernel32.CloseHandle(token)
         if os.path.realpath(PLUGIN_ENTRY).lower() != PLUGIN_ENTRY.lower():

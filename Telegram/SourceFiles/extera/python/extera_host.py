@@ -35,8 +35,8 @@ _trusted_cache = None
 _observers = {}
 _plugin_stack = []
 
-# Full OS-level plugin isolation remains unavailable. A narrow, opt-in Linux
-# worker prototype is implemented below, but the Python guards are only
+# Full OS-level plugin isolation remains unavailable. Experimental platform
+# workers are implemented below, but the Python guards are only
 # best-effort compatibility restrictions and do not provide containment.
 OS_LEVEL_PLUGIN_ISOLATION_SUPPORTED = False
 OS_LEVEL_PLUGIN_ISOLATION_ENABLED = False
@@ -45,6 +45,7 @@ OS_LEVEL_PLUGIN_ISOLATION_ENABLED = False
 # filesystem and network policy has passed negative runtime checks on Linux.
 # An environment variable must not let users enable an unverified boundary.
 LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED = False
+WINDOWS_PLUGIN_WORKER_RUNTIME_VERIFIED = False
 LINUX_PLUGIN_WORKER_SETTINGS_LIMIT = 256 * 1024
 
 
@@ -691,7 +692,7 @@ def _activate(record):
         return
     isolation = record.meta.get("isolation")
     if isolation == "worker-v1":
-        _activate_linux_worker(record)
+        _activate_isolated_worker(record)
         return
     if isolation:
         record.error = "Unsupported plugin isolation mode: " + str(isolation)
@@ -751,17 +752,23 @@ def _activate(record):
             pass
 
 
-def _activate_linux_worker(record):
-    if not sys.platform.startswith("linux"):
+def _activate_isolated_worker(record):
+    if sys.platform.startswith("linux"):
+        runtime_verified = LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED
+        platform_name = "Linux"
+    elif os.name == "nt":
+        runtime_verified = WINDOWS_PLUGIN_WORKER_RUNTIME_VERIFIED
+        platform_name = "Windows"
+    else:
         _reject_worker_activation(
             record,
             "Isolated worker plugins are currently unsupported on this platform.")
         return
-    if not LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED:
+    if not runtime_verified:
         _reject_worker_activation(
             record,
-            "Linux worker isolation is unavailable until its OS policy has "
-            "passed runtime security checks.")
+            platform_name + " worker isolation is unavailable until its OS "
+            "policy has passed runtime security checks.")
         return
     if _safe_mode:
         record.error = "OXD_PLUGIN_SAFE_MODE"
@@ -824,8 +831,9 @@ def _activate_linux_worker(record):
             if worker is not None:
                 try:
                     worker.close()
-                except Exception:
-                    pass
+                except Exception as cleanup_error:
+                    if failure is None:
+                        failure = "Isolated plugin worker cleanup failed: " + str(cleanup_error)
             _extera.run_on_main(
                 lambda: _worker_finished(
                     record, worker, failure, clean_exit, stop), 0)

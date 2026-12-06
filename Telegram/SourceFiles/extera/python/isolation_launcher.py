@@ -10,6 +10,7 @@ except ImportError:  # Windows/macOS remain fail-closed in this launcher.
     fcntl = None
 import os
 import platform
+import queue
 import re
 import select
 import signal
@@ -36,6 +37,9 @@ class IsolationUnavailable(RuntimeError):
 
 
 def _signal_worker_group(process, sig):
+    if os.name == "nt" and hasattr(process, "terminate"):
+        process.terminate()
+        return
     try:
         os.killpg(process.pid, sig)
     except ProcessLookupError:
@@ -60,9 +64,36 @@ class WorkerProcess:
         self._io_lock = threading.RLock()
         self._idle = False
         self._closed = False
+        self._windows_incoming = None
+        self._windows_reader_stop = None
+        if os.name == "nt":
+            self._windows_incoming = queue.Queue(maxsize=32)
+            self._windows_reader_stop = threading.Event()
+            threading.Thread(
+                target=self._pump_windows_stdout,
+                name="oxd-worker-ipc-reader",
+                daemon=True,
+            ).start()
+
+    def _pump_windows_stdout(self):
+        """Drain the blocking Windows pipe into a bounded queue."""
+        while True:
+            try:
+                chunk = self.process.stdout.read(8192)
+            except (OSError, ValueError):
+                chunk = b""
+            while not self._windows_reader_stop.is_set():
+                try:
+                    self._windows_incoming.put(chunk if chunk else None, timeout=0.1)
+                    break
+                except queue.Full:
+                    continue
+            if self._windows_reader_stop.is_set():
+                return
+            if not chunk:
+                return
 
     def _read_frame(self, timeout):
-        descriptor = self.process.stdout.fileno()
         deadline = time.monotonic() + timeout
         while True:
             newline = self._read_buffer.find(b"\n")
@@ -75,6 +106,16 @@ class WorkerProcess:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 return None
+            if self._windows_incoming is not None:
+                try:
+                    chunk = self._windows_incoming.get(timeout=remaining)
+                except queue.Empty:
+                    return None
+                if chunk is None:
+                    raise IsolationUnavailable("plugin worker closed IPC unexpectedly")
+                self._read_buffer.extend(chunk)
+                continue
+            descriptor = self.process.stdout.fileno()
             ready, _, _ = select.select([descriptor], [], [], remaining)
             if not ready:
                 return None
@@ -87,6 +128,34 @@ class WorkerProcess:
             self._read_buffer.extend(chunk)
 
     def _write_frame(self, frame, timeout=1.0):
+        if os.name == "nt":
+            finished = threading.Event()
+            errors = []
+
+            def write_windows_pipe():
+                try:
+                    view = memoryview(frame)
+                    while view:
+                        written = self.process.stdin.write(view)
+                        if not written:
+                            raise OSError("worker input pipe closed")
+                        view = view[written:]
+                    self.process.stdin.flush()
+                except Exception as error:
+                    errors.append(error)
+                finally:
+                    finished.set()
+
+            threading.Thread(
+                target=write_windows_pipe,
+                name="oxd-worker-ipc-writer",
+                daemon=True,
+            ).start()
+            if not finished.wait(timeout):
+                raise IsolationUnavailable("plugin worker IPC write timed out")
+            if errors:
+                raise IsolationUnavailable("plugin worker IPC closed during write") from errors[0]
+            return
         descriptor = self.process.stdin.fileno()
         view = memoryview(frame)
         deadline = time.monotonic() + timeout
@@ -134,14 +203,22 @@ class WorkerProcess:
                     try:
                         self.process.wait(timeout=timeout)
                     except subprocess.TimeoutExpired:
-                        _signal_worker_group(self.process, signal.SIGKILL)
+                        if os.name == "nt":
+                            self.process.terminate()
+                        else:
+                            _signal_worker_group(self.process, signal.SIGKILL)
                         self.process.wait()
             finally:
+                if self._windows_reader_stop is not None:
+                    self._windows_reader_stop.set()
                 for stream in (self.process.stdin, self.process.stdout):
                     try:
                         stream.close()
                     except OSError:
                         pass
+                close_resources = getattr(self.process, "close", None)
+                if close_resources is not None:
+                    close_resources()
 
     def handle_next_frame(
         self, *, timeout=10.0, plugin_id, allowed_capabilities,
@@ -229,6 +306,10 @@ class WorkerProcess:
 
 
 def _read_plugin_snapshot(path, plugin_root):
+    if os.name == "nt":
+        import isolation_windows_launcher
+        return isolation_windows_launcher.read_plugin_snapshot(
+            path, plugin_root, _MAX_PLUGIN_SOURCE)
     source = os.path.abspath(os.fspath(path))
     root = os.path.abspath(os.fspath(plugin_root))
     try:
@@ -365,19 +446,64 @@ def _linux_command(plugin_fd, app_executable, app_dir, runtime_dir,
     return args
 
 
-def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_event=None):
-    """Start one Python entry point inside a verified Linux namespace.
+def _start_windows_worker(plugin_path, plugin_root, plugin_id, capabilities, cancel_event):
+    import isolation_windows_launcher
 
-    The returned process speaks bounded JSON-lines over stdin/stdout. The
-    caller must broker every frame through dispatch_capability(), scoped to
-    this plugin, and terminate the process on malformed frames or timeout.
-    Windows and macOS intentionally fail closed until their native launchers
-    exist.
+    snapshot = _read_plugin_snapshot(plugin_path, plugin_root)
+    process = isolation_windows_launcher.launch(os.sys.executable, snapshot)
+    worker = WorkerProcess(process, time.monotonic() + _MAX_WORKER_RUNTIME)
+    try:
+        worker._write_frame(protocol.encode_frame({
+            "version": protocol.PROTOCOL_VERSION,
+            "kind": "init",
+            "plugin_id": plugin_id,
+            "capabilities": capabilities,
+        }))
+        ready_deadline = time.monotonic() + 5.0
+        raw_ready = None
+        while raw_ready is None and time.monotonic() < ready_deadline:
+            if cancel_event is not None and cancel_event.is_set():
+                raise IsolationUnavailable("plugin worker startup was cancelled")
+            raw_ready = worker._read_frame(min(0.1, ready_deadline - time.monotonic()))
+        if raw_ready is None:
+            exit_code = process.poll()
+            if exit_code is not None:
+                raise IsolationUnavailable(
+                    "plugin worker exited during startup (code %d)" % exit_code)
+            raise IsolationUnavailable("plugin worker did not become ready")
+        ready_message = protocol.decode_frame(raw_ready)
+        if (
+            set(ready_message) != {"version", "kind", "plugin_id", "capabilities"}
+            or ready_message.get("version") != protocol.PROTOCOL_VERSION
+            or isinstance(ready_message.get("version"), bool)
+            or ready_message.get("kind") != "ready"
+            or ready_message.get("plugin_id") != plugin_id
+            or ready_message.get("capabilities") != capabilities
+        ):
+            raise IsolationUnavailable("plugin worker returned an invalid ready handshake")
+        if cancel_event is not None and cancel_event.is_set():
+            raise IsolationUnavailable("plugin worker startup was cancelled")
+        worker._write_frame(protocol.encode_frame({
+            "version": protocol.PROTOCOL_VERSION,
+            "kind": "control",
+            "action": "start",
+        }))
+        return worker
+    except Exception:
+        worker.close()
+        raise
+
+
+def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_event=None):
+    """Start one Python entry point inside an OS-restricted worker.
+
+    The returned process speaks bounded JSON-lines over its private IPC pipes.
+    The caller must broker every frame through dispatch_capability(), scoped
+    to this plugin, and terminate the owned process/Job on malformed frames or
+    timeout. Runtime support is gated separately by the plugin manager.
     """
-    if not sys_platform_linux():
+    if not sys_platform_linux() and os.name != "nt":
         raise IsolationUnavailable("OS-level plugin worker is not enabled on this platform")
-    if os.geteuid() == 0:
-        raise IsolationUnavailable("isolated plugin workers must not run as root")
     if not isinstance(plugin_id, str) or not _PLUGIN_ID.fullmatch(plugin_id):
         raise IsolationUnavailable("invalid plugin id")
     capabilities = list(capabilities)
@@ -385,6 +511,11 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
         value not in protocol.CAPABILITIES for value in capabilities
     ):
         raise IsolationUnavailable("unsupported or duplicate capability grant")
+    if os.name == "nt":
+        return _start_windows_worker(
+            plugin_path, plugin_root, plugin_id, capabilities, cancel_event)
+    if os.geteuid() == 0:
+        raise IsolationUnavailable("isolated plugin workers must not run as root")
 
     bwrap = shutil.which("bwrap")
     if not bwrap:

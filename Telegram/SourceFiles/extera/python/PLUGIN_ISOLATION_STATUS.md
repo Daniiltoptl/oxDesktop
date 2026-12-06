@@ -31,16 +31,16 @@ broker primitives. `isolated_plugin_worker.py` and
 `on_start(api)`, captured `print()` logging, and the same three API methods.
 The worker does not import `_extera` or expose client method dispatch.
 
-There is now a narrow Linux-only prototype wired through the plugin manager:
-only a standalone `.py` file declaring `__isolation__ = "worker-v1"` can use
-it. The manager launches a separate worker, brokers only the three protocol
-capabilities above, and tears it down on disable/reload/safe mode. The manager
-does not pass `_extera`, client objects, generic method dispatch, plugin UI,
-event hooks, or arbitrary paths through IPC. The Linux worker path is
-hard-gated off until its OS policy passes Linux runtime negative-access and
-lifecycle checks; environment variables cannot enable it. It is not reported
-as full isolation support. Windows and macOS fail closed. The worker script
-must not be started directly; it does not
+There are now source-level worker launch paths for Linux and Windows, with
+manager activation gated independently on both platforms. Only a standalone
+`.py` file declaring `__isolation__ = "worker-v1"` can enter the worker API.
+The manager brokers only the three protocol capabilities above and tears down
+the worker on disable/reload/safe mode. It does not pass `_extera`, client
+objects, generic method dispatch, plugin UI, event hooks, or arbitrary paths
+through IPC. Both platform gates remain false until their OS policies pass
+runtime negative-access and lifecycle checks; environment variables cannot
+enable them. This is not reported as full isolation support. macOS fails
+closed. The worker script must not be started directly; it does not
 provide containment itself.
 
 Worker v1 accepts only a standalone source file with no external requirements.
@@ -72,16 +72,16 @@ enable the unverified worker.
 | Platform | Implemented pieces | Missing before support can be enabled |
 | --- | --- | --- |
 | Linux x86_64/aarch64 | The manager has a source-level bwrap launcher and versioned JSONL broker for `host.log` and plugin-scoped `settings.get/set`; strict frame/schema validation; safe source snapshot via a sealed anonymous memfd after component-by-component `openat`/`O_NOFOLLOW` checks from filesystem root through the approved plugin root; standalone source is size-checked before metadata parsing; unshared user/PID/mount/network namespaces; bounded tmpfs root and `/tmp`; read-only runtime/system mounts and the single plugin source file; worker-side namespace/mount verification; C++ seccomp blocking network sockets, process/thread creation, exec, namespace/mount changes, io_uring and process inspection; CPU, address-space, file-size and descriptor limits; sanitized environment and bounded startup/runtime/IPC teardown. This source path has not been run on Linux, so plugin activation is hard-gated off in code. Other architectures fail closed. bwrap, user namespaces and proc namespace handles must be available. Only standalone `.py` plugins without external requirements and with synchronous `on_start(api)` are implemented. The host cannot broker UI, client actions, hooks, event callbacks, legacy Java APIs, or background threads. |
-| Windows | Worker-side verification code checks for an AppContainer token with no optional capabilities and a Job Object requiring kill-on-close and active-process limit 1. The worker now resolves `plugin.py` beside its staged module, avoiding a hardcoded `C:\oxd` path. These checks do not create the boundary. | No native `CreateProcessW` + `STARTUPINFOEX` + `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES` launcher exists. AppContainer with an empty capability list cannot read the shared installed executable/runtime by default. Granting the per-worker SID access to the shared install tree would mutate persistent ACLs and needs crash-safe restoration, so it is intentionally not attempted. A correct design needs a private per-run copy of the executable, its dependent DLL closure, and the complete `python/` runtime; a protected per-run staging DACL granting that unique SID read/execute only; an IPC transport that works with Windows pipe handles (the existing `select`/`killpg` implementation is POSIX-only); and Job assignment/limits before resuming the suspended child. Until that is implemented and negatively tested on Windows, all worker plugins fail closed there. |
+| Windows | A source launcher creates an AppContainer profile without optional capabilities, copies the client EXE, same-directory DLLs, and Python runtime to a private per-run directory, writes one plugin snapshot beside the staged worker, applies a protected DACL granting that unique AppContainer SID read/execute, and starts `CreateProcessW` suspended with `STARTUPINFOEX` security-capabilities and an explicit anonymous-pipe handle list. It assigns a Job Object with kill-on-close, active-process limit 1, and 1 GiB process-memory limit before resume. The supervisor uses bounded pipe queues and kills only its owned Job/process. Worker code verifies AppContainer, non-elevated/restricted token, empty optional-capability list, active-process and memory Job policy, and resolves the staged plugin beside itself. | Source launcher is not run or runtime-validated on Windows; manager gate remains false. Negative checks must confirm the staged process cannot access the user profile, client install, arbitrary files, or network, and that ACL/path traversal failures abort startup. The launcher fails closed if native APIs, staging, DACL setup, process creation, or Job assignment fails. IPC uses anonymous inherited handles restricted by the process attribute handle list instead of a named-pipe endpoint; no external endpoint is exposed. Windows/macOS remain unsupported until validation and failure-path checks pass. |
 | macOS | None. | No equivalent OS profile and worker verifier. Remains gated. |
 
-The Linux launcher and manager broker are source-only in this revision and
-were not executed in this Windows workspace. Python syntax checks and static
-diff checks may be run, but no client build or runtime isolation test was run.
-These checks do not prove the Linux policy works on a target system; keep the
-runtime verification gate closed until Linux negative-access and lifecycle
-checks pass. No Windows native launcher exists: AppContainer token checks in
-the worker do not launch or constrain a process by themselves.
+The Linux and Windows launchers and manager broker are source-only in this
+revision and neither OS policy was executed here. Python syntax checks and
+static diff checks do not prove either policy works on a target system. Keep
+both runtime verification gates false until platform-specific negative-access
+and lifecycle checks pass. Windows worker-side token checks alone do not
+launch or constrain a process; only the native launcher source creates the
+intended boundary.
 
 ## Linux runtime checks still required (not run)
 
