@@ -5,6 +5,7 @@ with extera_host.Call().
 """
 
 import os
+import platform
 import re
 import select
 import signal
@@ -458,4 +459,8 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
 
 
 def sys_platform_linux():
-    return os.name == "posix" and os.path.exists("/proc/self/ns/net")
+    return (
+        os.name == "posix"
+        and platform.machine().lower() in ("x86_64", "aarch64")
+        and os.path.exists("/proc/self/ns/net")
+    )
