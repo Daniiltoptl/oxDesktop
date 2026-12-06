@@ -485,15 +485,30 @@ elif [ "$IS_MAC" = 1 ]; then
 	APP_SRC="$(find "$TMP/unpack" -maxdepth 2 -name "*Desktop.app" | head -n 1)"
 	[ -d "$APP_SRC" ] || log_fail "macOS bundle not found in archive" "Бандл приложения не найден в архиве"
 
-	TARGET="$PREFIX/oxDesktop.app"
 	if [ ! -w "$PREFIX" ]; then
 		PREFIX="$HOME/Applications"
-		TARGET="$PREFIX/oxDesktop.app"
 		mkdir -p "$PREFIX"
 	fi
+	mkdir -p "$PREFIX"
+	PREFIX="$(CDPATH= cd -- "$PREFIX" && pwd -P)" \
+		|| log_fail "Could not resolve installation directory" "Не удалось определить каталог установки"
+	TARGET="$PREFIX/oxDesktop.app"
 
-	rm -rf "$TARGET"
-	ditto "$APP_SRC" "$TARGET"
+	PREVIOUS_APP=""
+	if [ -e "$TARGET" ] || [ -L "$TARGET" ]; then
+		[ ! -L "$TARGET" ] && [ -d "$TARGET" ] && [ -f "$TARGET/Contents/Info.plist" ] \
+			|| log_fail "Refusing to replace a non-app path: $TARGET" "Отказ заменять путь, который не является установленным приложением: $TARGET"
+		PREVIOUS_APP="$TMP/previous-oxDesktop.app"
+		mv "$TARGET" "$PREVIOUS_APP" \
+			|| log_fail "Could not preserve the previous app bundle" "Не удалось сохранить предыдущий пакет приложения"
+	fi
+	if ! ditto "$APP_SRC" "$TARGET"; then
+		if [ -n "$PREVIOUS_APP" ]; then
+			rm -rf "$TARGET"
+			mv "$PREVIOUS_APP" "$TARGET" || true
+		fi
+		log_fail "Failed to copy the macOS app bundle" "Не удалось скопировать пакет приложения macOS"
+	fi
 	xattr -dr com.apple.quarantine "$TARGET" 2>/dev/null || true
 
 	TGWS_DIR="$DATA_DIR/tgws-lib"
