@@ -19,6 +19,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include <QtGui/QtEvents>
 #include <QtGui/QLinearGradient>
+#include <QtGui/QPainterPath>
 
 namespace Ui {
 
@@ -30,7 +31,7 @@ BackdropPainter backdrop)
 : _wrap(parent, object_ptr<RpWidget>(parent))
 , _shadow(std::make_unique<PlainShadow>(_wrap.parentWidget()))
 , _customEmojiPaused(std::move(customEmojiPaused)) {
-	Q_UNUSED(backdrop);
+	const auto paintBackdrop = std::move(backdrop);
 	// The legacy branch fills the complete row explicitly; keeping parent
 	// background erasure off is safe there and allows MD3 glass to show through
 	// before the first paint callback runs.
@@ -71,14 +72,22 @@ BackdropPainter backdrop)
 			surface.height() / 2.,
 			double(style::ConvertScale(16)));
 		p.setRenderHint(QPainter::Antialiasing);
+		if (paintBackdrop) {
+			p.save();
+			QPainterPath clip;
+			clip.addRoundedRect(surface, radius, radius);
+			p.setClipPath(clip);
+			paintBackdrop(p, _wrap.entity(), surface.toAlignedRect());
+			p.restore();
+		}
 		p.setPen(Qt::NoPen);
 		p.setBrush(QColor(0, 0, 0, 12));
 		p.drawRoundedRect(
 			surface.translated(0., style::ConvertScale(2)),
 			radius + 1.,
 			radius + 1.);
-		// Keep the row below composited through the glass surface. Painting a
-		// wallpaper snapshot here hides the actual messages behind this bar.
+		// Keep the row below composited through the glass surface. A blurred
+		// wallpaper snapshot first gives the translucent surface its chat context.
 		auto fill = st::historyPinnedBg->c;
 		fill.setAlpha(174);
 		p.setBrush(fill);
