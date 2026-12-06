@@ -98,6 +98,130 @@ function Download-File($url, $outPath) {
     }
 }
 
+function Resolve-PortableTarget($path) {
+    $fullPath = [System.IO.Path]::GetFullPath($path)
+    $missingParts = [System.Collections.Generic.List[string]]::new()
+    $probe = $fullPath
+    while (-not (Test-Path -LiteralPath $probe)) {
+        $leaf = Split-Path -Path $probe -Leaf
+        if (-not $leaf) { throw "Could not resolve portable installation path: $fullPath" }
+        $missingParts.Add($leaf)
+        $parent = Split-Path -Path $probe -Parent
+        if (-not $parent -or $parent -eq $probe) { throw "Could not resolve portable installation path: $fullPath" }
+        $probe = $parent
+    }
+
+    # Resolve existing ancestors before any writes and reject reparse points,
+    # including a junction somewhere above a not-yet-created target directory.
+    $ancestor = $probe
+    while ($ancestor) {
+        $ancestorItem = Get-Item -LiteralPath $ancestor -Force
+        if (($ancestorItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+            throw "Portable installation path cannot pass through a symbolic link or junction: $ancestor"
+        }
+        $parent = Split-Path -Path $ancestor -Parent
+        if (-not $parent -or $parent -eq $ancestor) { break }
+        $ancestor = $parent
+    }
+
+    $fullPath = (Resolve-Path -LiteralPath $probe).ProviderPath
+    for ($i = $missingParts.Count - 1; $i -ge 0; $i--) {
+        $fullPath = Join-Path $fullPath $missingParts[$i]
+    }
+    $fullPath = [System.IO.Path]::GetFullPath($fullPath)
+    $root = [System.IO.Path]::GetPathRoot($fullPath).TrimEnd('\', '/')
+    if ($fullPath.TrimEnd('\', '/') -eq $root) {
+        throw "Refusing to use a drive root as a portable installation folder: $fullPath"
+    }
+
+    $profilePath = [System.IO.Path]::GetFullPath($env:USERPROFILE).TrimEnd('\', '/')
+    if ($fullPath.TrimEnd('\', '/') -eq $profilePath) {
+        throw "Refusing to use the user profile as a portable installation folder: $fullPath"
+    }
+
+    $markerName = ".oxdesktop-portable-install"
+    $markerValue = "nanodevmc/oxDesktop portable v1"
+    if (Test-Path -LiteralPath $fullPath) {
+        $item = Get-Item -LiteralPath $fullPath -Force
+        if (-not $item.PSIsContainer) {
+            throw "Portable installation path is not a directory: $fullPath"
+        }
+        if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+            throw "Portable installation path cannot be a symbolic link or junction: $fullPath"
+        }
+
+        $markerPath = Join-Path $fullPath $markerName
+        $entries = @(Get-ChildItem -LiteralPath $fullPath -Force)
+        if ($entries.Count -gt 0) {
+            if (-not (Test-Path -LiteralPath $markerPath -PathType Leaf)) {
+                throw "Portable installation path is not empty and is not owned by oxDesktop: $fullPath"
+            }
+            $markerItem = Get-Item -LiteralPath $markerPath -Force
+            if (($markerItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+                throw "Portable installation marker cannot be a symbolic link: $markerPath"
+            }
+            $marker = (Get-Content -LiteralPath $markerPath -Raw -ErrorAction Stop).Trim()
+            if ($marker -ne $markerValue) {
+                throw "Portable installation marker is invalid: $markerPath"
+            }
+        }
+    }
+
+    return $fullPath
+}
+
+function Assert-PortableDestinationPath($root, $destination) {
+    $rootPath = [System.IO.Path]::GetFullPath($root).TrimEnd('\', '/')
+    $destinationPath = [System.IO.Path]::GetFullPath($destination)
+    $insidePrefix = $rootPath + [System.IO.Path]::DirectorySeparatorChar
+    if (-not $destinationPath.StartsWith($insidePrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "Archive entry escapes the portable installation folder: $destinationPath"
+    }
+
+    $current = $destinationPath
+    while ($current -and $current.Length -gt $rootPath.Length) {
+        if (Test-Path -LiteralPath $current) {
+            $item = Get-Item -LiteralPath $current -Force
+            if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+                throw "Refusing to write through a symbolic link or junction: $current"
+            }
+            $resolved = (Resolve-Path -LiteralPath $current).ProviderPath
+            if (-not $resolved.StartsWith($insidePrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+                throw "Resolved archive path escapes the portable installation folder: $resolved"
+            }
+        }
+        $current = Split-Path -Path $current -Parent
+    }
+}
+
+function Copy-PortablePayload($sourceDir, $targetDir) {
+    $sourceRoot = [System.IO.Path]::GetFullPath($sourceDir).TrimEnd('\', '/')
+    $targetRoot = [System.IO.Path]::GetFullPath($targetDir).TrimEnd('\', '/')
+    $items = @(Get-ChildItem -LiteralPath $sourceRoot -Force -Recurse | Sort-Object { $_.FullName.Length })
+    foreach ($item in $items) {
+        if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+            throw "Portable archive contains a symbolic link or junction: $($item.FullName)"
+        }
+        $relative = $item.FullName.Substring($sourceRoot.Length).TrimStart('\', '/')
+        $destination = Join-Path $targetRoot $relative
+        Assert-PortableDestinationPath $targetRoot $destination
+        if ($item.PSIsContainer) {
+            if (Test-Path -LiteralPath $destination -PathType Leaf) {
+                throw "Portable payload directory collides with an existing file: $destination"
+            }
+            New-Item -ItemType Directory -Path $destination -Force | Out-Null
+        } else {
+            if (Test-Path -LiteralPath $destination -PathType Container) {
+                throw "Portable payload file collides with an existing directory: $destination"
+            }
+            $parent = Split-Path -Path $destination -Parent
+            New-Item -ItemType Directory -Path $parent -Force | Out-Null
+            Assert-PortableDestinationPath $targetRoot $destination
+            Copy-Item -LiteralPath $item.FullName -Destination $destination -Force
+        }
+    }
+}
+
 Write-Title "Установщик oxDesktop" "oxDesktop Installer"
 Write-Step "Определено: Windows x64" "Detected: Windows x64"
 
@@ -232,7 +356,11 @@ $pattern = if ($Portable) {
 $asset = $release.assets | Where-Object { $_.name -match $pattern } | Select-Object -First 1
 
 if (-not $asset) {
-    $asset = $release.assets | Where-Object { $_.name -match "(installer|setup|portable|windows)" } | Select-Object -First 1
+    if ($Portable) {
+        Write-Warn "Windows portable package not found in current release." "Windows portable package not found in current release."
+        return
+    }
+    $asset = $release.assets | Where-Object { $_.name -match "(setup|installer|windows-installer).*\.(exe|zip)$" } | Select-Object -First 1
 }
 
 if (-not $asset) {
@@ -249,10 +377,17 @@ try {
     Download-File $asset.browser_download_url $outPath
 
     if ($Portable) {
-        $targetDir = if ($Prefix) { $Prefix } else { Join-Path $env:LOCALAPPDATA "oxDesktop" }
+        $candidateDir = if ($Prefix) { $Prefix } else { Join-Path $env:LOCALAPPDATA "oxDesktop" }
+        $targetDir = Resolve-PortableTarget $candidateDir
         Write-Step "Распаковка в $targetDir..." "Extracting to $targetDir..."
-        if (Test-Path $targetDir) { Remove-Item -Recurse -Force $targetDir }
-        Expand-Archive -Path $outPath -DestinationPath $targetDir -Force
+        New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
+        $extractDir = Join-Path $tempDir "portable-payload"
+        New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+        Expand-Archive -Path $outPath -DestinationPath $extractDir -Force
+        Copy-PortablePayload $extractDir $targetDir
+        $markerPath = Join-Path $targetDir ".oxdesktop-portable-install"
+        Assert-PortableDestinationPath $targetDir $markerPath
+        Set-Content -LiteralPath $markerPath -Value "nanodevmc/oxDesktop portable v1" -Encoding ascii -NoNewline
         Write-Step "Готово! Запуск: $targetDir\oxDesktop.exe" "Ready! Launch: $targetDir\oxDesktop.exe"
     } else {
         $installerPath = $outPath
