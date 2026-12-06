@@ -2301,6 +2301,11 @@ bool IsAppLaunched() {
 	return (Application::Instance != nullptr);
 }
 
+bool IsAppUsable() {
+	return (Application::Instance != nullptr)
+		&& !Application::Instance->_destroying;
+}
+
 Application &App() {
 	Expects(Application::Instance != nullptr);
 

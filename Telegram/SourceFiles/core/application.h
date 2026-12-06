@@ -374,6 +374,7 @@ private:
 	static constexpr auto kDefaultSaveDelay = crl::time(1000);
 
 	friend bool IsAppLaunched();
+	friend bool IsAppUsable();
 	friend Application &App();
 
 	void autoRegisterUrlScheme();
@@ -505,6 +506,7 @@ private:
 };
 
 [[nodiscard]] bool IsAppLaunched();
+[[nodiscard]] bool IsAppUsable();
 [[nodiscard]] Application &App();
 
 [[nodiscard]] LaunchState CurrentLaunchState();

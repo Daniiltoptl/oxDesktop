@@ -624,6 +624,9 @@ void Updates::feedDifference(
 		const MTPVector<MTPChat> &chats,
 		const MTPVector<MTPMessage> &msgs,
 		const MTPVector<MTPUpdate> &other) {
+	if (!Core::IsAppUsable()) {
+		return;
+	}
 	Core::App().checkAutoLock();
 	session().data().processUsers(users);
 	session().data().processChats(chats);
@@ -896,6 +899,9 @@ void Updates::channelRangeDifferenceDone(
 }
 
 void Updates::mtpNewSessionCreated() {
+	if (!Core::IsAppUsable()) {
+		return;
+	}
 	Core::App().checkAutoLock();
 	_updatesSeq = 0;
 	MTP_LOG(0, ("getDifference { after new_session_created }%1"
@@ -904,6 +910,9 @@ void Updates::mtpNewSessionCreated() {
 }
 
 void Updates::mtpUpdateReceived(const MTPUpdates &updates) {
+	if (!Core::IsAppUsable()) {
+		return;
+	}
 	Core::App().checkAutoLock();
 	_lastUpdateTime = crl::now();
 	_noUpdatesTimer.callOnce(kNoUpdatesTimeout);
@@ -999,11 +1008,16 @@ rpl::producer<bool> Updates::isIdleValue() const {
 }
 
 void Updates::updateOnline(crl::time lastNonIdleTime, bool gotOtherOffline) {
+	if (!Core::IsAppUsable()) {
+		return;
+	}
 	if (!lastNonIdleTime) {
 		lastNonIdleTime = Core::App().lastNonIdleTime();
 	}
 	crl::on_main(&session(), [=] {
-		Core::App().checkAutoLock(lastNonIdleTime);
+		if (Core::IsAppUsable()) {
+			Core::App().checkAutoLock(lastNonIdleTime);
+		}
 	});
 
 	const auto &config = _session->serverConfig();
@@ -1042,11 +1056,11 @@ void Updates::updateOnline(crl::time lastNonIdleTime, bool gotOtherOffline) {
 			_onlineRequest = api().request(MTPaccount_UpdateStatus(
 				MTP_bool(!isOnline)
 			)).done([=] {
-				if (Core::IsAppLaunched()) {
+				if (Core::IsAppUsable()) {
 					Core::App().quitPreventFinished();
 				}
 			}).fail([=] {
-				if (Core::IsAppLaunched()) {
+				if (Core::IsAppUsable()) {
 					Core::App().quitPreventFinished();
 				}
 			}).send();
@@ -1075,6 +1089,9 @@ void Updates::updateOnline(crl::time lastNonIdleTime, bool gotOtherOffline) {
 }
 
 void Updates::checkIdleFinish(crl::time lastNonIdleTime) {
+	if (!Core::IsAppUsable()) {
+		return;
+	}
 	if (!lastNonIdleTime) {
 		lastNonIdleTime = Core::App().lastNonIdleTime();
 	}
@@ -1330,6 +1347,9 @@ void Updates::applyUpdatesNoPtsCheck(const MTPUpdates &updates) {
 }
 
 void Updates::applyUpdateNoPtsCheck(const MTPUpdate &update) {
+	if (!Core::IsAppUsable()) {
+		return;
+	}
 	switch (update.type()) {
 	case mtpc_updateNewMessage: {
 		const auto &d = update.c_updateNewMessage();
@@ -1640,6 +1660,9 @@ void Updates::applyUpdates(
 }
 
 void Updates::feedUpdate(const MTPUpdate &update) {
+	if (!Core::IsAppUsable()) {
+		return;
+	}
 	switch (update.type()) {
 
 	// New messages.

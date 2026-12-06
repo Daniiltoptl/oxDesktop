@@ -148,6 +148,9 @@ using UpdatedFileReferences = Data::UpdatedFileReferences;
 
 [[nodiscard]] std::shared_ptr<ChatHelpers::Show> ShowForPeer(
 		not_null<PeerData*> peer) {
+	if (!Core::IsAppUsable()) {
+		return nullptr;
+	}
 	if (const auto window = Core::App().windowFor(peer)) {
 		if (const auto controller = window->sessionController()) {
 			if (&controller->session() == &peer->session()) {
@@ -159,6 +162,9 @@ using UpdatedFileReferences = Data::UpdatedFileReferences;
 }
 
 void ShowChannelsLimitBox(not_null<PeerData*> peer) {
+	if (!Core::IsAppUsable()) {
+		return;
+	}
 	if (const auto window = Core::App().windowFor(peer)) {
 		window->invokeForSessionController(
 			&peer->session().account(),
@@ -1092,6 +1098,9 @@ auto ApiWrap::dialogsLoadState(Data::Folder *folder) -> DialogsLoadState* {
 }
 
 void ApiWrap::dialogsLoadFinish(Data::Folder *folder) {
+	if (!Core::IsAppUsable()) {
+		return;
+	}
 	const auto notify = [&] {
 		Core::App().postponeCall(crl::guard(_session, [=] {
 			_session->data().chatsListDone(folder);
@@ -2345,6 +2354,9 @@ void ApiWrap::applyAffectedMessages(
 }
 
 void ApiWrap::saveCurrentDraftToCloud() {
+	if (!Core::IsAppUsable()) {
+		return;
+	}
 	Core::App().materializeLocalDrafts();
 	for (const auto &controller : _session->windows()) {
 		if (const auto thread = controller->activeChatCurrent().thread()) {
@@ -2672,7 +2684,7 @@ void ApiWrap::checkQuitPreventFinished() {
 		if (Core::Quitting()) {
 			LOG(("ApiWrap doesn't prevent quit any more."));
 		}
-		if (Core::IsAppLaunched()) {
+		if (Core::IsAppUsable()) {
 			Core::App().quitPreventFinished();
 		}
 	}

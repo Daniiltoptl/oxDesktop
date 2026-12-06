@@ -1417,7 +1417,7 @@ void Stories::checkQuitPreventFinished() {
 		if (Core::Quitting()) {
 			LOG(("Stories doesn't prevent quit any more."));
 		}
-		if (Core::IsAppLaunched()) {
+		if (Core::IsAppUsable()) {
 			Core::App().quitPreventFinished();
 		}
 	}

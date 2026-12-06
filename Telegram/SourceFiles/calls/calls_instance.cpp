@@ -393,7 +393,9 @@ not_null<Media::Audio::Track*> Instance::ensureSoundLoaded(
 	const auto result = _tracks.emplace(
 		key,
 		Media::Audio::Current().createTrack()).first->second.get();
-	result->fillFromFile(Core::App().settings().getSoundPath(key));
+	if (Core::IsAppUsable()) {
+		result->fillFromFile(Core::App().settings().getSoundPath(key));
+	}
 	return result;
 }
 
@@ -417,7 +419,7 @@ void Instance::destroyCall(not_null<Call*> call) {
 		if (Core::Quitting()) {
 			LOG(("Calls::Instance doesn't prevent quit any more."));
 		}
-		if (Core::IsAppLaunched()) {
+		if (Core::IsAppUsable()) {
 			Core::App().quitPreventFinished();
 		}
 	}
@@ -487,7 +489,7 @@ void Instance::destroyGroupCall(not_null<GroupCall*> call) {
 		if (Core::Quitting()) {
 			LOG(("Calls::Instance doesn't prevent quit any more."));
 		}
-		if (Core::IsAppLaunched()) {
+		if (Core::IsAppUsable()) {
 			Core::App().quitPreventFinished();
 		}
 	} else if (_startingGroupCall.get() == call) {
@@ -1032,6 +1034,9 @@ void Instance::requestPermissionOrFail(Platform::PermissionType type, Fn<void()>
 std::shared_ptr<tgcalls::VideoCaptureInterface> Instance::getVideoCapture(
 		std::optional<QString> deviceId,
 		bool isScreenCapture) {
+	if (!Core::IsAppUsable()) {
+		return nullptr;
+	}
 	if (auto result = _videoCapture.lock()) {
 		if (deviceId) {
 			result->switchToDevice(
