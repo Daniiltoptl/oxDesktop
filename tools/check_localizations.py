@@ -8,8 +8,10 @@ files with English text. This guard keeps that regression visible in CI.
 
 from __future__ import annotations
 
+import os
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -42,12 +44,25 @@ def read_entries(path: pathlib.Path) -> dict[str, str]:
     return {m.group(1): m.group(2) for m in ENTRY.finditer(text)}
 
 
+def read_entries_at_revision(revision: str, relative_path: str) -> dict[str, str]:
+    result = subprocess.run(
+        ['git', 'show', f'{revision}:{relative_path}'],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding='utf-8',
+    )
+    return {m.group(1): m.group(2) for m in ENTRY.finditer(result.stdout)}
+
+
 def placeholders(value: str) -> set[str]:
     return set(PLACEHOLDER.findall(value))
 
 
 def check() -> int:
     problems: list[str] = []
+    base_revision = os.environ.get('L10N_BASE_REF', '').strip()
     if not EN.is_file():
         problems.append(f'missing English source: {EN}')
         english: dict[str, str] = {}
@@ -60,6 +75,42 @@ def check() -> int:
             problems.append(f'missing localization: {path.name}')
             continue
         entries = read_entries(path)
+
+        if base_revision:
+            relative_path = path.relative_to(ROOT).as_posix()
+            try:
+                base_english = read_entries_at_revision(
+                    base_revision,
+                    EN.relative_to(ROOT).as_posix(),
+                )
+                base_entries = read_entries_at_revision(
+                    base_revision,
+                    relative_path,
+                )
+            except subprocess.CalledProcessError as error:
+                problems.append(
+                    f'{path.name}: could not read localization baseline '
+                    f'{base_revision}: {(error.stderr or "").strip() or error}'
+                )
+                base_english = {}
+                base_entries = {}
+
+            for key, base_value in base_entries.items():
+                if key not in base_english or base_value == base_english[key]:
+                    continue
+                if key not in english:
+                    continue
+                current = entries.get(key)
+                if current is None:
+                    problems.append(
+                        f'{path.name}:{key}: removed an existing translation'
+                    )
+                elif current == english[key] and current != base_value:
+                    problems.append(
+                        f'{path.name}:{key}: replaced an existing translation '
+                        'with English source text'
+                    )
+
         translated = sum(
             key in english and value != english[key]
             for key, value in entries.items()
