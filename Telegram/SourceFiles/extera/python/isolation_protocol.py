@@ -143,3 +143,62 @@ def validate_response(message: Any, expected_id: int) -> Dict[str, Any]:
     elif not isinstance(message["error"], str) or message["result"] is not None:
         raise ProtocolError("failed response must contain only an error string")
     return message
+
+
+def dispatch_capability(
+    raw_request: bytes,
+    *,
+    plugin_id: str,
+    allowed_capabilities,
+    log_callback,
+    setting_get_callback,
+    setting_set_callback,
+) -> bytes:
+    """Validate and dispatch one request through explicit broker callbacks.
+
+    The caller must pass callbacks that are already scoped to this plugin.
+    This function intentionally has no reference to `_extera`, client objects,
+    paths, URLs, or generic method dispatch.
+    """
+    message = decode_frame(raw_request)
+    request_id = message.get("id")
+    if not isinstance(request_id, int) or isinstance(request_id, bool) or request_id <= 0:
+        raise ProtocolError("cannot respond to a request without a valid id")
+    try:
+        message = validate_request(message)
+        capability = message["capability"]
+        if not plugin_id or capability not in set(allowed_capabilities):
+            raise ProtocolError("capability is not granted to this plugin")
+        args = message["args"]
+        if capability == "host.log":
+            log_callback(plugin_id, args["message"])
+            result = None
+        elif capability == "settings.get":
+            result = setting_get_callback(plugin_id, args["key"])
+        elif capability == "settings.set":
+            result = bool(setting_set_callback(
+                plugin_id, args["key"], args["value"]))
+        else:  # Kept fail-closed if the allowlist is extended incorrectly.
+            raise ProtocolError("unsupported capability")
+        response = {
+            "version": PROTOCOL_VERSION,
+            "id": request_id,
+            "kind": "response",
+            "ok": True,
+            "result": result,
+            "error": None,
+        }
+        encode_frame(response)  # Bound callback results before crossing IPC.
+        return encode_frame(response)
+    except Exception:
+        # Do not expose host paths, tracebacks, or callback exception details
+        # to an untrusted plugin process.
+        response = {
+            "version": PROTOCOL_VERSION,
+            "id": request_id,
+            "kind": "response",
+            "ok": False,
+            "result": None,
+            "error": "capability denied or failed",
+        }
+        return encode_frame(response)

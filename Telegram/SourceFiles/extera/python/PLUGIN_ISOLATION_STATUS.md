@@ -22,8 +22,10 @@ the current in-process runtime has been isolated.
 `isolation_protocol.py` now defines the first versioned, bounded JSON-lines
 IPC contract. Its initial allowlist is limited to structured logging and
 settings reads/writes; it rejects generic method dispatch and unknown
-capabilities. This is protocol validation only: there is not yet a worker,
-broker, OS policy launcher, or plugin execution path using it.
+capabilities. It also has a callback-scoped dispatcher that can only route
+those three operations and returns sanitized failures. These are protocol and
+broker primitives only: there is not yet a worker, OS policy launcher, or
+plugin execution path using them.
 
 ## Why a launcher alone is insufficient
 
