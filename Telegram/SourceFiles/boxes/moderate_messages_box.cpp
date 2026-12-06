@@ -1784,7 +1784,7 @@ void DeleteChatBoxImpl(
 					tr::rich),
 				.confirmed = [=](Fn<void()> closeConfirm) {
 					closeConfirm();
-					maybeCheckbox->setChecked(true, anim::type::normal);
+					maybeCheckbox->setChecked(true);
 				},
 				.confirmText = tr::lng_box_yes(),
 			}));
