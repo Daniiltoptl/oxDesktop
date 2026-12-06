@@ -29,6 +29,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "calls/calls_window.h"
 #include "ui/platform/ui_platform_window_title.h"
 #include "ui/controls/call_button.h"
+#include "ui/controls/menu_volume_item.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/labels.h"
 #include "ui/widgets/popup_menu.h"
@@ -1130,6 +1131,16 @@ void Panel::showDevicesMenu(
 		&Core::App().mediaDevices(),
 		std::move(types),
 		chosen);
+	if (button == _audioDeviceToggle && !_call->conferenceInvite()) {
+		_devicesMenu->addSeparator();
+		Ui::AddVolumeAction(
+			_devicesMenu.get(),
+			_call->playbackVolume() / 200.,
+			crl::guard(_call, [call = _call](float64 value) {
+				call->setPlaybackVolume(base::SafeRound(value * 200));
+			}),
+			_devicesMenu->st().menu);
+	}
 	_devicesMenu->setForcedVerticalOrigin(
 		Ui::PopupMenu::VerticalOrigin::Bottom);
 	_devicesMenu->popup(button->mapToGlobal(QPoint())

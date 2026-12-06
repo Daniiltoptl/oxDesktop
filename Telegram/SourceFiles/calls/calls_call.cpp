@@ -26,6 +26,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "media/audio/media_audio_track.h"
 #include "mtproto/mtproto_config.h"
 #include "mtproto/mtproto_dh_utils.h"
+#include "storage/storage_account.h"
 #include "ui/boxes/confirm_box.h"
 #include "ui/boxes/rate_call_box.h"
 #include "webrtc/webrtc_create_adm.h"
@@ -45,6 +46,10 @@ class InstanceV2ReferenceImpl;
 
 namespace Calls {
 namespace {
+
+std::string PlaybackVolumeKey(not_null<UserData*> user) {
+	return "call.volume." + std::to_string(user->id.value);
+}
 
 constexpr auto kMinLayer = 65;
 constexpr auto kHangupTimeoutMs = 5000;
@@ -240,6 +245,12 @@ Call::Call(
 		const auto &config = _user->session().serverConfig();
 		_discardByTimeoutTimer.callOnce(config.callRingTimeoutMs);
 		startWaitingTrack();
+	}
+	const auto percent = _user->session().local().readPref<int>(
+		PlaybackVolumeKey(_user),
+		100);
+	if (percent >= 0 && percent <= 200) {
+		_playbackVolume = percent;
 	}
 	setupMediaDevices();
 	setupOutgoingVideo();
@@ -522,6 +533,28 @@ void Call::setMuted(bool mute) {
 	_muted = mute;
 	if (_instance) {
 		_instance->setMuteMicrophone(mute);
+	}
+}
+
+int Call::playbackVolume() const {
+	return _playbackVolume;
+}
+
+void Call::setPlaybackVolume(int percent) {
+	percent = std::clamp(percent, 0, 200);
+	if (_playbackVolume == percent) {
+		return;
+	}
+	_playbackVolume = percent;
+	if (_instance) {
+		_instance->setOutputVolume(percent / 100.f);
+	}
+	auto &local = _user->session().local();
+	const auto key = PlaybackVolumeKey(_user);
+	if (percent == 100) {
+		local.clearPref(key);
+	} else {
+		local.writePref<int>(key, percent);
 	}
 }
 
@@ -1149,7 +1182,7 @@ void Call::createAndStartController(const MTPDphoneCall &call) {
 			.audioInputId = captureDeviceIdInitial.value.toStdString(),
 			.audioOutputId = playbackDeviceIdInitial.value.toStdString(),
 			.inputVolume = 1.f,//settings.callInputVolume() / 100.f,
-			.outputVolume = 1.f,//settings.callOutputVolume() / 100.f,
+			.outputVolume = _playbackVolume / 100.f,
 		},
 		.videoCapture = _videoCapture,
 		.stateUpdated = [=](tgcalls::State state) {

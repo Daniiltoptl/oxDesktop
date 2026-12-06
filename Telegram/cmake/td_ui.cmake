@@ -497,6 +497,8 @@ PRIVATE
     ui/controls/button_labels.h
     ui/controls/call_button.cpp
     ui/controls/call_button.h
+    ui/controls/menu_volume_item.cpp
+    ui/controls/menu_volume_item.h
     ui/controls/call_mute_button.cpp
     ui/controls/call_mute_button.h
     ui/controls/chat_service_checkbox.cpp
