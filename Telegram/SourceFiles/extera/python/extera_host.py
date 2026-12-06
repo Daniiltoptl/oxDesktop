@@ -723,11 +723,23 @@ def _activate(record):
         if record.instance.__dict__.get("_oxd_virtual_app_create"):
             _fire_app_create(record)
     except Exception as e:
-        record.error = "OXD_PLUGIN_CRASHED:loading\n" + traceback.format_exc(limit=6)
+        dependency_conflict = False
+        if record.elyx:
+            try:
+                import oxd_elyx
+                dependency_conflict = isinstance(
+                    e, oxd_elyx.ElyxDependencyConflict)
+                oxd_elyx.unload(record.id)
+            except Exception:
+                pass
+        if dependency_conflict:
+            record.error = "OXD_PLUGIN_REQUIREMENTS_FAILED:" + str(e)
+        else:
+            record.error = "OXD_PLUGIN_CRASHED:loading\n" + traceback.format_exc(limit=6)
         library = getattr(e, "name", None) if isinstance(e, ModuleNotFoundError) else None
-        if library and library.split(".")[0] in _LIBRARIES:
+        if not dependency_conflict and library and library.split(".")[0] in _LIBRARIES:
             record.error += "\n" + _library_text(library.split(".")[0])
-        elif library:
+        elif not dependency_conflict and library:
             record.error += "\n" + _missing_module_text(library)
         record.instance = None
         _clear_plugin(record.id)

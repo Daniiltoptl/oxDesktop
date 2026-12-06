@@ -32,6 +32,10 @@ class ElyxError(Exception):
     pass
 
 
+class ElyxDependencyConflict(ElyxError):
+    """A bundled distribution conflicts with the shared in-process importer."""
+
+
 def is_elyx(path):
     lowered = str(path).lower()
     return lowered.endswith(EXTENSIONS)
@@ -231,6 +235,50 @@ def _digest(path):
     return digest.hexdigest()
 
 
+def _distribution_name(value):
+    return re.sub(r"[-_.]+", "-", str(value or "")).lower()
+
+
+def _wheel_distributions(path):
+    try:
+        from importlib import metadata
+        distributions = list(metadata.distributions(path=[path]))
+    except Exception as exc:
+        raise ElyxError("could not read bundled wheel metadata: %s" % exc) from exc
+    result = {}
+    for distribution in distributions:
+        name = str(distribution.metadata.get("Name") or "").strip()
+        version = str(distribution.version or "").strip()
+        if not name or not version:
+            continue
+        key = _distribution_name(name)
+        previous = result.get(key)
+        if previous is not None and previous != version:
+            raise ElyxDependencyConflict(
+                "the plugin bundles two versions of %s (%s and %s)"
+                % (name, previous, version))
+        result[key] = version
+    if not result:
+        raise ElyxError("bundled wheel has no readable .dist-info metadata")
+    return result
+
+
+def _wheel_path_has_loaded_modules(path):
+    root = os.path.realpath(path)
+    for module in list(sys.modules.values()):
+        candidates = [getattr(module, "__file__", None)]
+        candidates.extend(list(getattr(module, "__path__", ()) or ()))
+        for candidate in candidates:
+            if not candidate:
+                continue
+            try:
+                if os.path.commonpath((root, os.path.realpath(candidate))) == root:
+                    return True
+            except (OSError, ValueError):
+                continue
+    return False
+
+
 def extract(path, plugin_id):
     root = plugin_root(plugin_id)
     stamp = os.path.join(root, ".oxd_stamp")
@@ -276,6 +324,8 @@ def _install_wheels(context):
     if os.path.commonpath((libs_parent, os.path.realpath(libs))) != libs_parent:
         raise ElyxError("plugin wheel cache path escapes its parent directory")
     wanted = set()
+    wheel_paths = []
+    wheel_distributions = {}
     wheel_names = sorted(os.listdir(folder)) if folder and os.path.isdir(folder) else []
     for name in wheel_names:
         if not name.lower().endswith(".whl"):
@@ -284,18 +334,25 @@ def _install_wheels(context):
                 or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]*\.whl", name, re.I)):
             raise ElyxError("wheel filename is invalid: %s" % name)
         stem = name[:-4]
-        wanted.add(stem)
         wheel_path = os.path.join(folder, name)
-        target = os.path.join(libs, stem)
         digest = _digest(wheel_path)
+        target_name = stem + "-" + digest[:12]
+        wanted.add(target_name)
+        target = os.path.join(libs, target_name)
         stamp = os.path.join(target, ".oxd-wheel-sha256")
         if os.path.islink(target):
             raise ElyxError("wheel cache path is a symbolic link")
         try:
             with open(stamp, encoding="ascii") as handle:
                 if os.path.isdir(target) and handle.read().strip() == digest:
-                    if target not in sys.path:
-                        sys.path.append(target)
+                    wheel_paths.append(target)
+                    for dist_name, version in _wheel_distributions(target).items():
+                        previous = wheel_distributions.get(dist_name)
+                        if previous is not None and previous != version:
+                            raise ElyxDependencyConflict(
+                                "the plugin bundles conflicting versions of %s"
+                                % dist_name)
+                        wheel_distributions[dist_name] = version
                     continue
         except OSError:
             pass
@@ -332,12 +389,19 @@ def _install_wheels(context):
             if isinstance(exc, ElyxError):
                 raise
             raise ElyxError("could not install bundled wheel %s: %s" % (name, exc)) from exc
-        if target not in sys.path:
-            sys.path.append(target)
+        wheel_paths.append(target)
+        for dist_name, version in _wheel_distributions(target).items():
+            previous = wheel_distributions.get(dist_name)
+            if previous is not None and previous != version:
+                raise ElyxDependencyConflict(
+                    "the plugin bundles conflicting versions of %s" % dist_name)
+            wheel_distributions[dist_name] = version
     for name in os.listdir(libs):
         if name not in wanted:
             stale = os.path.join(libs, name)
             stale_path = os.path.abspath(stale)
+            if _wheel_path_has_loaded_modules(stale):
+                continue
             sys.path[:] = [entry for entry in sys.path
                            if os.path.abspath(entry) != stale_path]
             if os.path.isdir(stale) and not os.path.islink(stale):
@@ -347,6 +411,37 @@ def _install_wheels(context):
                     os.remove(stale)
                 except OSError:
                     pass
+
+    # This interpreter shares sys.path and sys.modules across every plugin.
+    # Reject known version conflicts before making any of this plugin's wheel
+    # paths importable or executing its entrypoint.
+    for other_id, other in _contexts.items():
+        if other_id == context["id"]:
+            continue
+        for dist_name, version in wheel_distributions.items():
+            other_version = (other.get("wheel_distributions") or {}).get(dist_name)
+            if other_version and other_version != version:
+                raise ElyxDependencyConflict(
+                    "%s requires %s %s, but active Elyx plugin %s uses %s; "
+                    "both plugins share one Python process. Disable the other "
+                    "plugin and restart oxDesktop."
+                    % (context["id"], dist_name, version, other_id, other_version))
+            try:
+                import requirements_installer
+                shared_version = requirements_installer._installed_version(dist_name)
+            except Exception:
+                shared_version = None
+            if shared_version and shared_version != version:
+                raise ElyxDependencyConflict(
+                    "%s bundles %s %s, but the shared Python environment already "
+                    "has %s. Disable plugins using the other version and restart "
+                    "oxDesktop." % (context["id"], dist_name, version, shared_version))
+
+    for path in wheel_paths:
+        if path not in sys.path:
+            sys.path.append(path)
+    context["wheel_distributions"] = wheel_distributions
+    return wheel_distributions
 
 
 def prepare_wheels(record):
@@ -878,8 +973,8 @@ def load(record, host):
     custom = oxd_runtime.make_builtins(record.id)
     context["builtins"] = custom
     custom["__import__"] = _make_import(context)
-    _contexts[record.id] = context
     _install_wheels(context)
+    _contexts[record.id] = context
     for problem in check_requires(record.meta):
         host.log("plugin %s dependency: %s" % (record.id, problem))
     package = types.ModuleType(package_name)
