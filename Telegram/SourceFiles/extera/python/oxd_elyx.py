@@ -183,13 +183,10 @@ def read_meta(path):
         info = {str(k).strip("_") if str(k).startswith("__") else str(k): v for k, v in info.items()}
         strings = _strings_from_archive(archive, layout["strings"])
     plugin_id = metadata_parser._validate_plugin_id(info.get("id"))
-    requirements = info.get("requirements") or []
-    if isinstance(requirements, str):
-        requirements = metadata_parser._tokenize_list_string(requirements)
-    elif not isinstance(requirements, (list, tuple)):
-        requirements = []
+    requirements = metadata_parser._normalize_requirements(
+        info.get("requirements") or [])
     requirements = metadata_parser.infer_archive_requirements(
-        path, [str(value) for value in requirements])
+        path, requirements)
     app_version = info.get("app_version")
     if not app_version and info.get("min_version"):
         app_version = ">=%s" % info.get("min_version")

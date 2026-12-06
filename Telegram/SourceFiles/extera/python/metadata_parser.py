@@ -299,6 +299,51 @@ def _tokenize_list_string(text: str) -> List[str]:
     return results
 
 
+def _normalize_requirements(value: Any) -> List[str]:
+    """Normalize plugin dependency metadata into PEP 508 requirement strings.
+
+    Metadata commonly uses a list or a comma/newline separated string. Elyx
+    manifests also use a mapping from distribution name to version constraint,
+    for example ``{"requests": ">=2.31"}``.
+    """
+    if isinstance(value, str):
+        items = _tokenize_list_string(value)
+    elif isinstance(value, dict):
+        items = []
+        for raw_name, raw_constraint in value.items():
+            if not isinstance(raw_name, str):
+                continue
+            name = raw_name.strip()
+            if not name or raw_constraint is False:
+                continue
+            if raw_constraint is None or raw_constraint is True:
+                items.append(name)
+            elif isinstance(raw_constraint, str):
+                constraint = raw_constraint.strip()
+                if not constraint:
+                    items.append(name)
+                elif constraint.startswith(("<", ">", "=", "!", "~", "[")):
+                    items.append(name + constraint)
+                else:
+                    # A bare version in a name -> version mapping means an
+                    # exact pin; explicit PEP 440 operators stay untouched.
+                    items.append(name + "==" + constraint)
+    elif isinstance(value, (list, tuple, set, frozenset)):
+        items = [item.strip() for item in value
+                 if isinstance(item, str) and item.strip()]
+    else:
+        items = []
+
+    result = []
+    seen = set()
+    for item in items:
+        normalized = re.sub(r"[-_.]+", "-", item).lower()
+        if normalized and normalized not in seen:
+            result.append(item)
+            seen.add(normalized)
+    return result
+
+
 def _validate_permissions(declared: Any) -> List[str]:
     items = _tokenize_list_string(declared) if isinstance(declared, str) else declared
     if not isinstance(items, (list, tuple, set, frozenset)):
@@ -348,11 +393,8 @@ def _read_metadata_direct(path: str) -> Dict[str, Any]:
                     json_data = json.loads(raw_json)
                     valid_id = _validate_plugin_id(json_data.get("id"))
                     has_perms = json_data.get("permissions") is not None
-                    raw_requirements = json_data.get("requirements", [])
-                    if isinstance(raw_requirements, str):
-                        raw_requirements = _tokenize_list_string(raw_requirements)
-                    elif not isinstance(raw_requirements, (list, tuple)):
-                        raw_requirements = []
+                    raw_requirements = _normalize_requirements(
+                        json_data.get("requirements", []))
                     return {
                         "id": valid_id,
                         "name": json_data.get("name") or valid_id,
@@ -388,11 +430,7 @@ def _read_metadata_direct(path: str) -> Dict[str, Any]:
     if app_ver is None and min_ver is not None:
         app_ver = f">={min_ver}"
 
-    reqs = constants.get("__requirements__") or []
-    if isinstance(reqs, str):
-        reqs = _tokenize_list_string(reqs)
-    if not isinstance(reqs, (list, tuple)) or not all(isinstance(x, str) for x in reqs):
-        reqs = []
+    reqs = _normalize_requirements(constants.get("__requirements__") or [])
 
     declared_perms = "__permissions__" in constants
     perms: List[str] = []
