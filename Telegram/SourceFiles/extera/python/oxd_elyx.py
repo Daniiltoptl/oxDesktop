@@ -327,9 +327,16 @@ def _install_wheels(context):
     wheel_paths = []
     wheel_distributions = {}
     wheel_names = sorted(os.listdir(folder)) if folder and os.path.isdir(folder) else []
+    candidates = [name for name in wheel_names if name.lower().endswith(".whl")]
+    import requirements_installer
+    compatible = [name for name in candidates
+                  if requirements_installer.wheel_score(name) >= 0]
+    if candidates and not compatible:
+        raise ElyxError(
+            "plugin bundles wheels, but none match the embedded Python 3.11 "
+            "runtime and this platform")
+    wheel_names = compatible
     for name in wheel_names:
-        if not name.lower().endswith(".whl"):
-            continue
         if (os.path.basename(name) != name
                 or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]*\.whl", name, re.I)):
             raise ElyxError("wheel filename is invalid: %s" % name)

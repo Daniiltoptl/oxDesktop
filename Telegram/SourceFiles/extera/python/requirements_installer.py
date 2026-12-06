@@ -290,7 +290,7 @@ def _installed(name: str, spec: str = "") -> bool:
     return version is not None and _version_satisfies(version, spec)
 
 
-def _wheel_score(filename: str, requires_python: str = "") -> int:
+def wheel_score(filename: str, requires_python: str = "") -> int:
     if requires_python:
         import platform as _platform
         if not _version_satisfies(_platform.python_version(), requires_python):
@@ -320,6 +320,9 @@ def _wheel_score(filename: str, requires_python: str = "") -> int:
             and (machine in platform or "universal2" in platform):
         return 4
     return -1
+
+
+_wheel_score = wheel_score
 
 
 def _compatible_wheels(info):
