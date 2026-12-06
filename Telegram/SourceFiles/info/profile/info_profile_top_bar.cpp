@@ -547,48 +547,12 @@ TopBar::TopBar(
 			std::move(badgeUpdates),
 			_badge->updated());
 
-		if (Extera::BadgeKindFor(_peer) != Extera::BadgeKind::None) {
-			_badge->setPremiumClickCallback([weak = base::make_weak(controller), peer = _peer] {
-				const auto controller = weak.get();
-				if (!controller) {
-					return;
-				}
-				const auto custom = Extera::BadgeCustomText(peer);
-				if (!custom.isEmpty()) {
-					controller->showToast({
-						.text = TextWithEntities{ custom },
-						.duration = crl::time(4000),
-					});
-					return;
-				}
-				const auto num = Extera::BadgeNumber(peer);
-				if (num > 0) {
-					controller->showToast({
-						.text = TextWithEntities{ peer->name() + u" — ExteraGram Supporter #"_q + QString::number(num) },
-						.duration = crl::time(4000),
-					});
-				}
-			});
-		} else {
-			const auto weak = base::make_weak(controller);
-			_badge->setPremiumClickCallback([weak, peer = _peer] {
-				const auto controller = weak.get();
-				if (!controller) {
-					return;
-				}
-				if (peer->isSelf() && Extera::BadgeKindFor(peer) != Extera::BadgeKind::None) {
-					const auto custom = Extera::BadgeCustomText(peer);
-					if (!custom.isEmpty()) {
-						controller->showToast({
-							.text = TextWithEntities{ custom },
-							.duration = crl::time(4000),
-						});
-						return;
-					}
-				}
+		const auto weak = base::make_weak(controller);
+		_badge->setPremiumClickCallback([weak, peer = _peer] {
+			if (const auto controller = weak.get()) {
 				::Settings::ShowEmojiStatusPremium(controller, peer);
-			});
-		}
+			}
+		});
 	}
 	if (_verified) {
 		const auto weak = base::make_weak(controller);
