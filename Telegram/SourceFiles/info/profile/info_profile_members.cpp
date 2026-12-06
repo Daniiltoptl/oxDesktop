@@ -172,8 +172,8 @@ void Members::setupHeader() {
 	const auto setPackPainter = [](Ui::IconButton *button, QString resource) {
 		Extera::SetPackIcon(button, std::move(resource));
 	};
-	setPackPainter(_addMember.get(), u"msg_addcontact"_q);
-	setPackPainter(_search.get(), u"outline_header_search"_q);
+	setPackPainter(_addMember, u"msg_addcontact"_q);
+	setPackPainter(_search, u"outline_header_search"_q);
 	//_cancelSearch = Ui::CreateChild<Ui::CrossButton>(
 	//	parent,
 	//	st::infoMembersCancelSearch);
