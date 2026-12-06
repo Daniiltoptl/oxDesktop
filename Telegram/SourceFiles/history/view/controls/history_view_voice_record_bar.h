@@ -111,6 +111,9 @@ public:
 	[[nodiscard]] bool isRecordingByAnotherBar() const;
 	[[nodiscard]] bool isTTLButtonShown() const;
 
+protected:
+	void paintEvent(QPaintEvent *e) override;
+
 private:
 	enum class StopType {
 		Cancel,
