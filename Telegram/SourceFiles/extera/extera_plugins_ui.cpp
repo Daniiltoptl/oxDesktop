@@ -104,6 +104,12 @@ void StartPluginPort(
 	not_null<Window::SessionController*> controller,
 	const QString &path);
 
+void ShowPluginError(
+	not_null<Window::SessionController*> controller,
+	const QString &name,
+	const QString &error,
+	const QString &unsupportedMethods = QString());
+
 [[nodiscard]] QString Subtitle(const QJsonObject &info) {
 	auto parts = QStringList();
 	const auto version = info.value(u"version"_q).toString();
@@ -544,12 +550,6 @@ void SharePluginFile(
 		return true;
 	});
 }
-
-void ShowPluginError(
-		not_null<Window::SessionController*> controller,
-		const QString &name,
-		const QString &error,
-		const QString &unsupportedMethods = QString());
 
 void SendPluginApiRequest(
 		not_null<Window::SessionController*> controller,
