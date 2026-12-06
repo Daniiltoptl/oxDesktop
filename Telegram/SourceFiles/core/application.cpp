@@ -365,6 +365,7 @@ void Application::closeAdditionalWindows() {
 }
 
 Application::~Application() {
+	_destroying = true;
 	Extera::Plugins::Shutdown();
 	Extera::Config::Instance().saveNow();
 	if (_savedWindows) {
@@ -2180,6 +2181,9 @@ bool Application::readyToQuit() {
 }
 
 void Application::quitPreventFinished() {
+	if (_destroying) {
+		return;
+	}
 	if (Quitting()) {
 		QuitAttempt();
 	}

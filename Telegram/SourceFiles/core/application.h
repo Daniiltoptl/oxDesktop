@@ -418,6 +418,7 @@ private:
 		}
 	};
 	InstanceSetter _setter = { this };
+	bool _destroying = false;
 
 	rpl::event_stream<ProxyChange> _proxyChanges;
 

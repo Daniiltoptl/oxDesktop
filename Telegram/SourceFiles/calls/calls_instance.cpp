@@ -417,7 +417,9 @@ void Instance::destroyCall(not_null<Call*> call) {
 		if (Core::Quitting()) {
 			LOG(("Calls::Instance doesn't prevent quit any more."));
 		}
-		Core::App().quitPreventFinished();
+		if (Core::IsAppLaunched()) {
+			Core::App().quitPreventFinished();
+		}
 	}
 }
 
@@ -485,7 +487,9 @@ void Instance::destroyGroupCall(not_null<GroupCall*> call) {
 		if (Core::Quitting()) {
 			LOG(("Calls::Instance doesn't prevent quit any more."));
 		}
-		Core::App().quitPreventFinished();
+		if (Core::IsAppLaunched()) {
+			Core::App().quitPreventFinished();
+		}
 	} else if (_startingGroupCall.get() == call) {
 		base::take(_startingGroupCall);
 	}

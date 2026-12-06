@@ -1042,9 +1042,13 @@ void Updates::updateOnline(crl::time lastNonIdleTime, bool gotOtherOffline) {
 			_onlineRequest = api().request(MTPaccount_UpdateStatus(
 				MTP_bool(!isOnline)
 			)).done([=] {
-				Core::App().quitPreventFinished();
+				if (Core::IsAppLaunched()) {
+					Core::App().quitPreventFinished();
+				}
 			}).fail([=] {
-				Core::App().quitPreventFinished();
+				if (Core::IsAppLaunched()) {
+					Core::App().quitPreventFinished();
+				}
 			}).send();
 		}
 

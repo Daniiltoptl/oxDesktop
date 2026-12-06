@@ -1945,7 +1945,9 @@ void Reactions::checkQuitPreventFinished() {
 		if (Core::Quitting()) {
 			LOG(("Reactions doesn't prevent quit any more."));
 		}
-		Core::App().quitPreventFinished();
+		if (Core::IsAppLaunched()) {
+			Core::App().quitPreventFinished();
+		}
 	}
 }
 
