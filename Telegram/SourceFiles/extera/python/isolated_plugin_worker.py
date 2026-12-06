@@ -20,7 +20,11 @@ import isolated_plugin_sdk
 
 MAX_CAPABILITIES = protocol.CAPABILITIES
 _IPC_STDOUT = sys.stdout
-PLUGIN_ENTRY = r"C:\oxd\plugin.py" if sys.platform == "win32" else "/plugin/main.py"
+PLUGIN_ENTRY = (
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "plugin.py")
+    if sys.platform == "win32"
+    else "/plugin/main.py"
+)
 
 
 def _read_frame():
