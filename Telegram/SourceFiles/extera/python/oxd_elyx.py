@@ -251,6 +251,15 @@ def _wheel_distributions(path):
         version = str(distribution.version or "").strip()
         if not name or not version:
             continue
+        requires_python = str(
+            distribution.metadata.get("Requires-Python") or "").strip()
+        if requires_python:
+            import requirements_installer
+            if not requirements_installer.version_satisfies(
+                    sys.version.split()[0], requires_python):
+                raise ElyxError(
+                    "bundled %s %s requires Python %s; this client embeds %s"
+                    % (name, version, requires_python, sys.version.split()[0]))
         key = _distribution_name(name)
         previous = result.get(key)
         if previous is not None and previous != version:

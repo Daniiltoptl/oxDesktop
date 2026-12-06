@@ -204,6 +204,11 @@ def _version_satisfies(version: str, specifier: str) -> bool:
         return False
 
 
+def version_satisfies(version: str, specifier: str) -> bool:
+    """Public comparison helper for plugin bundle compatibility checks."""
+    return _version_satisfies(version, specifier)
+
+
 def _distribution_importable(name: str, distribution=None) -> bool:
     import importlib.util
 
