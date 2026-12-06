@@ -1029,7 +1029,9 @@ void MainMenu::setupMenu() {
 		Ui::NewBadge::AddAfterButtonText(
 			wallet->entity(),
 			tr::lng_wallet_menu(),
-			menuButtonStyle());
+			menuButtonStyle(),
+			QDate(2026, 10, 9),
+			14);
 		wallet->toggleOn(session->appConfig().value(
 		) | rpl::map([=] {
 			return session->appConfig().walletAvailable();
