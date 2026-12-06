@@ -2599,10 +2599,7 @@ void ChatWidget::sendTextWithTags(
 	const auto &selectedReplyQuote = originalReplyTo.richQuote
 		? originalReplyTo.richQuote->text
 		: originalReplyTo.quote;
-	if (deletedReply
-		&& deletedReply->isDeleted()
-		&& (!selectedReplyQuote.empty()
-			|| Extera::Bool(u"quote_reply"_q))) {
+	if (deletedReply && deletedReply->isDeleted()) {
 		const auto original = selectedReplyQuote.empty()
 			? deletedReply->originalText()
 			: selectedReplyQuote;
