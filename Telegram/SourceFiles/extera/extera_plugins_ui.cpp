@@ -69,6 +69,7 @@
 #include <QtSvg/QSvgRenderer>
 #include <QtCore/QFileInfo>
 #include <QtCore/QJsonObject>
+#include <QtCore/QJsonValue>
 #include <QtCore/QTimer>
 #include <memory>
 
@@ -114,6 +115,16 @@ void StartPluginPort(
 		parts.push_back(author);
 	}
 	return parts.join(QString::fromUtf8(" \xE2\x80\xA2 "));
+}
+
+[[nodiscard]] QString PluginIconValue(const QJsonValue &value) {
+	if (value.isString()) {
+		return value.toString().trimmed();
+	}
+	// Custom emoji document ids are often supplied as JSON integers. Preserve
+	// the full id instead of silently turning it into an empty QString.
+	const auto documentId = value.toInteger(-1);
+	return (documentId > 0) ? QString::number(documentId) : QString();
 }
 
 void ShowInput(
@@ -1135,7 +1146,7 @@ void FillPluginsList(
 			SetupPluginIcon(
 				icon,
 				controller,
-				info.value(u"icon"_q).toString(),
+				PluginIconValue(info.value(u"icon"_q)),
 				iconSize,
 				0);
 			rpl::combine(
@@ -2288,7 +2299,7 @@ void ShowInstallBoxResolved(
 		const auto context = Core::TextContext({
 			.session = &controller->session(),
 		});
-		AddInstallIcon(box, controller, meta.value(u"icon"_q).toString());
+		AddInstallIcon(box, controller, PluginIconValue(meta.value(u"icon"_q)));
 		box->addRow(
 			object_ptr<Ui::FlatLabel>(
 				box,
@@ -2573,7 +2584,7 @@ void ShowForceConfirmBox(
 		box->setStyle(st::exteraInstallBox);
 		box->setWidth(st::exteraInstallWidth);
 		box->setNoContentMargin(true);
-		AddInstallIcon(box, controller, meta.value(u"icon"_q).toString());
+		AddInstallIcon(box, controller, PluginIconValue(meta.value(u"icon"_q)));
 		box->addRow(
 			object_ptr<Ui::FlatLabel>(
 				box,
@@ -2633,7 +2644,7 @@ void ShowDangerBox(
 		box->setStyle(st::exteraInstallBox);
 		box->setWidth(st::exteraInstallWidth);
 		box->setNoContentMargin(true);
-		AddInstallIcon(box, controller, meta.value(u"icon"_q).toString());
+		AddInstallIcon(box, controller, PluginIconValue(meta.value(u"icon"_q)));
 		box->addRow(
 			object_ptr<Ui::FlatLabel>(
 				box,
@@ -2696,7 +2707,7 @@ void ShowUnknownBlockedBox(
 		box->setStyle(st::exteraInstallBox);
 		box->setWidth(st::exteraInstallWidth);
 		box->setNoContentMargin(true);
-		AddInstallIcon(box, controller, meta.value(u"icon"_q).toString());
+		AddInstallIcon(box, controller, PluginIconValue(meta.value(u"icon"_q)));
 		box->addRow(
 			object_ptr<Ui::FlatLabel>(
 				box,
