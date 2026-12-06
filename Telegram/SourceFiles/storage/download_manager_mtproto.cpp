@@ -494,6 +494,14 @@ void DownloadMtprotoTask::refreshFileReferenceFrom(
 }
 
 bool DownloadMtprotoTask::readyToLoadPart() const {
+	const auto parts = int(_sentRequests.size())
+		- (_cdnHashesRequestId ? 1 : 0)
+		+ int(_cdnUncheckedParts.size());
+	const auto maxTaskDataParts = 2 * kMaxSessionsCount
+		* (MaxWaitedInSession() / kDownloadPartSize);
+	if (parts >= maxTaskDataParts) {
+		return false;
+	}
 	return !_resendOffsets.empty() || readyToRequest();
 }
 
@@ -786,6 +794,12 @@ void DownloadMtprotoTask::getCdnFileHashesDone(
 	const auto requestData = finishSentRequest(
 		requestId,
 		FinishRequestReason::Redirect);
+	const auto owner = _owner;
+	const auto dcId = this->dcId();
+	const auto guard = gsl::finally([=] {
+		// 'this' may be deleted while processing checked parts.
+		owner->checkSendNextAfterSuccess(dcId);
+	});
 	addCdnHashes(result.v);
 	auto someMoreChecked = false;
 	for (auto i = _cdnUncheckedParts.begin(); i != _cdnUncheckedParts.cend();) {
