@@ -438,6 +438,9 @@ public:
 	const SharedContact *sharedContact() const override;
 	ItemPreview toPreview(ToPreviewOptions options) const override;
 	TextWithEntities notificationText() const override;
+	bool hideMessageText() const override {
+		return false;
+	}
 	QString pinnedTextSubstring() const override;
 	TextForMimeData clipboardText() const override;
 
