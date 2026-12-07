@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "base/qt/qt_key_modifiers.h"
 #include "core/application.h"
+#include "core/core_settings.h"
 #include "data/data_histories.h"
 #include "data/data_thread.h"
 #include "history/history.h"
