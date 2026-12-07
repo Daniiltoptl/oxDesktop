@@ -1652,6 +1652,7 @@ PRIVATE
     media/view/media_view_overlay_rhi.h
     media/view/media_view_metal_texture.h
     media/view/media_view_overlay_renderer.h
+    media/view/media_view_overlay_protection.cpp
     media/view/media_view_overlay_widget.cpp
     media/view/media_view_overlay_widget.h
     media/view/media_view_recognition_selection.cpp

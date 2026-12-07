@@ -555,8 +555,13 @@ void OverlayWidget::RendererRhi::render(
 	if (!rhi || rhi->isDeviceLost() || !rt || !cb) {
 		return;
 	}
+	const auto clear = [&] {
+		cb->beginPass(rt, QColor(0, 0, 0, 0), { 1.0f, 0 });
+		cb->endPass();
+	};
 	initialize(rhi, rt, cb);
 	if (!_initialized) {
+		clear();
 		return;
 	}
 	const auto guard = gsl::finally([&] {
@@ -565,8 +570,7 @@ void OverlayWidget::RendererRhi::render(
 		}
 	});
 	if (_owner->_hideWorkaround) {
-		cb->beginPass(rt, QColor(0, 0, 0, 0), { 1.0f, 0 });
-		cb->endPass();
+		clear();
 		return;
 	}
 	_rhi = rhi;
@@ -599,6 +603,7 @@ void OverlayWidget::RendererRhi::render(
 
 	_owner->paint(this);
 	if (!_initialized) {
+		clear();
 		return;
 	}
 
@@ -611,6 +616,7 @@ void OverlayWidget::RendererRhi::render(
 		blackImage.fill(Qt::black);
 		auto *blackTex = acquirePoolTexture(QSize(1, 1));
 		if (!blackTex) {
+			clear();
 			return;
 		}
 		_rub->uploadTexture(
