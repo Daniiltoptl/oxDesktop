@@ -15,7 +15,7 @@ An unofficial Telegram client for Windows and Linux, built on Telegram Desktop w
 
 <p align="center"><a href="README.ru.md">Русская версия</a> · <a href="https://github.com/nanodevmc/oxDesktop/releases">Downloads</a> · <a href="https://t.me/oxDesktop_Cl">Changelog</a></p>
 
-<p align="center"><img src="docs/assets/readme-expressive.svg" width="100%" alt="oxDesktop brand and expressive chat preview with theme and plugin controls"></p>
+<p align="center"><img src="docs/assets/readme-expressive.svg" width="100%" alt="oxDesktop emblem beside a personalized chat preview with theme colors, plugins, and a translucent message composer"></p>
 
 ## Make every chat yours
 
