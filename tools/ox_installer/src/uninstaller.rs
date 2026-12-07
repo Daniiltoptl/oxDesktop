@@ -88,9 +88,13 @@ pub fn run_uninstaller(args: &[String]) {
         return;
     }
 
-    // 3. User data (tdata) confirmation
-    let tdata_dir = install_dir.join("tdata");
-    let delete_user_data = if !is_silent && tdata_dir.exists() {
+    // 3. User data confirmation. These folders contain session/profile data
+    // and diagnostic logs, so keep them unless the user explicitly opts in.
+    let user_data_dirs = ["tdata", "profiles", "old_logs"];
+    let has_user_data = user_data_dirs
+        .iter()
+        .any(|name| install_dir.join(name).exists());
+    let delete_user_data = if !is_silent && has_user_data {
         let title = wide(texts.title);
         let msg = wide(texts.user_data);
         unsafe {
@@ -144,6 +148,21 @@ pub fn run_uninstaller(args: &[String]) {
         let mut removed = HashSet::new();
         for line in content.lines() {
             let rel = line.trim();
+            let first_component = Path::new(rel)
+                .components()
+                .next()
+                .and_then(|component| match component {
+                    Component::Normal(name) => Some(name.to_string_lossy()),
+                    _ => None,
+                });
+            let is_user_data = first_component.as_deref().map_or(false, |name| {
+                user_data_dirs
+                    .iter()
+                    .any(|directory| name.eq_ignore_ascii_case(directory))
+            });
+            if is_user_data && !delete_user_data {
+                continue;
+            }
             let Some(target) = manifest_file_path(&install_root, rel, &mut removed) else {
                 continue;
             };
@@ -216,8 +235,11 @@ pub fn run_uninstaller(args: &[String]) {
     }
 
     if delete_user_data {
-        if let Some(safe) = safe_directory(&install_root, &tdata_dir) {
-            let _ = fs::remove_dir_all(safe);
+        for directory in &user_data_dirs {
+            let path = install_dir.join(directory);
+            if let Some(safe) = safe_directory(&install_root, &path) {
+                let _ = fs::remove_dir_all(safe);
+            }
         }
     }
 
