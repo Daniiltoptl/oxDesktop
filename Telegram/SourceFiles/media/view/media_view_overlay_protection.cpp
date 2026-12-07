@@ -9,6 +9,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "ui/widgets/rp_window.h"
 
+#include <QtGui/QWindow>
+
 namespace Media::View {
 
 void OverlayWidget::destroyProtectedWindow() {
