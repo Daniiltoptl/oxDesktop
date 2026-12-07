@@ -11,6 +11,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "media/audio/media_child_ffmpeg_loader.h"
 #include "media/audio/media_audio_loaders.h"
 #include "media/audio/media_audio_track.h"
+#include "media/media_audio_waveform.h"
 #include "media/media_common.h"
 #include "media/streaming/media_streaming_utility.h"
 #include "webrtc/webrtc_environment.h"
@@ -25,8 +26,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <al.h>
 #include <alc.h>
 
-#include <numeric>
-
 Q_DECLARE_METATYPE(AudioMsgId);
 Q_DECLARE_METATYPE(VoiceWaveform);
 
@@ -34,7 +33,6 @@ namespace {
 
 constexpr auto kSuppressRatioAll = 0.2;
 constexpr auto kSuppressRatioSong = 0.05;
-constexpr auto kWaveformCounterBufferSize = 256 * 1024;
 
 QMutex AudioMutex;
 ALCdevice *AudioDevice = nullptr;
@@ -1601,8 +1599,6 @@ public:
 			return false;
 		}
 
-		QByteArray buffer;
-		buffer.reserve(kWaveformCounterBufferSize);
 		const auto samplesCount = samplesFrequency() * duration() / 1000;
 		int64 countbytes = sampleSize() * samplesCount;
 		int64 processed = 0;
@@ -1611,17 +1607,25 @@ public:
 			return false;
 		}
 
-		QVector<uint16> peaks;
-		peaks.reserve(Media::Player::kWaveformSamplesCount);
+		constexpr auto kCount = Media::Player::kWaveformSamplesCount;
+		constexpr auto kFineCount = 10 * kCount;
+		auto finePeaks = QVector<uint16>();
+		finePeaks.reserve(kFineCount);
 
-		auto fmt = format();
+		const auto fmt = format();
+		const auto is8Bit = (fmt == AL_FORMAT_MONO8)
+			|| (fmt == AL_FORMAT_STEREO8);
+		const auto bytesPerSample = is8Bit
+			? sizeof(uchar)
+			: sizeof(int16);
+		const auto step = kFineCount * int64(bytesPerSample);
 		auto peak = uint16(0);
 		auto callback = [&](uint16 sample) {
 			accumulate_max(peak, sample);
-			sumbytes += Media::Player::kWaveformSamplesCount;
+			sumbytes += step;
 			if (sumbytes >= countbytes) {
 				sumbytes -= countbytes;
-				peaks.push_back(peak);
+				finePeaks.push_back(peak);
 				peak = 0;
 			}
 		};
@@ -1644,22 +1648,18 @@ public:
 			}
 			processed += sampleBytes.size();
 		}
-		if (sumbytes > 0 && peaks.size() < Media::Player::kWaveformSamplesCount) {
-			peaks.push_back(peak);
+		if (sumbytes > 0 && finePeaks.size() < kFineCount) {
+			finePeaks.push_back(peak);
 		}
 
-		if (peaks.isEmpty()) {
+		if (finePeaks.isEmpty()) {
 			return false;
 		}
 
-		auto sum = std::accumulate(peaks.cbegin(), peaks.cend(), 0LL);
-		peak = std::max(int32(sum * 1.8 / peaks.size()), 2500);
-
-		result.resize(peaks.size());
-		for (int32 i = 0, l = peaks.size(); i != l; ++i) {
-			result[i] = char(std::min(
-				31U,
-				uint32(std::min(peaks.at(i), peak)) * 31 / peak));
+		const auto reduced = Media::Audio::ReduceWaveform(finePeaks, kCount);
+		result.resize(kCount);
+		for (auto i = 0; i != kCount; ++i) {
+			result[i] = char(reduced.bars[i] * 31 / reduced.peak);
 		}
 
 		return true;

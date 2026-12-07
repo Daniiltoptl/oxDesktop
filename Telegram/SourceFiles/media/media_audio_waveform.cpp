@@ -185,6 +185,36 @@ bool Decoder::read(
 
 } // namespace
 
+Waveform ReduceWaveform(gsl::span<const uint16> peaks, int count) {
+	auto result = Waveform();
+	if (count <= 0 || peaks.empty()) {
+		return result;
+	}
+	result.bars.resize(count);
+	const auto total = int64(peaks.size());
+	for (auto i = 0; i != count; ++i) {
+		const auto from = int64(i) * total / count;
+		const auto till = std::max(int64(i + 1) * total / count, from + 1);
+		auto peak = uint16(0);
+		for (auto j = from; j < till && j < total; ++j) {
+			accumulate_max(peak, peaks[j]);
+		}
+		result.bars[i] = peak;
+	}
+	auto sum = int64(0);
+	for (const auto bar : result.bars) {
+		sum += bar;
+	}
+	const auto peak = std::max(
+		int64(kMinimalPeak),
+		int64(sum * kPeakAverageRatio / count));
+	result.peak = uint16(std::min(peak, kMaxPeak));
+	for (auto &bar : result.bars) {
+		bar = std::min(bar, result.peak);
+	}
+	return result;
+}
+
 Waveform LoadWaveform(
 		const QString &path,
 		const QByteArray &bytes,
@@ -234,29 +264,7 @@ Waveform LoadWaveform(
 	if (fine.empty() || (!read && fine.size() < kFineSpansPerSecond)) {
 		return result;
 	}
-	result.bars.resize(count);
-	const auto total = int64(fine.size());
-	for (auto i = 0; i != count; ++i) {
-		const auto from = int64(i) * total / count;
-		const auto till = std::max(int64(i + 1) * total / count, from + 1);
-		auto peak = uint16(0);
-		for (auto j = from; j < till && j < total; ++j) {
-			accumulate_max(peak, fine[j]);
-		}
-		result.bars[i] = peak;
-	}
-	auto sum = int64(0);
-	for (const auto bar : result.bars) {
-		sum += bar;
-	}
-	const auto peak = std::max(
-		int64(kMinimalPeak),
-		int64(sum * kPeakAverageRatio / count));
-	result.peak = uint16(std::min(peak, kMaxPeak));
-	for (auto &bar : result.bars) {
-		bar = std::min(bar, result.peak);
-	}
-	return result;
+	return ReduceWaveform(fine, count);
 }
 
 } // namespace Media::Audio

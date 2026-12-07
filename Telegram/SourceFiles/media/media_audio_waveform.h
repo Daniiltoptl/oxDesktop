@@ -18,6 +18,10 @@ struct Waveform {
 	}
 };
 
+[[nodiscard]] Waveform ReduceWaveform(
+	gsl::span<const uint16> peaks,
+	int count);
+
 [[nodiscard]] Waveform LoadWaveform(
 	const QString &path,
 	const QByteArray &bytes,
