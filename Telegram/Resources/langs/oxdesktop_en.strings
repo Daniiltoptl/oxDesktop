@@ -429,6 +429,8 @@
 "lng_oxd_quote_reply_about" = "A reply quotes the text of the original message.";
 "lng_oxd_quote_deleted_author" = "Include the original author's name";
 "lng_oxd_quote_deleted_author_about" = "Adds the sender's name before locally saved text from a deleted message.";
+"lng_oxd_quote_deleted_text" = "Quote deleted message text";
+"lng_oxd_quote_deleted_text_about" = "Adds up to 128 characters of locally saved text as a quote when replying to a deleted message. Turn this off to send without the quote.";
 "lng_oxd_quote_deleted_quoted" = "The deleted text was added as a quote; no link to the original message was sent.";
 "lng_oxd_hide_copy_toast" = "Hide Copy Notification";
 "lng_oxd_name_accent" = "Accent Color for Names";

@@ -10121,6 +10121,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_oxd_plugin_dependencies" = "Installed when you enable the plugin:";
 "lng_oxd_quote_deleted_author" = "Include the original author's name";
 "lng_oxd_quote_deleted_author_about" = "Adds the sender's name before locally saved text from a deleted message.";
+"lng_oxd_quote_deleted_text" = "Quote the deleted message text";
+"lng_oxd_quote_deleted_text_about" = "Adds up to 128 characters of locally saved text as a quote when replying to a deleted message. Turn this off to send without the quote.";
 
 "lng_oxd_plugin_critical_threat" = "A critical security threat was detected in this plugin. It has been blocked. Review the plugin source and its security report before enabling it.";
 "lng_oxd_plugin_crashed" = "Plugin disabled after a crash";

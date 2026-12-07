@@ -411,6 +411,8 @@
 "lng_oxd_quote_reply_about" = "Una respuesta cita el texto del mensaje original.";
 "lng_oxd_quote_deleted_author" = "Incluir el nombre del autor original";
 "lng_oxd_quote_deleted_author_about" = "Añade el nombre del remitente antes del texto guardado localmente del mensaje eliminado.";
+"lng_oxd_quote_deleted_text" = "Citar el texto del mensaje eliminado";
+"lng_oxd_quote_deleted_text_about" = "Añade hasta 128 caracteres del texto guardado localmente como cita al responder a un mensaje eliminado. Desactívalo para enviar sin la cita.";
 "lng_oxd_quote_deleted_quoted" = "El texto eliminado se añadió como cita; no se envió ningún enlace al mensaje original.";
 "lng_oxd_hide_copy_toast" = "Ocultar notificación de copiado";
 "lng_oxd_name_accent" = "Color de acento para nombres";

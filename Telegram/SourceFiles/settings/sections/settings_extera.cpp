@@ -2329,6 +2329,13 @@ void PartChats4(SectionBuilder &builder) {
 			true);
 		AddToggle(
 			builder,
+			u"quote_deleted_text"_q,
+			tr::lng_oxd_quote_deleted_text(),
+			{ u"quote"_q, u"deleted"_q, u"message"_q },
+			tr::lng_oxd_quote_deleted_text_about(),
+			true);
+		AddToggle(
+			builder,
 			u"quote_deleted_author"_q,
 			tr::lng_oxd_quote_deleted_author(),
 			{ u"quote"_q, u"reply"_q, u"author"_q },

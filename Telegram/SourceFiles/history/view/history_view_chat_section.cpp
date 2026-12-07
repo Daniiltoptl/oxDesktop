@@ -2617,7 +2617,9 @@ void ChatWidget::sendTextWithTags(
 	const auto &selectedReplyQuote = originalReplyTo.richQuote
 		? originalReplyTo.richQuote->text
 		: originalReplyTo.quote;
-	if (deletedReply && deletedReply->isDeleted()) {
+	if (deletedReply
+		&& deletedReply->isDeleted()
+		&& Extera::Bool(u"quote_deleted_text"_q)) {
 		const auto &savedReplyTo = hasDeletedReplySnapshot
 			? _deletedReplySnapshot->replyTo
 			: originalReplyTo;
