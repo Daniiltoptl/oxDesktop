@@ -17,6 +17,11 @@ function(generate_appstream_changelog target_name changelog_path metadata_path)
     OUTPUT
         ${gen_timestamp}
     COMMAND
+        # The Linux build container prepends the GCC toolset runtime directory
+        # to LD_LIBRARY_PATH. That can make Python's pyexpat load an incompatible
+        # libexpat, so run this stdlib-only generator with the system library
+        # search path and leave the rest of the build environment unchanged.
+        ${CMAKE_COMMAND} -E env --unset=LD_LIBRARY_PATH
         ${Python3_EXECUTABLE}
         ${submodules_loc}/build/changelog2appstream.py
         -c "${changelog_path}"
