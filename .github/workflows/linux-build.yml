@@ -118,6 +118,8 @@ jobs:
           DOCKERFILE=$(DEBUG= LTO= poetry run gen_dockerfile)
           echo "$DOCKERFILE" > Dockerfile
           rm -rf __pycache__
+          DOCKERFILE_HASH=$(sha256sum Dockerfile | cut -d' ' -f1)
+          echo "DOCKER_CACHE_ARCHIVE=oxDesktop-centos-env-${DOCKERFILE_HASH:0:16}.tar.zst" >> "$GITHUB_ENV"
 
       - name: Free disk space
         if: steps.diff_check.outputs.skip_cpp_build != 'true'
@@ -137,7 +139,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           command -v zstd >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y zstd; }
-          ARCHIVE="oxDesktop-centos-env.tar.zst"
+          ARCHIVE="${DOCKER_CACHE_ARCHIVE:-oxDesktop-centos-env-cache-key-missing.tar.zst}"
           if gh release download ci-cache -R "$GH_REPO" -p "$ARCHIVE" 2>/dev/null; then
             echo "Found prebuilt Docker environment in release! Loading..."
             zstd -d -c "$ARCHIVE" | docker load
@@ -164,7 +166,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           command -v zstd >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y zstd; }
-          ARCHIVE="oxDesktop-centos-env.tar.zst"
+          ARCHIVE="${DOCKER_CACHE_ARCHIVE:-oxDesktop-centos-env-cache-key-missing.tar.zst}"
           echo "Exporting and compressing Docker image $IMAGE_TAG..."
           docker save "$IMAGE_TAG" | zstd -3 -T0 -o "$ARCHIVE"
           ls -lh "$ARCHIVE"
