@@ -287,4 +287,3 @@ const QImage &RecognitionTranslation::image(Qt::Orientations flip) {
 }
 
 } // namespace Media::View
-
