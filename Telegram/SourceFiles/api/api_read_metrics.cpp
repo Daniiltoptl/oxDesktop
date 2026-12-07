@@ -15,6 +15,7 @@ namespace {
 
 constexpr auto kSendTimeout = crl::time(5000);
 constexpr auto kMaxWait = crl::time(3600 * 1000);
+constexpr auto kMaxPerRequest = 100;
 
 } // namespace
 
@@ -43,10 +44,14 @@ void ReadMetrics::send() {
 			continue;
 		}
 
+		auto &pending = i->second;
+		const auto count = std::min(int(pending.size()), kMaxPerRequest);
+		auto batch = std::vector<FinalizedReadMetric>(
+			pending.begin(),
+			pending.begin() + count);
 		auto metrics = QVector<MTPInputMessageReadMetric>();
-		const auto batch = i->second;
-		metrics.reserve(i->second.size());
-		for (const auto &m : i->second) {
+		metrics.reserve(count);
+		for (const auto &m : batch) {
 			metrics.push_back(MTP_inputMessageReadMetric(
 				MTP_int(m.msgId.bare),
 				MTP_long(m.viewId),
@@ -55,7 +60,13 @@ void ReadMetrics::send() {
 				MTP_int(m.heightToViewportRatioPermille),
 				MTP_int(m.seenRangeRatioPermille)));
 		}
+		pending.erase(pending.begin(), pending.begin() + count);
 		const auto peer = i->first;
+		if (pending.empty()) {
+			i = _pending.erase(i);
+		} else {
+			++i;
+		}
 		const auto finish = [=] {
 			_requests.erase(peer);
 			if (!_pending.empty() && !_timer.isActive()) {
@@ -89,7 +100,6 @@ void ReadMetrics::send() {
 		}).send();
 
 		_requests.emplace(peer, requestId);
-		i = _pending.erase(i);
 	}
 }
 
