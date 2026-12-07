@@ -63,7 +63,7 @@ void ChooseContactRecipient(
 			return;
 		}
 		const auto submittedOnce = std::make_shared<bool>(false);
-		for (const auto thread : threads) {
+		for (const auto &thread : threads) {
 			auto action = Api::SendAction(thread, options);
 			action.clearDraft = false;
 			navigation->session().api().shareContact(
