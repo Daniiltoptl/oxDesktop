@@ -30,9 +30,9 @@ jobs:
   build:
     if: github.event_name != 'release' || (!startsWith(github.event.release.tag_name, 'ci-cache') && !contains(github.event.release.tag_name, 'cache'))
     runs-on: windows-latest
-    # A cold build may take around two hours, but a stale CMake/Ninja process
-    # must not consume an entire six-hour GitHub runner allocation.
-    timeout-minutes: 150
+    # A cold cache refresh must compile and publish ThirdParty before the client
+    # build can start. Keep the six-hour runner ceiling to cover both phases.
+    timeout-minutes: 360
     env:
       SCCACHE_DIR: "${{ github.workspace }}\\.sccache"
       CARGO_HOME: "${{ github.workspace }}\\.cargo"
@@ -299,10 +299,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           $archive = "${{ steps.diff_check.outputs.libs_cache_archive }}"
-          Write-Host "Packaging prebuilt libraries to $archive with solid LZMA2 (non-destructive file exclusion list)..."
+          Write-Host "Packaging prebuilt libraries to $archive with fast solid LZMA2 (non-destructive file exclusion list)..."
           $excludes = @('.git', '*.pdb', '*.zip', '*.tar.gz', '*.tgz', '*.7z', '*.crate')
           $excludes | Set-Content -Path 'exclude_libs.txt' -Encoding utf8
-          7z a -v1900m -mx=5 -ms=on '-xr@exclude_libs.txt' $archive Libraries ThirdParty | Out-Null
+          7z a -v1900m -mx=1 -ms=on '-xr@exclude_libs.txt' $archive Libraries ThirdParty | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "Failed to create ThirdParty cache archive" }
           $volumes = @(Get-ChildItem -Filter "$archive.*" -File | Sort-Object Name)
           if ($volumes.Count -gt 0) {
