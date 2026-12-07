@@ -52,10 +52,13 @@ generic call message. Startup has a 5-second launcher handshake and a
 If the platform, verification gate, entrypoint, or requirements check rejects a worker,
 the host clears its enabled state instead of leaving a non-running plugin
 marked enabled.
-The C++ worker syscall filter denies all `clone`/thread creation because this
-protocol does not multiplex background callers. A plugin that needs to keep
-running, register callbacks, construct UI, access files/network, or call any
-client API beyond logging/settings is unsupported and must fail closed.
+On Linux, the C++ worker syscall filter denies all `clone`/thread creation
+because this protocol does not multiplex background callers. The Windows
+AppContainer/Job path does not currently prohibit creating threads; its
+one-process Job limit is not a thread limit, so thread-flood resistance still
+needs runtime validation. A plugin that needs to keep running, register
+callbacks, construct UI, access files/network, or call any client API beyond
+logging/settings is unsupported and must fail closed.
 The host broker's settings callbacks use the plugin settings store's lock and
 JSON file persistence only; they do not request UI reloads or call Qt from the
 worker thread. Worker writes are capped to 256 KiB of total serialized plugin
@@ -136,9 +139,13 @@ prerequisite for any support claim.
    package SID.
 2. **Network and process limits:** attempt DNS, TCP/UDP, raw socket, named
    pipe, and WinHTTP/WinINet access. Verify that no network capability is
-   present and the Job refuses a second process. Exercise thread creation and
-   confirm the worker remains subject to wall-clock/resource limits. Confirm
-   the 1 GiB process limit and kill-on-close behavior.
+   present and the Job refuses a second process. Stress thread creation
+   explicitly: the current Job policy limits processes and memory but does
+   not impose a thread-count limit. Confirm the supervisor terminates a
+   thread-flooding worker within its runtime bound and that memory pressure
+   cannot destabilize the client. If this fails, add and validate an OS-level
+   resource policy before enabling the gate. Confirm the 1 GiB process limit
+   and kill-on-close behavior.
 3. **Environment and staging:** poison the parent `SystemRoot`, `WINDIR`,
    `PATH`, and Python-related environment values before launch; verify the
    child receives only the allowlisted environment and OS-derived system
