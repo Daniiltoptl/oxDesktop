@@ -16,6 +16,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <al.h>
 #include <alc.h>
 
+#include <array>
 #include <numeric>
 
 namespace Media {
@@ -507,6 +508,12 @@ void Instance::Inner::freeFFmpeg() {
 }
 
 void Instance::Inner::pause(bool value, Fn<void(Result&&)> callback) {
+	if (value && !_paused && _timer.isActive() && !_externalProcessing) {
+		process();
+		if (!_timer.isActive()) {
+			return;
+		}
+	}
 	_paused = value;
 	if (!_paused) {
 		return;
@@ -621,10 +628,6 @@ void Instance::Inner::stop(Fn<void(Result&&)> callback) {
 void Instance::Inner::process() {
 	Expects(!d->processing);
 
-	if (_paused) {
-		return;
-	}
-
 	d->processing = true;
 	const auto guard = gsl::finally([&] { d->processing = false; });
 
@@ -632,6 +635,31 @@ void Instance::Inner::process() {
 		_timer.cancel();
 		return;
 	}
+	if (_paused) {
+		if (_externalProcessing) {
+			return;
+		}
+		ALint samples = 0;
+		alcGetIntegerv(d->device, ALC_CAPTURE_SAMPLES, 1, &samples);
+		if (ErrorHappened(d->device)) {
+			fail();
+			return;
+		}
+		auto discarded = std::array<short, 1024>();
+		while (samples > 0) {
+			const auto count = std::min(
+				ALint(discarded.size()),
+				samples);
+			alcCaptureSamples(d->device, discarded.data(), count);
+			if (ErrorHappened(d->device)) {
+				fail();
+				return;
+			}
+			samples -= count;
+		}
+		return;
+	}
+
 	ALint samples;
 	alcGetIntegerv(d->device, ALC_CAPTURE_SAMPLES, 1, &samples);
 	if (ErrorHappened(d->device)) {
