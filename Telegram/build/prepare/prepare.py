@@ -2168,6 +2168,7 @@ mac:
             --config "profile.release.codegen-units=1" \\
             --config "profile.release.panic='unwind'" \\
             --config "profile.release.package.tlottie.opt-level=3" \\
+            --config "profile.release.build-override.strip=false" \\
             -- --print native-static-libs
     }
     buildOneArch aarch64-apple-darwin
