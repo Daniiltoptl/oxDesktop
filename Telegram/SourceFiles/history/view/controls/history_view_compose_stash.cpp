@@ -11,6 +11,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "apiwrap.h"
 #include "boxes/send_files_box.h"
 #include "chat_helpers/compose/compose_show.h"
+#include "core/application.h"
 #include "data/data_changes.h"
 #include "data/data_chat_participant_status.h"
 #include "data/data_peer.h"
@@ -40,10 +41,16 @@ void FillStashMenu(
 		std::move(remove),
 		&st::menuIconDelete);
 	if (type != Type::Disabled && type != Type::Reminder) {
+		const auto silentByDefault = Core::App().settings().sendSilentByDefault();
+		const auto silent = type == Type::SilentOnly || !silentByDefault;
 		menu->addAction(
-			tr::lng_send_silent_message(tr::now),
-			[=] { send({ .silent = true }); },
-			&st::defaultComposeIcons.menuMute);
+			silent
+				? tr::lng_send_silent_message(tr::now)
+				: tr::lng_context_send_message(tr::now),
+			[=] { send({ .silent = silent }); },
+			silent
+				? &st::defaultComposeIcons.menuMute
+				: &st::defaultComposeIcons.menuSend);
 	}
 	if (type == Type::Scheduled
 		|| type == Type::ScheduledToUser

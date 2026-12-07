@@ -1596,6 +1596,24 @@ void SetupMessages(
 		Core::App().settings().setSendSubmitWay(value);
 		Core::App().saveSettingsDelayed();
 	});
+	const auto silentByDefault = inner->add(
+		object_ptr<Ui::Checkbox>(
+			inner,
+			tr::lng_settings_send_silent_by_default(tr::now),
+			Core::App().settings().sendSilentByDefault(),
+			st::settingsCheckbox),
+		st::settingsCheckboxPadding);
+	silentByDefault->checkedChanges(
+	) | rpl::on_next([=](bool checked) {
+		Core::App().settings().setSendSilentByDefault(checked);
+		Core::App().saveSettingsDelayed();
+	}, inner->lifetime());
+	if (highlights) {
+		highlights->push_back({ u"chat/send-silent-by-default"_q, {
+			silentByDefault,
+			{ .radius = st::boxRadius },
+		} });
+	}
 
 	Ui::AddSkip(inner, st::settingsCheckboxesSkip);
 

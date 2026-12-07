@@ -1009,6 +1009,13 @@ public:
 	-> rpl::producer<Ui::ChatsFiltersTabsMode>;
 	void setChatFiltersTabsMode(Ui::ChatsFiltersTabsMode value);
 
+	[[nodiscard]] bool sendSilentByDefault() const {
+		return _sendSilentByDefault;
+	}
+	void setSendSilentByDefault(bool value) {
+		_sendSilentByDefault = value;
+	}
+
 	[[nodiscard]] Media::VideoQuality videoQuality() const;
 	void setVideoQuality(Media::VideoQuality quality);
 
@@ -1206,6 +1213,7 @@ private:
 	rpl::variable<bool> _chatFiltersHorizontal = false;
 	rpl::variable<Ui::ChatsFiltersTabsMode> _chatFiltersTabsMode
 		= Ui::ChatsFiltersTabsMode::Default;
+	bool _sendSilentByDefault = false;
 	base::flat_map<QByteArray, QByteArray> _prefs;
 
 	bool _tabbedReplacedWithInfo = false; // per-window

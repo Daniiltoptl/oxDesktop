@@ -1,5 +1,7 @@
 // Russian localization for oxDesktop
 
+"lng_settings_send_silent_by_default" = "Отправлять без звука по умолчанию";
+
 "lng_extera_title" = "Настройки oxDesktop";
 "lng_extera_categories" = "Категории";
 "lng_extera_links" = "Ссылки";

@@ -18,6 +18,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/compose/compose_show.h"
 #include "chat_helpers/stickers_emoji_pack.h"
 #include "core/shortcuts.h"
+#include "core/application.h"
 #include "history/admin_log/history_admin_log_item.h"
 #include "history/view/media/history_view_sticker.h"
 #include "history/view/reactions/history_view_reactions_selector.h"
@@ -747,10 +748,14 @@ FillMenuResult FillSendMenu(
 		: st::defaultComposeIcons;
 
 	if (sending && type != Type::Reminder) {
+		const auto silentByDefault = Core::App().settings().sendSilentByDefault();
+		const auto silent = type == Type::SilentOnly || !silentByDefault;
 		menu->addAction(
-			tr::lng_send_silent_message(tr::now),
-			[=] { action({ Api::SendOptions{ .silent = true } }, details); },
-			&icons.menuMute);
+			silent
+				? tr::lng_send_silent_message(tr::now)
+				: tr::lng_context_send_message(tr::now),
+			[=] { action({ Api::SendOptions{ .silent = silent } }, details); },
+			silent ? &icons.menuMute : &icons.menuSend);
 	}
 	if (sending && type != Type::SilentOnly) {
 		menu->addAction(

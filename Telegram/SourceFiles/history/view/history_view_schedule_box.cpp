@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "api/api_common.h"
 #include "chat_helpers/compose/compose_show.h"
+#include "core/application.h"
 #include "data/components/scheduled_messages.h"
 #include "data/data_document.h"
 #include "data/data_media_types.h"
@@ -318,15 +319,15 @@ void ScheduleBox(
 		ScheduleBoxStyleArgs style) {
 	const auto repeat = std::make_shared<TimeId>(
 		initialOptions.scheduleRepeatPeriod);
-	const auto silent = std::make_shared<bool>(false);
+	const auto silent = std::make_shared<bool>(
+		initialOptions.silent.value_or(
+			Core::App().settings().sendSilentByDefault()));
 	const auto submit = [=](Api::SendOptions options) {
 		if (!options.scheduled) {
 			return;
 		}
 		// Pro tip: Hold Ctrl key to send a silent scheduled message!
-		if (base::IsCtrlPressed() || *silent) {
-			options.silent = true;
-		}
+		options.silent = base::IsCtrlPressed() || *silent;
 		if (repeat) {
 			options.scheduleRepeatPeriod = *repeat;
 		}
@@ -403,7 +404,7 @@ void ScheduleBox(
 		Expects(action.type == ActionType::Send);
 
 		auto options = with(descriptor.collect());
-		if (action.options.silent) {
+		if (action.options.silent.has_value()) {
 			options.silent = action.options.silent;
 		}
 		if (action.options.effectId) {
