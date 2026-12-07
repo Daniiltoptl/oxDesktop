@@ -26,17 +26,10 @@ THRESHOLDS = {
     'be': 30,
     'uk': 30,
 }
-KIND = {
-    'ru': 'cyrillic',
-    'es': 'latin',
-    'be': 'cyrillic',
-    'uk': 'cyrillic',
-}
-CYRILLIC = set('АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюяІіЎўЇїЄє')
-
 ENTRY = re.compile(r'"((?:lng|ox)_[A-Za-z0-9_#]+)"\s*=\s*"((?:[^"\\]|\\.)*)";')
 PLACEHOLDER = re.compile(r'\{([A-Za-z0-9_]+)\}')
 INVALID_ESCAPE = re.compile(r'\\(?![n"\\]|[uU][0-9A-Fa-f]{4})')
+PLURAL_CATEGORIES = {'zero', 'one', 'two', 'few', 'many', 'other'}
 
 
 def read_entries(path: pathlib.Path) -> dict[str, str]:
@@ -56,6 +49,21 @@ def read_entries_at_revision(revision: str, relative_path: str) -> dict[str, str
     return {m.group(1): m.group(2) for m in ENTRY.finditer(result.stdout)}
 
 
+def source_value_for_key(source: dict[str, str], key: str) -> str | None:
+    """Return the English source value for a locale-specific plural form.
+
+    English does not have separate `#few` or `#many` forms, but locales such
+    as Russian do. Compare those translations against English `#other` while
+    preserving forms that exist only in the localized file.
+    """
+    if key in source:
+        return source[key]
+    base, separator, category = key.rpartition('#')
+    if separator and category in PLURAL_CATEGORIES:
+        return source.get(base + '#other')
+    return None
+
+
 def placeholders(value: str) -> set[str]:
     return set(PLACEHOLDER.findall(value))
 
@@ -63,6 +71,11 @@ def placeholders(value: str) -> set[str]:
 def check() -> int:
     problems: list[str] = []
     base_revision = os.environ.get('L10N_BASE_REF', '').strip()
+    if (not base_revision
+            and os.environ.get('GITHUB_ACTIONS', '').lower() == 'true'):
+        problems.append(
+            'L10N_BASE_REF is empty in GitHub Actions; refusing to skip '
+            'the baseline comparison')
     if not EN.is_file():
         problems.append(f'missing English source: {EN}')
         english: dict[str, str] = {}
@@ -96,23 +109,27 @@ def check() -> int:
                 base_entries = {}
 
             for key, base_value in base_entries.items():
-                if key not in base_english or base_value == base_english[key]:
-                    continue
-                if key not in english:
+                base_source = source_value_for_key(base_english, key)
+                if base_source is None or base_value == base_source:
                     continue
                 current = entries.get(key)
                 if current is None:
                     problems.append(
                         f'{path.name}:{key}: removed an existing translation'
                     )
-                elif current == english[key] and current != base_value:
+                elif (
+                    (current_source := source_value_for_key(english, key)) is not None
+                    and current == current_source
+                    and current != base_value
+                ):
                     problems.append(
                         f'{path.name}:{key}: replaced an existing translation '
                         'with English source text'
                     )
 
         translated = sum(
-            key in english and value != english[key]
+            (source := source_value_for_key(english, key)) is not None
+            and value != source
             for key, value in entries.items()
         )
         if translated < minimum:
@@ -121,7 +138,8 @@ def check() -> int:
                 f'(expected at least {minimum})')
 
         exact_english = sum(
-            key in english and value == english[key]
+            (source := source_value_for_key(english, key)) is not None
+            and value == source
             for key, value in entries.items()
         )
         exact_limit = max(20, len(entries) // 4)
@@ -143,9 +161,10 @@ def check() -> int:
                 problems.append(
                     f'{path.name}:{key}: unsupported escape '
                     f'{invalid_escape.group(0)!r}; it may be shown literally')
-            if key not in english:
+            source = source_value_for_key(english, key)
+            if source is None:
                 continue
-            expected = placeholders(english[key])
+            expected = placeholders(source)
             actual = placeholders(value)
             if expected != actual:
                 problems.append(
@@ -172,7 +191,8 @@ def check() -> int:
         path = LANGS / f'oxdesktop_{code}.strings'
         entries = read_entries(path)
         translated = sum(
-            key in english and value != english[key]
+            (source := source_value_for_key(english, key)) is not None
+            and value != source
             for key, value in entries.items()
         )
         print(f'  {code}: {translated}/{len(entries)} entries translated')
