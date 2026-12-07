@@ -3527,12 +3527,12 @@ void SessionController::openDocument(
 			document->id);
 		const auto timestamp = item ? ExtractVideoTimestamp(item) : 0;
 		const auto usedTimestamp = videoTimestampOverride
-			? ((*videoTimestampOverride) * crl::time(1000))
+			? std::optional((*videoTimestampOverride) * crl::time(1000))
 			: saved
-			? saved
+			? std::optional(saved)
 			: timestamp
-			? (timestamp * crl::time(1000))
-			: crl::time();
+			? std::optional(timestamp * crl::time(1000))
+			: std::nullopt;
 		_window->openInMediaView(OpenRequest(
 			this,
 			document,

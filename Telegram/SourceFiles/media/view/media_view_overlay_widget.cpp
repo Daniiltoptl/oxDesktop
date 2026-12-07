@@ -507,6 +507,7 @@ struct OverlayWidget::PipWrap {
 		HistoryItem *context,
 		VideoQuality quality,
 		std::shared_ptr<Streaming::Document> shared,
+		bool screenshotProtected,
 		FnMut<void()> closeAndContinue,
 		FnMut<void()> destroy);
 
@@ -516,6 +517,7 @@ struct OverlayWidget::PipWrap {
 	PipDelegate delegate;
 	Pip wrapped;
 	bool smtcThumbnailRestricted = false;
+	bool screenshotProtected = false;
 	rpl::lifetime lifetime;
 };
 
@@ -643,6 +645,7 @@ OverlayWidget::PipWrap::PipWrap(
 	HistoryItem *context,
 	VideoQuality quality,
 	std::shared_ptr<Streaming::Document> shared,
+	bool screenshotProtected,
 	FnMut<void()> closeAndContinue,
 	FnMut<void()> destroy)
 : delegate(parent, &document->session())
@@ -654,8 +657,10 @@ OverlayWidget::PipWrap::PipWrap(
 	context,
 	quality,
 	std::move(shared),
+	screenshotProtected,
 	std::move(closeAndContinue),
 	std::move(destroy)) {
+	this->screenshotProtected = screenshotProtected;
 }
 
 OverlayWidget::OverlayWidget()
@@ -4672,8 +4677,9 @@ void OverlayWidget::show(OpenRequest request) {
 	const auto contextPeer = request.peer();
 	const auto contextTopicRootId = request.topicRootId();
 	const auto contextMonoforumPeerId = request.monoforumPeerId();
+	const auto startTime = request.startTime();
 	_drawButtonEnabled = request.showDrawButton();
-	if (!request.continueStreaming() && !request.startTime() && !_reShow) {
+	if (!request.continueStreaming() && !startTime && !_reShow) {
 		if (_message && (_message == contextItem)) {
 			return close();
 		} else if (_user && (_user == contextPeer)) {
@@ -4718,6 +4724,10 @@ void OverlayWidget::show(OpenRequest request) {
 		}
 
 		clearControlsState();
+		const auto screenshotProtected = request.continueStreaming()
+			&& _pip
+			&& _pip->screenshotProtected;
+		refreshScreenshotProtection(screenshotProtected);
 		_firstOpenedPeerPhoto = (contextPeer != nullptr);
 		assignMediaPointer(photo);
 
@@ -4748,12 +4758,28 @@ void OverlayWidget::show(OpenRequest request) {
 		}
 
 		clearControlsState();
+		const auto continuing = !story
+			&& _document
+			&& (_document == document)
+			&& (_message == contextItem);
+		const auto screenshotProtected = (continuing && _screenshotProtected)
+			|| (request.continueStreaming()
+				&& _pip
+				&& _pip->screenshotProtected);
+		refreshScreenshotProtection(screenshotProtected);
 
 		_streamingStartPaused = false;
 		if (call) {
 			_callLinkSlug = request.callLinkSlug();
 			_callJoinMessageId = request.callJoinMessageId();
 			displayVideoStream(call, anim::activation::normal);
+		} else if (continuing
+			&& startTime
+			&& (*startTime == 0)
+			&& _streamed
+			&& !_streamed->instance.player().failed()) {
+			restartAtSeekPosition(0);
+			displayFinished(anim::activation::normal);
 		} else {
 			displayDocument(
 				document,
@@ -4764,7 +4790,7 @@ void OverlayWidget::show(OpenRequest request) {
 				(request.cloudTheme()
 					? *request.cloudTheme()
 					: Data::CloudTheme()),
-				{ request.continueStreaming(), request.startTime() });
+				{ request.continueStreaming(), startTime.value_or(0) });
 		}
 		if (!isHidden()) {
 			preloadData(0);
@@ -6045,6 +6071,7 @@ void OverlayWidget::switchToPip() {
 		_message,
 		_quality,
 		_streamed->instance.shared(),
+		_screenshotProtected,
 		closeAndContinue,
 		[=] { _pip = nullptr; });
 	_pip->smtcThumbnailRestricted = _smtcThumbnailRestricted;
