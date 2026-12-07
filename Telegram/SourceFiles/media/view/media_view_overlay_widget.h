@@ -90,6 +90,8 @@ struct ContentLayout;
 
 namespace Media::View {
 
+class RecognitionTranslation;
+
 class VideoStream;
 class PlaybackSponsored;
 class GroupThumbs;
@@ -313,6 +315,11 @@ private:
 	void showMediaOverview();
 	void copyMedia();
 	void recognize();
+	void translateRecognition(std::vector<RecognitionSpan> spans);
+	[[nodiscard]] RecognitionSelection &activeRecognition();
+	[[nodiscard]] const RecognitionSelection &activeRecognition() const;
+	[[nodiscard]] RecognitionPosition recognitionPositionAt(QPoint position);
+	[[nodiscard]] bool recognitionInteractive() const;
 	[[nodiscard]] bool canExtractOcrText() const;
 	[[nodiscard]] QImage currentOcrImage() const;
 	void openOcrBox();
@@ -433,7 +440,8 @@ private:
 
 	void fillContextMenuActions(
 		const Ui::Menu::MenuCallback &addAction,
-		Ui::Menu::Menu *menu = nullptr);
+		Ui::Menu::Menu *menu = nullptr,
+		std::optional<QPoint> position = std::nullopt);
 
 	void resizeCenteredControls();
 	void resizeContentByScreenSize();
@@ -920,6 +928,7 @@ private:
 	bool _showRecognitionResults = false;
 	Ui::Animations::Simple _recognitionAnimation;
 	RecognitionSelection _recognition;
+	std::unique_ptr<RecognitionTranslation> _translation;
 
 	bool _themePreviewShown = false;
 	uint64 _themePreviewId = 0;

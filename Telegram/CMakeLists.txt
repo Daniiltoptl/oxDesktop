@@ -1657,6 +1657,8 @@ PRIVATE
     media/view/media_view_overlay_widget.h
     media/view/media_view_recognition_selection.cpp
     media/view/media_view_recognition_selection.h
+    media/view/media_view_recognition_translation.cpp
+    media/view/media_view_recognition_translation.h
     media/view/media_view_pip.cpp
     media/view/media_view_pip.h
     media/view/media_view_pip_opengl.cpp
