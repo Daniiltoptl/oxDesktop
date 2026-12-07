@@ -1576,7 +1576,7 @@ void Call::toggleScreenSharing(
 		}
 	}
 	_videoOutgoing->setState(Webrtc::VideoState::Active);
-	if (!isSharingScreen()) {
+	if (!_videoCapture || !isSharingScreen()) {
 		return;
 	}
 	const auto weak = base::make_weak(this);
