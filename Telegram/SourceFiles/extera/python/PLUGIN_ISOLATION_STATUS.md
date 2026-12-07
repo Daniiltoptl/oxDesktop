@@ -83,6 +83,14 @@ and lifecycle checks pass. Windows worker-side token checks alone do not
 launch or constrain a process; only the native launcher source creates the
 intended boundary.
 
+Static review also found a Windows launch-failure cleanup gap: the exception
+path could delete the staged runtime and AppContainer profile without checking
+whether the suspended/resumed child had actually exited. The cleanup path now
+checks the process handle after termination attempts and retains the private
+stage/profile if exit cannot be confirmed. This is fail-safe against deleting
+files still in use, but leaves an orphaned private stage/profile for manual
+cleanup; no runtime failure-path test has exercised it.
+
 ## Linux runtime checks still required (not run)
 
 1. **Filesystem:** confirm access to `$HOME`, `.ssh`, client data, neighboring
@@ -141,7 +149,10 @@ prerequisite for any support claim.
    frames, worker exception, disable/reload, parent exit, and repeated close.
    Verify only the owned worker/Job is terminated, the stage is removed only
    after process exit is confirmed, and plugin enabled state is cleared on all
-   failures.
+   failures. Force termination and process-handle wait failures separately;
+   confirm the launch exception path retains the stage/profile when exit is
+   unknown and document a safe orphan cleanup procedure after verifying the
+   PID is gone.
 
 Run these checks as an ordinary unprivileged Windows user in a disposable
 test environment using a separate harness/checkout. Do not run the plugin or

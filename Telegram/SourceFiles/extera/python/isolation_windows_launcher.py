@@ -739,6 +739,7 @@ def launch(app_exe, plugin_source):
         stdout = None
         return native
     except Exception:
+        worker_exited = not bool(process_info.hProcess)
         for stream in (stdin, stdout):
             if stream is not None:
                 try:
@@ -746,18 +747,31 @@ def launch(app_exe, plugin_source):
                 except Exception:
                     pass
         if process_info.hProcess:
-            if job:
-                kernel32.TerminateJobObject(job, 1)
-            kernel32.TerminateProcess(process_info.hProcess, 1)
-            kernel32.WaitForSingleObject(process_info.hProcess, 5000)
+            if job and not kernel32.TerminateJobObject(job, 1):
+                kernel32.TerminateProcess(process_info.hProcess, 1)
+            wait_result = kernel32.WaitForSingleObject(
+                process_info.hProcess, 5000)
+            if wait_result != _WAIT_OBJECT_0:
+                # Closing a kill-on-close Job is a final termination request,
+                # but it is not proof that the worker has exited. Retain its
+                # AppContainer profile and staged runtime unless the process
+                # handle confirms termination below.
+                if job:
+                    kernel32.CloseHandle(job)
+                    job = None
+                kernel32.TerminateProcess(process_info.hProcess, 1)
+                wait_result = kernel32.WaitForSingleObject(
+                    process_info.hProcess, 5000)
+            worker_exited = wait_result == _WAIT_OBJECT_0
             kernel32.CloseHandle(process_info.hProcess)
             kernel32.CloseHandle(process_info.hThread)
         if job:
             kernel32.CloseHandle(job)
-        if sid:
+        if sid and worker_exited:
             userenv.DeleteAppContainerProfile(profile_name)
+        if sid:
             advapi32.FreeSid(sid)
-        if stage:
+        if stage and worker_exited:
             shutil.rmtree(stage, ignore_errors=True)
         raise
     finally:
