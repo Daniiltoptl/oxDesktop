@@ -1208,17 +1208,13 @@ stage('regex', """
 stage('ffmpeg', """
     git clone -b release/8.1 https://github.com/FFmpeg/FFmpeg.git ffmpeg
     cd ffmpeg
-    git checkout b591b1fc0f69af869a2462963b96ef8aeeb456b6
+    git checkout e22a4510c982b048945052bd6a503475014b7ba0
 depends:cache_keys/opus
 depends:patches/ffmpeg/*.patch
 win:
-    for /f "delims=" %%i in ('dir /b /a-d /on ..\\patches\\ffmpeg\\*.patch') do (git apply --check "..\\patches\\ffmpeg\\%%i" 2>nul && (git apply "..\\patches\\ffmpeg\\%%i" || exit /b 1) || (git apply -R --check "..\\patches\\ffmpeg\\%%i" || exit /b 1))
+    for /f "delims=" %%i in ('dir /b /a-d /on ..\\patches\\ffmpeg\\*.patch') do (git apply "..\\patches\\ffmpeg\\%%i" || exit /b 1)
 mac:
-    # oxDesktop pins a newer FFmpeg release; skip upstream patches it already contains.
-    for p in $(find ../patches/ffmpeg -type f -name '*.patch' | sort); do
-        if git apply --check "$p" 2>/dev/null; then git apply "$p";
-        else git apply -R --check "$p"; fi
-    done
+    find ../patches/ffmpeg -type f -name '*.patch' -print0 | sort -z | xargs -0 git apply
 win:
 depends:patches/ffmpeg.patch
     git apply ../patches/ffmpeg.patch

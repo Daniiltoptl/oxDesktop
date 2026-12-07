@@ -11,10 +11,10 @@ Ru:
 - Telegram Desktop 7.5.1: oxDesktop полностью синхронизирован с официальным tdesktop 7.5.1 (трёхсторонним слиянием от 7.3.3); собственные функции oxDesktop сохранены. ([Изменения TDesktop](https://github.com/telegramdesktop/tdesktop/compare/v7.3.3...v7.5.1))
 - Тихая отправка по умолчанию теперь использует встроенную настройку Telegram Desktop; при обновлении она один раз сбрасывается.
 - Сетевые ключи: временный ID дата-центра нормализуется перед созданием auth key, чтобы ключ создавался для реального DC. ([TDesktop fix](https://github.com/telegramdesktop/tdesktop/commit/263923de8815))
-- Исправлена компиляция окна запланированной отправки и OCR-перевода; FFmpeg обновлён до 8.1.4, а ключи кэшей Windows-библиотек и Linux Docker-образа учитывают входы сборки.
+- Исправлена компиляция окна запланированной отправки и OCR-перевода; FFmpeg 8.1 закреплён на сборке официального Telegram Desktop 7.5.1 с его патчами безопасности, а ключи кэшей Windows-библиотек и Linux Docker-образа учитывают входы сборки.
 
 En:
-- Fixed compilation of the scheduled-message window and OCR translation; updated FFmpeg to 8.1.4 and keyed the Windows library and Linux Docker image caches to build inputs.
+- Fixed compilation of the scheduled-message window and OCR translation; FFmpeg 8.1 now uses the official Telegram Desktop 7.5.1 pin with its security patches, and keyed the Windows library and Linux Docker image caches to build inputs.
 - Plugins: fixed settings actions and card controls; improved `.plugin`/`.elyx` dependency handling, package compatibility checks and premium emoji IDs in `.icons`. ([Plugins](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
 - Chats and badges: restored badge rendering; added separate control for quoting locally saved deleted-message text; chat-history export completes before confirming deletion for the other participant. ([Badges](tg://settings/extera/other?=badges), [Chats](tg://settings/extera/chats))
 - Chats: double-clicking a link no longer activates it twice; dragging and opening a link after revealing a spoiler still work.

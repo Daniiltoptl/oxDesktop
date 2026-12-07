@@ -653,14 +653,9 @@ RUN --mount=type=cache,target=/var/cache/ccache <<EOF
 git init FFmpeg
 cd FFmpeg
 git remote add origin https://github.com/FFmpeg/FFmpeg.git
-# oxDesktop: n8.1.4 (newer than upstream's e22a4510 pin, same release/8.1 line).
-git fetch --depth=1 origin b591b1fc0f69af869a2462963b96ef8aeeb456b6
+git fetch --depth=1 origin e22a4510c982b048945052bd6a503475014b7ba0
 git reset --hard FETCH_HEAD
-# Upstream patches target its older pin; skip the ones n8.1.4 already contains.
-for p in $(find ../patches/ffmpeg -type f -name '*.patch' | sort); do
-	if git apply --check "$p" 2>/dev/null; then git apply "$p";
-	else git apply -R --check "$p"; fi
-done
+find ../patches/ffmpeg -type f -name '*.patch' -print0 | sort -z | xargs -r0 git apply
 ./configure \
 	--extra-cflags="-fno-lto" \
 	--extra-cxxflags="-fno-lto" \
