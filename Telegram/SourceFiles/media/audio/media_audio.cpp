@@ -39,6 +39,7 @@ constexpr auto kWaveformCounterBufferSize = 256 * 1024;
 QMutex AudioMutex;
 ALCdevice *AudioDevice = nullptr;
 ALCcontext *AudioContext = nullptr;
+auto AudioFrequency = Media::Player::kDefaultFrequency;
 Webrtc::DeviceResolvedId AudioDeviceLastUsedId{
 	.type = Webrtc::DeviceType::Playback
 };
@@ -86,6 +87,7 @@ void DestroyPlaybackDevice() {
 		alcCloseDevice(AudioDevice);
 		AudioDevice = nullptr;
 	}
+	AudioFrequency = Player::kDefaultFrequency;
 }
 
 // Thread: Any. Must be locked: AudioMutex.
@@ -113,6 +115,10 @@ bool CreatePlaybackDevice() {
 		DestroyPlaybackDevice();
 		return false;
 	}
+
+	ALCint frequency = 0;
+	alcGetIntegerv(AudioDevice, ALC_FREQUENCY, 1, &frequency);
+	AudioFrequency = (frequency > 0) ? frequency : Player::kDefaultFrequency;
 
 	ALfloat v[] = { 0.f, 0.f, -1.f, 0.f, 1.f, 0.f };
 	alListener3f(AL_POSITION, 0.f, 0.f, 0.f);
@@ -192,6 +198,11 @@ bool AttachToDevice() {
 		}
 	});
 	return true;
+}
+
+// Thread: Any. Must be locked: AudioMutex.
+int DeviceFrequency() {
+	return AudioFrequency;
 }
 
 void ScheduleDetachFromDeviceSafe() {
