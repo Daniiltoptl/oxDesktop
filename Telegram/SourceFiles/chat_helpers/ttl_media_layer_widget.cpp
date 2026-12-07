@@ -364,6 +364,7 @@ void ShowTTLMediaLayerWidget(
 		not_null<HistoryItem*> item) {
 	const auto parent = controller->content();
 	const auto show = controller->uiShow();
+	const auto fullId = item->fullId();
 	auto preview = base::make_unique_q<PreviewWrap>(
 		parent,
 		item,
@@ -379,7 +380,13 @@ void ShowTTLMediaLayerWidget(
 	auto layer = std::make_unique<Editor::LayerWidget>(
 		parent,
 		std::move(preview));
-	layer->lifetime().add([] { ::Media::Player::instance()->stop(); });
+	layer->lifetime().add([=] {
+		const auto player = ::Media::Player::instance();
+		const auto current = player->current(AudioMsgId::Type::Voice);
+		if (current.contextId() == fullId) {
+			player->stop(AudioMsgId::Type::Voice);
+		}
+	});
 	Core::App().screenshotProtection().addContentReason(
 		controller->widget(),
 		rpl::single(true),
