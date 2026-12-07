@@ -398,6 +398,10 @@ PRIVATE
     boxes/send_files_box.h
     boxes/send_files_box_reply_header.cpp
     boxes/send_files_box_reply_header.h
+    boxes/share_community_cells.cpp
+    boxes/share_community_cells.h
+    boxes/share_topic_grid.cpp
+    boxes/share_topic_grid.h
     boxes/share_box.cpp
     boxes/share_box.h
     boxes/star_gift_auction_box.cpp

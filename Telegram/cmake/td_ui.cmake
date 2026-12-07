@@ -44,6 +44,7 @@ set(style_files
     ui/boxes/country_select_box.style
     ui/controls/labeled_emoji_tabs.style
     ui/widgets/color_editor.style
+    ui/widgets/peer_picker_cell.style
     ui/widgets/marquee_label.style
     ui/widgets/passcode_strength_meter.style
     window/window_lock_widgets.style
@@ -689,6 +690,10 @@ PRIVATE
     ui/widgets/sliding_tabs.h
     ui/widgets/vertical_drum_picker.cpp
     ui/widgets/vertical_drum_picker.h
+    ui/widgets/peer_picker_cell.cpp
+    ui/widgets/peer_picker_cell.h
+    ui/widgets/animated_grid.cpp
+    ui/widgets/animated_grid.h
 
     ui/cached_round_corners.cpp
     ui/cached_round_corners.h

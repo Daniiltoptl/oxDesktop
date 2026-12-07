@@ -60,6 +60,7 @@ class PopupMenu;
 } // namespace Ui
 
 class ShareBox;
+class ShareTopicGrid;
 
 struct ShareBoxStyleOverrides {
 	const style::MultiSelect *multiSelect = nullptr;
@@ -193,6 +194,9 @@ private:
 
 	class Inner;
 	QPointer<Inner> _inner;
+	QPointer<ShareTopicGrid> _topics;
+	QString _recipientQuery;
+	rpl::variable<QString> _destinationTitle;
 
 	bool _hasSelected = false;
 	rpl::variable<QString> _copyLinkText;
