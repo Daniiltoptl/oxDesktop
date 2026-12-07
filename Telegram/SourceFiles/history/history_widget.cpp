@@ -2554,6 +2554,12 @@ void HistoryWidget::fieldChanged() {
 	const auto original = _field->getLastText();
 	updateOxdMathGhost();
 	updateOxdBugHelper();
+	if (_draftHeldByRecording && !_voiceRecordBar->isActive()) {
+		_draftHeldByRecording = false;
+		if (_history) {
+			_history->clearLocalDraft(MsgId(), PeerId());
+		}
+	}
 	if (Extera::Bool(u"shadow_drafts_enabled"_q) && _peer) {
 		const auto now = crl::now();
 		auto &store = GetShadowDrafts();
@@ -2677,7 +2683,7 @@ void HistoryWidget::saveFieldToHistoryLocalDraft() {
 	if (bypassNormalDraftHandling()) {
 		return;
 	}
-	if (!_history) {
+	if (!_history || _draftHeldByRecording) {
 		return;
 	}
 
@@ -3329,6 +3335,7 @@ void HistoryWidget::fastShowAtEnd(not_null<History*> history) {
 
 bool HistoryWidget::applyDraft(FieldHistoryAction fieldHistoryAction) {
 	if (bypassNormalDraftHandling()) {
+		_draftHeldByRecording = false;
 		clearFieldText(0, fieldHistoryAction);
 		if (_preview) {
 			_preview->apply({ .removed = true });
@@ -3359,11 +3366,16 @@ bool HistoryWidget::applyDraft(FieldHistoryAction fieldHistoryAction) {
 	const auto editMsgId = editDraft ? editDraft->reply.messageId.msg : 0;
 	if (_voiceRecordBar->isActive()
 		|| (!_canSendTexts && !editMsgId && !richDraft)) {
+		if (_voiceRecordBar->isActive()) {
+			_draftHeldByRecording = _history
+				&& _history->localDraft(MsgId(), PeerId());
+		}
 		if (!_canSendTexts) {
 			clearFieldText(0, fieldHistoryAction);
 		}
 		return false;
 	}
+	_draftHeldByRecording = false;
 
 	if (richDraft) {
 		_textUpdateEvents = 0;
@@ -3999,6 +4011,7 @@ void HistoryWidget::setHistory(History *history) {
 	if (_history) {
 		untrackThreadFieldVisibility();
 		unregisterDraftSources();
+		_draftHeldByRecording = false;
 		clearAllLoadRequests();
 		clearSupportPreloadRequest();
 		_historySponsoredPreloading.destroy();
@@ -4116,10 +4129,16 @@ void HistoryWidget::registerDraftSource() {
 	}
 	const auto peerId = _history->peer->id;
 	const auto editMsgId = _editMsgId;
+	const auto key = editMsgId
+		? Data::DraftKey::LocalEdit(MsgId(), PeerId())
+		: Data::DraftKey::Local(MsgId(), PeerId());
 	if (!editMsgId && isComposeBoxOpen()) {
 		return;
 	}
 	const auto draft = [=] {
+		if (_draftHeldByRecording && !editMsgId) {
+			return Storage::MessageDraftFrom(_history->draft(key));
+		}
 		return Storage::MessageDraft{
 			(editMsgId
 				? FullReplyTo{ FullMsgId(peerId, editMsgId) }
@@ -4135,9 +4154,7 @@ void HistoryWidget::registerDraftSource() {
 	};
 	session().local().registerDraftSource(
 		_history,
-		(editMsgId
-			? Data::DraftKey::LocalEdit(MsgId(), PeerId())
-			: Data::DraftKey::Local(MsgId(), PeerId())),
+		key,
 		std::move(draftSource));
 }
 
@@ -6129,6 +6146,9 @@ void HistoryWidget::sendVoice(const VoiceToSend &data) {
 		data.video,
 		action);
 	_voiceRecordBar->clearListenState();
+	if (_draftHeldByRecording) {
+		applyDraft();
+	}
 }
 
 void HistoryWidget::send(Api::SendOptions options) {
@@ -10969,7 +10989,7 @@ void HistoryWidget::editMessage(
 		// Just fix some strange inconsistency.
 		_send->clearState();
 	}
-	if (!_editMsgId) {
+	if (!_editMsgId && !_draftHeldByRecording) {
 		const auto suggest = suggestOptions();
 		if (_replyTo || suggest.exists || !_field->empty()) {
 			_history->setLocalDraft(std::make_unique<Data::Draft>(

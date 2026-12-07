@@ -1593,6 +1593,7 @@ void ComposeControls::setHistory(SetHistoryArgs &&args) {
 	}
 	untrackThreadFieldVisibility();
 	unregisterDraftSources();
+	_draftHeldByRecording = Data::DraftKey::None();
 	_history = history;
 	_fieldDisabled = nullptr;
 	_topicRootId = args.topicRootId;
@@ -2596,7 +2597,9 @@ void ComposeControls::saveFieldToHistoryLocalDraft(bool save) {
 	const auto suggest = _currentSuggest
 		? _currentSuggest()
 		: SuggestOptions();
-	if (shouldShowRichDraftPreview()) {
+	if (key == _draftHeldByRecording) {
+		// The input field does not contain this draft yet.
+	} else if (shouldShowRichDraftPreview()) {
 		_history->clearDraft(key);
 	} else if (_preview && (id || suggest.exists || !_field->empty())) {
 		_history->setDraft(
@@ -3161,6 +3164,12 @@ int ComposeControls::shownStarsPerMessage() const {
 
 void ComposeControls::clearListenState() {
 	_voiceRecordBar->clearListenState();
+	const auto key = draftKey(DraftType::Normal);
+	if (_history
+		&& key != Data::DraftKey::None()
+		&& key == _draftHeldByRecording) {
+		applyDraft();
+	}
 }
 
 void ComposeControls::clearChosenStarsForMessage() {
@@ -3544,6 +3553,14 @@ bool ComposeControls::suppressSendAction() const {
 }
 
 void ComposeControls::fieldChanged() {
+	const auto key = draftKeyCurrent();
+	if (_history
+		&& key != Data::DraftKey::None()
+		&& key == _draftHeldByRecording
+		&& !_voiceRecordBar->isActive()) {
+		_draftHeldByRecording = Data::DraftKey::None();
+		_history->clearDraft(key);
+	}
 	if (_stashHintManager) {
 		const auto save = bool(_textUpdateEvents & TextUpdateEvent::SaveDraft);
 		const auto sendTyping = bool(
@@ -3735,6 +3752,9 @@ void ComposeControls::registerDraftSource() {
 			return;
 		}
 		const auto draft = [=] {
+			if (key == _draftHeldByRecording) {
+				return Storage::MessageDraftFrom(_history->draft(key));
+			}
 			return Storage::MessageDraft{
 				_header->getDraftReply(),
 				(_header->suggestOptions().exists
@@ -3882,6 +3902,7 @@ void ComposeControls::applyCloudDraft() {
 void ComposeControls::applyDraft(FieldHistoryAction fieldHistoryAction) {
 	Expects(_history != nullptr);
 	if (bypassNormalDraftHandling()) {
+		_draftHeldByRecording = Data::DraftKey::None();
 		clearFieldText(0, fieldHistoryAction);
 		if (_preview) {
 			_preview->apply({ .removed = true });
@@ -3890,8 +3911,13 @@ void ComposeControls::applyDraft(FieldHistoryAction fieldHistoryAction) {
 		return;
 	}
 	if (_voiceRecordBar->isActive()) {
+		const auto key = draftKey(DraftType::Normal);
+		_draftHeldByRecording = _history->draft(key)
+			? key
+			: Data::DraftKey::None();
 		return;
 	}
+	_draftHeldByRecording = Data::DraftKey::None();
 
 	const auto editDraft = _history->draft(draftKey(DraftType::Edit));
 	const auto richDraft = (!editDraft && shouldShowRichDraftPreview())
