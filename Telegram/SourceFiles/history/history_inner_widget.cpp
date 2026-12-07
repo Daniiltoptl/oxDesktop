@@ -2787,6 +2787,11 @@ void HistoryInner::mouseDoubleClickEvent(QMouseEvent *e) {
 			}
 		}
 	}
+	if (ClickHandler::getPressed() && !hasSelectedItems()) {
+		// The first click has activated the link, the second one does not.
+		ClickHandler::unpressed();
+		mouseActionCancel();
+	}
 }
 
 void HistoryInner::toggleFavoriteReaction(not_null<Element*> view) const {
