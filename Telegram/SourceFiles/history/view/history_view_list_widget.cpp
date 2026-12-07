@@ -73,6 +73,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/effects/message_sending_animation_controller.h"
 #include "ui/effects/path_shift_gradient.h"
 #include "ui/effects/reaction_fly_animation.h"
+#include "ui/text/text_extended_data.h"
 #include "ui/chat/chat_theme.h"
 #include "ui/chat/chat_style.h"
 #include "ui/painter.h"
@@ -3933,11 +3934,7 @@ void ListWidget::mouseDoubleClickEvent(QMouseEvent *e) {
 		default: break;
 		}
 	}
-	if (ClickHandler::getPressed() && !inSelectionMode().inSelectionMode) {
-		// The first click has activated the link, the second one does not.
-		ClickHandler::unpressed();
-		mouseActionCancel();
-	}
+	_doubleClickPress = _clickActivated;
 }
 
 void ListWidget::toggleFavoriteReaction(not_null<Element*> view) const {
@@ -4761,6 +4758,7 @@ void ListWidget::clearDragSelection() {
 void ListWidget::mouseActionStart(
 		const QPoint &globalPosition,
 		Qt::MouseButton button) {
+	_doubleClickPress = false;
 	mouseActionUpdate(globalPosition);
 	if (button != Qt::LeftButton) {
 		return;
@@ -4943,9 +4941,17 @@ void ListWidget::mouseActionFinish(
 
 	_wasSelectedText = false;
 
-	if (_mouseAction == MouseAction::Dragging || needItemSelectionToggle) {
+	// A double click's release activates nothing if its first click did
+	// (a file's save is not cancelled), and its press still drags (a voice
+	// message seeks). A spoiler revealed lets the second click open its link.
+	if (_mouseAction == MouseAction::Dragging
+		|| needItemSelectionToggle
+		|| base::take(_doubleClickPress)) {
 		activated = nullptr;
-	} else if (activated) {
+	}
+	_clickActivated = activated
+		&& !dynamic_cast<Ui::Text::SpoilerClickHandler*>(activated.get());
+	if (activated) {
 		mouseActionCancel();
 		ActivateClickHandler(window(), activated, {
 			button,

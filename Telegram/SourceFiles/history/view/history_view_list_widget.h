@@ -1023,6 +1023,8 @@ private:
 	CursorState _mouseCursorState = CursorState();
 	TextState _mouseTextAnchor;
 	bool _pressWasInactive = false;
+	bool _clickActivated = false;
+	bool _doubleClickPress = false;
 	bool _overSenderUserpic = false;
 	bool _mouseActive = false;
 
