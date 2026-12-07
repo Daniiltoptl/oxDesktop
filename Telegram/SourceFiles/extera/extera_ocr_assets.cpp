@@ -172,7 +172,7 @@ struct Component {
 
 [[nodiscard]] QString FormatEta(qint64 seconds) {
 	if (seconds <= 0 || seconds > 24 * 3600) {
-		return u"вЂ”"_q;
+		return u"—"_q;
 	}
 	const auto minutes = seconds / 60;
 	const auto rest = seconds % 60;
