@@ -4,7 +4,7 @@
 <p align="center"><a href="https://github.com/nanodevmc/oxDesktop/releases"><img src="https://img.shields.io/github/v/release/nanodevmc/oxDesktop?label=Релиз&amp;color=6750a4&amp;style=for-the-badge" alt="release"></a> <a href="https://t.me/oxDesktop"><img src="https://img.shields.io/badge/Telegram-сообщество-386a9f?style=for-the-badge&amp;logo=telegram" alt="Сообщество"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/GPL--3.0-открытый%20код-285e55?style=for-the-badge" alt="GPL-3.0"></a></p>
 <p align="center"><a href="README.md">English</a> · <strong>Русский</strong> · <a href="https://github.com/nanodevmc/oxDesktop/releases">Скачать</a> · <a href="https://t.me/oxDesktop_Cl">Новости</a></p>
 
-<p align="center"><img src="docs/assets/readme-expressive.svg" width="100%" alt="Выразительный чат с полупрозрачной панелью ввода"></p>
+<p align="center"><img src="docs/assets/readme-expressive.svg" width="100%" alt="Бренд oxDesktop и предварительный просмотр чата с настройками темы и плагинов"></p>
 
 ## Чат, который хочется настроить под себя
 
