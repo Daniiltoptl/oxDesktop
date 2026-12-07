@@ -220,7 +220,6 @@ struct Instance::Inner::Private {
 	const AVCodec *codec = nullptr;
 	AVCodecContext *codecContext = nullptr;
 	int channels = 0;
-	bool opened = false;
 	bool processing = false;
 
 	int srcSamples = 0;
@@ -375,7 +374,6 @@ bool Instance::Inner::initializeFFmpeg() {
 	}
 	d->fmtContext->pb = d->ioContext;
 	d->fmtContext->flags |= AVFMT_FLAG_CUSTOM_IO;
-	d->opened = true;
 
 	// Add audio stream
 	d->codec = avcodec_find_encoder(fmt->audio_codec);
@@ -482,9 +480,9 @@ void Instance::Inner::freeFFmpeg() {
 		swr_free(&d->swrContext);
 		d->swrContext = nullptr;
 	}
-	if (d->opened) {
-		avformat_close_input(&d->fmtContext);
-		d->opened = false;
+	if (d->fmtContext) {
+		avformat_free_context(d->fmtContext);
+		d->fmtContext = nullptr;
 	}
 	if (d->ioContext) {
 		av_freep(&d->ioContext->buffer);
@@ -492,10 +490,6 @@ void Instance::Inner::freeFFmpeg() {
 		d->ioBuffer = nullptr;
 	} else if (d->ioBuffer) {
 		av_freep(&d->ioBuffer);
-	}
-	if (d->fmtContext) {
-		avformat_free_context(&d->fmtContext);
-		d->fmtContext = nullptr;
 	}
 	d->fmt = nullptr;
 	d->stream = nullptr;
