@@ -911,8 +911,6 @@ def _worker_finished(record, worker, failure, clean_exit, stop):
             _activate(record)
         elif is_enabled(record.id):
             record.error = "OXD_PLUGIN_SAFE_MODE"
-        else:
-            record.error = None
     elif clean_exit:
         record.error = "Isolated plugin worker exited."
         _set_enabled_state(record.id, False)
@@ -1046,6 +1044,7 @@ def _deactivate(record):
         oxd_elyx.unload(record.id)
     sys.modules.pop(record.id, None)
     sys.modules.pop("plugin_" + record.id, None)
+    return worker_still_stopping
 
 
 def load_all():
@@ -1600,6 +1599,20 @@ def _install(args):
         oxd_elyx.canonical_extension(path) if oxd_elyx.is_elyx(path)
         else ".py" if worker_mode else ".plugin")
     target = os.path.join(PLUGINS_DIR, meta["id"] + extension)
+    old = _records.get(meta["id"])
+    if old:
+        # Do not let an install replace the Record while its previous worker
+        # is still being torn down. Otherwise the completion callback loses
+        # ownership identity and the new worker can overlap the old process.
+        if old.worker_thread is not None:
+            _set_enabled_state(old.id, False)
+        if _deactivate(old):
+            old.error = "Plugin worker is still shutting down; retry installation."
+            try:
+                _extera.plugins_changed()
+            except Exception:
+                pass
+            return old.info()
     for other in (".plugin", ".elyx", ".eaf", ".py"):
         stale = os.path.join(PLUGINS_DIR, meta["id"] + other)
         if other != extension and os.path.exists(stale):
@@ -1607,9 +1620,6 @@ def _install(args):
                 os.remove(stale)
             except OSError:
                 pass
-    old = _records.get(meta["id"])
-    if old:
-        _deactivate(old)
     if os.path.abspath(path) != os.path.abspath(target):
         shutil.copyfile(path, target)
     record = Record(target, meta)

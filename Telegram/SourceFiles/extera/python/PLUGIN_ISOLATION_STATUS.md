@@ -101,6 +101,10 @@ references until the completion callback confirms teardown, and a re-enabled
 plugin is restarted only after that callback. The completion callback handles
 host-requested shutdown before normal worker exit: a clean shutdown frame from
 the old worker no longer clears the enabled state before a requested restart.
+The install/update path also leaves the existing record and plugin files in
+place when a prior worker has not exited within the join window; it disables
+that entry and reports that installation can be retried after teardown. This
+prevents losing callback ownership or starting an overlapping replacement.
 This is source-reviewed only; the rapid-toggle and failed-close scenarios
 remain runtime checks.
 
