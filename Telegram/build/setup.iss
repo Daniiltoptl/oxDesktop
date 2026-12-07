@@ -1,7 +1,7 @@
 #define MyAppShortName "oxDesktop"
 #define MyAppName "oxDesktop"
 #define MyAppPublisher "oxDesktop"
-#define MyAppURL "https://exteradesktop.xyz"
+#define MyAppURL "https://github.com/nanodevmc/oxDesktop"
 #define MyAppExeName "oxDesktop.exe"
 #define MyAppId "7D324782-E0D8-4A3C-BCF8-ECABD916542F"
 #define CurrentYear GetDateTimeString('yyyy','','')
