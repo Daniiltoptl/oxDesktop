@@ -153,16 +153,22 @@ def _verify_os_boundary():
             # TokenCapabilities = 30; the no-network profile has no optional
             # capabilities. Reject profiles that grant any capability.
             needed = wintypes.DWORD()
-            advapi32.GetTokenInformation(token, 30, None, 0, ctypes.byref(needed))
-            if needed.value:
-                groups = ctypes.create_string_buffer(needed.value)
-                if not advapi32.GetTokenInformation(
-                    token, 30, groups, needed.value, ctypes.byref(needed)
-                ):
-                    raise PermissionError("worker capability list cannot be inspected")
-                count = ctypes.cast(groups, ctypes.POINTER(wintypes.DWORD)).contents.value
-                if count:
-                    raise PermissionError("worker AppContainer has optional capabilities")
+            ctypes.set_last_error(0)
+            capability_query_ok = advapi32.GetTokenInformation(
+                token, 30, None, 0, ctypes.byref(needed))
+            query_error = ctypes.get_last_error()
+            if (capability_query_ok or query_error != 122
+                    or needed.value < ctypes.sizeof(wintypes.DWORD)
+                    or needed.value > 64 * 1024):
+                raise PermissionError("worker capability list size cannot be verified")
+            groups = ctypes.create_string_buffer(needed.value)
+            if not advapi32.GetTokenInformation(
+                token, 30, groups, needed.value, ctypes.byref(needed)
+            ) or needed.value < ctypes.sizeof(wintypes.DWORD):
+                raise PermissionError("worker capability list cannot be inspected")
+            count = ctypes.cast(groups, ctypes.POINTER(wintypes.DWORD)).contents.value
+            if count:
+                raise PermissionError("worker AppContainer has optional capabilities")
             in_job = wintypes.BOOL()
             if not kernel32.IsProcessInJob(kernel32.GetCurrentProcess(), None, ctypes.byref(in_job)) or not in_job.value:
                 raise PermissionError("worker is not assigned to a Job Object")

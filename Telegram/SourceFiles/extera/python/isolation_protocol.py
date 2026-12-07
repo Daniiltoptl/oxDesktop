@@ -33,7 +33,7 @@ def _json_bytes(value: Any) -> bytes:
             allow_nan=False,
             separators=(",", ":"),
         ).encode("utf-8")
-    except (TypeError, ValueError, UnicodeError) as error:
+    except (TypeError, ValueError, UnicodeError, RecursionError) as error:
         raise ProtocolError("message is not valid JSON data") from error
     if len(encoded) > MAX_FRAME_BYTES:
         raise ProtocolError("message exceeds IPC frame limit")
@@ -74,7 +74,7 @@ def decode_frame(data: bytes) -> Dict[str, Any]:
         )
     except ProtocolError:
         raise
-    except (UnicodeError, json.JSONDecodeError) as error:
+    except (UnicodeError, json.JSONDecodeError, RecursionError) as error:
         raise ProtocolError("invalid JSON frame") from error
     if not isinstance(decoded, dict):
         raise ProtocolError("IPC message must be an object")
@@ -104,7 +104,7 @@ def _validate_request_args(capability: str, args: Any) -> None:
                 args["value"], ensure_ascii=False, allow_nan=False,
                 separators=(",", ":"),
             ).encode("utf-8")
-        except (TypeError, ValueError, UnicodeError) as error:
+        except (TypeError, ValueError, UnicodeError, RecursionError) as error:
             raise ProtocolError("setting value is not JSON data") from error
         if len(value_bytes) > MAX_SETTING_VALUE_BYTES:
             raise ProtocolError("setting value exceeds limit")

@@ -363,8 +363,10 @@ def _read_plugin_snapshot(path, plugin_root):
         )
         try:
             info = os.fstat(descriptor)
-            if not stat.S_ISREG(info.st_mode) or info.st_size > _MAX_PLUGIN_SOURCE:
-                raise IsolationUnavailable("plugin source is not a bounded regular file")
+            if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                    or info.st_size > _MAX_PLUGIN_SOURCE):
+                raise IsolationUnavailable(
+                    "plugin source is not a singly-linked bounded regular file")
             chunks = []
             remaining = _MAX_PLUGIN_SOURCE + 1
             while remaining:
