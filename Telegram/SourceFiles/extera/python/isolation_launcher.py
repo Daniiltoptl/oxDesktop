@@ -352,7 +352,15 @@ def _read_plugin_snapshot(path, plugin_root):
             child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
             os.close(directory)
             directory = child
-        descriptor = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW, dir_fd=directory)
+        # A plugin entry point can be replaced with a FIFO or another special
+        # file between manager operations. Opening a FIFO read-only can block
+        # the client before fstat() gets a chance to reject it. O_NONBLOCK is
+        # ignored for regular files and keeps the snapshot step fail-fast for
+        # special files.
+        descriptor = os.open(
+            parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+            dir_fd=directory,
+        )
         try:
             info = os.fstat(descriptor)
             if not stat.S_ISREG(info.st_mode) or info.st_size > _MAX_PLUGIN_SOURCE:
