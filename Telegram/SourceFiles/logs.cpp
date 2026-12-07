@@ -395,6 +395,23 @@ bool DebugModeEnabled = false;
 	}
 }
 
+// Every launch archives the previous logs, so keep the newest ones only.
+// The cap is generous enough to cover several crash/restart cycles.
+constexpr auto kMaxArchivedLogs = 50;
+
+void PruneArchivedLogs(const QString &archiveDir) {
+	auto dir = QDir(archiveDir);
+	const auto list = dir.entryInfoList(
+		QDir::Files | QDir::NoDotAndDotDot,
+		QDir::Time); // Newest first.
+	for (auto i = kMaxArchivedLogs; i < list.size(); ++i) {
+		if (!QFile::remove(list[i].absoluteFilePath())) {
+			LOG(("Could not prune archived log '%1'"
+				).arg(list[i].absoluteFilePath()));
+		}
+	}
+}
+
 } // namespace
 
 bool PreservePreviousLog(const QString &path) {
@@ -424,6 +441,7 @@ bool PreservePreviousLog(const QString &path) {
 		auto current = QFile(path);
 		if (current.rename(backup)) {
 			LOG(("Preserved previous log as '%1'").arg(backup));
+			PruneArchivedLogs(archiveDir);
 			return true;
 		}
 		const auto renameError = current.errorString();
@@ -434,6 +452,7 @@ bool PreservePreviousLog(const QString &path) {
 			if (current.remove()) {
 				LOG(("Copied previous log to '%1' after rename failed: %2")
 					.arg(backup, renameError));
+				PruneArchivedLogs(archiveDir);
 				return true;
 			}
 			LOG(("Archived previous log to '%1' but could not remove '%2': %3")
