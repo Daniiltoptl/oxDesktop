@@ -1212,9 +1212,13 @@ stage('ffmpeg', """
 depends:cache_keys/opus
 depends:patches/ffmpeg/*.patch
 win:
-    for /f "delims=" %%i in ('dir /b /a-d /on ..\\patches\\ffmpeg\\*.patch') do (git apply "..\\patches\\ffmpeg\\%%i" || exit /b 1)
+    for /f "delims=" %%i in ('dir /b /a-d /on ..\\patches\\ffmpeg\\*.patch') do (git apply --check "..\\patches\\ffmpeg\\%%i" 2>nul && (git apply "..\\patches\\ffmpeg\\%%i" || exit /b 1) || (git apply -R --check "..\\patches\\ffmpeg\\%%i" || exit /b 1))
 mac:
-    find ../patches/ffmpeg -type f -name '*.patch' -print0 | sort -z | xargs -0 git apply
+    # oxDesktop pins a newer FFmpeg release; skip upstream patches it already contains.
+    for p in $(find ../patches/ffmpeg -type f -name '*.patch' | sort); do
+        if git apply --check "$p" 2>/dev/null; then git apply "$p";
+        else git apply -R --check "$p"; fi
+    done
 win:
 depends:patches/ffmpeg.patch
     git apply ../patches/ffmpeg.patch
