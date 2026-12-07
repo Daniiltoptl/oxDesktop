@@ -2068,7 +2068,10 @@ VoiceRecordBar::VoiceRecordBar(
 , _lock(std::make_unique<RecordLock>(_outerContainer, _st.lock))
 , _level(std::make_unique<VoiceRecordButton>(_outerContainer, _st))
 , _cancel(std::make_unique<CancelButton>(this, _st, descriptor.recorderHeight))
-, _startTimer([=] { startRecording(); })
+, _startTimer([=] {
+	FocusComposer(parentWidget(), _outerContainer);
+	startRecording();
+})
 , _message(
 	st::historyRecordTextStyle,
 	(!descriptor.customCancelText.isEmpty()
@@ -2285,7 +2288,8 @@ void VoiceRecordBar::init() {
 
 	_lock->setClickedCallback([=] {
 		if (isListenState()) {
-			if (!applyListenTrimForResume()) {
+			if (_showAnimation.animating()
+				|| !applyListenTrimForResume()) {
 				return;
 			}
 			startRecording();
@@ -2391,6 +2395,7 @@ void VoiceRecordBar::init() {
 	}) | rpl::on_next([=] {
 		_listen->stopRequests(
 		) | rpl::take(1) | rpl::on_next([=] {
+			*_deleted = true;
 			hideAnimated();
 		}, _listen->lifetime());
 
@@ -2400,6 +2405,7 @@ void VoiceRecordBar::init() {
 	}, lifetime());
 
 	_cancel->setClickedCallback([=] {
+		*_deleted = true;
 		hideAnimated();
 	});
 
@@ -2541,6 +2547,9 @@ void VoiceRecordBar::startRecordingAndLock(bool round) {
 void VoiceRecordBar::startRecording() {
 	if (isRecording()) {
 		return;
+	}
+	if (!_paused.current()) {
+		_deleted = std::make_shared<bool>(false);
 	}
 	auto appearanceCallback = [=] {
 		if (_showAnimation.animating()) {
@@ -3078,12 +3087,15 @@ void VoiceRecordBar::drawMessage(QPainter &p, float64 recordActive) {
 }
 
 void VoiceRecordBar::requestToSendWithOptions(Api::SendOptions options) {
-	if (isListenState()) {
+	if (isListenState() && !_showAnimation.animating()) {
 		_listen->prepareSendAnimation();
 		if (!applyListenTrimForResume()) {
 			return;
 		}
 		const auto outdated = std::make_shared<bool>(false);
+		const auto deleted = _deleted
+			? _deleted
+			: std::make_shared<bool>(false);
 		if (peekTTLState()) {
 			options.ttlSeconds = std::numeric_limits<int>::max();
 		} else if (_ttlButton) {
@@ -3097,7 +3109,7 @@ void VoiceRecordBar::requestToSendWithOptions(Api::SendOptions options) {
 			.duration = _data.duration,
 			.options = options,
 			.video = !_data.minithumbs.isNull(),
-			.outdated = [=] { return *outdated; },
+			.outdated = [=] { return *deleted || *outdated; },
 		});
 	}
 }
@@ -3297,7 +3309,9 @@ void VoiceRecordBar::showDiscardBox(
 	if (!isActive() || _showAnimation.animating()) {
 		return;
 	}
-	auto sure = [=, callback = std::move(callback)](Fn<void()> &&close) {
+	auto sure = [=, deleted = _deleted, callback = std::move(callback)](
+			Fn<void()> &&close) {
+		*deleted = true;
 		if (animated == anim::type::instant) {
 			hideFast();
 			stopRecording(StopType::Cancel);
