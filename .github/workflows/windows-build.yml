@@ -97,7 +97,7 @@ jobs:
               # new C++ binary. CI, docs and installer-only changes can safely
               # package the last successful portable artifact.
               $cppDiff = @($rawDiff | Where-Object {
-                ($_ -match '^(Telegram/SourceFiles/|Telegram/Resources/|Telegram/ThirdParty/|Telegram/(lib_[^/]+|codegen)$|Telegram/(CMakeLists\.txt$|cmake/)|CMakeLists\.txt$|cmake/|tools/patch_qt_schannel\.py$|version\.(txt|h\.in)$|build_(linux|mac)\.sh$|build_win\.bat$)') -and
+                ($_ -match '^(Telegram/SourceFiles/|Telegram/Resources/|Telegram/ThirdParty/|Telegram/build/(prepare|patches)/|Telegram/(lib_[^/]+|codegen)$|Telegram/(CMakeLists\.txt$|cmake/)|CMakeLists\.txt$|cmake/|tools/patch_qt_schannel\.py$|version\.(txt|h\.in)$|build_(linux|mac)\.sh$|build_win\.bat$)') -and
                 ($_ -notmatch '^Telegram/SourceFiles/extera/rust/') -and
                 ($_ -notmatch '^Telegram/SourceFiles/extera/python/')
               })
@@ -143,7 +143,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          $archive = "oxDesktop-ThirdParty-win64-v3.7z"
+          $archive = "oxDesktop-ThirdParty-win64-v4.7z"
           $null = & gh release download ci-cache -R $env:GH_REPO --pattern "$archive.*" --dir . 2>&1
           $global:LASTEXITCODE = 0
           if ((Test-Path "$archive.001") -and (Test-Path "$archive.complete")) {
@@ -267,7 +267,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          $archive = "oxDesktop-ThirdParty-win64-v3.7z"
+          $archive = "oxDesktop-ThirdParty-win64-v4.7z"
           Write-Host "Packaging prebuilt libraries to $archive with solid LZMA2 (non-destructive file exclusion list)..."
           $excludes = @('.git', '*.pdb', '*.zip', '*.tar.gz', '*.tgz', '*.7z', '*.crate')
           $excludes | Set-Content -Path 'exclude_libs.txt' -Encoding utf8

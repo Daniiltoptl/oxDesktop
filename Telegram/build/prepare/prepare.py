@@ -1188,7 +1188,7 @@ stage('regex', """
 """)
 
 stage('ffmpeg', """
-    curl -L --retry 30 --retry-all-errors --speed-limit 300000 --speed-time 8 -o ffmpeg.tar.gz https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/refs/tags/n8.1.3
+    curl -L --retry 30 --retry-all-errors --speed-limit 300000 --speed-time 8 -o ffmpeg.tar.gz https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/refs/tags/n8.1.4
     mkdir ffmpeg
     tar -xzf ffmpeg.tar.gz -C ffmpeg --strip-components=1
     rm -f ffmpeg.tar.gz
