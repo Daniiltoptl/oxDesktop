@@ -266,6 +266,29 @@ Mixer *mixer() {
 	return Audio::MixerInstance;
 }
 
+// Account for samples mixed by the device but not yet heard by the user.
+ALint alGetSourceLatencyFrames(ALuint source, int32 frequency) {
+	static const auto hasSourceLatency = bool(
+		alIsExtensionPresent("AL_SOFT_source_latency"));
+	if (!hasSourceLatency) {
+		return 0;
+	}
+	static const auto getSourceLatency = reinterpret_cast<void(*)(
+			ALuint source,
+			ALenum param,
+			ALdouble *values
+		)>(alGetProcAddress("alGetSourcedvSOFT"));
+	if (!getSourceLatency) {
+		return 0;
+	}
+	ALdouble offsetLatency[2] = { 0., 0. };
+	getSourceLatency(
+		source,
+		alGetEnumValue("AL_SEC_OFFSET_LATENCY_SOFT"),
+		offsetLatency);
+	return ALint(std::max(offsetLatency[1], 0.) * frequency);
+}
+
 void Mixer::Track::createStream(AudioMsgId::Type type) {
 	alGenSources(1, &stream.source);
 	alSourcef(stream.source, AL_PITCH, 1.f);
@@ -628,7 +651,11 @@ void Mixer::resetFadeStartPosition(AudioMsgId::Type type, int positionInBuffered
 						|| IsStoppedAtEnd(track->state.state)));
 			positionInBuffered = stoppedAtEnd
 				? track->withSpeed.bufferedLength
-				: alSampleOffset;
+				: std::max<int64>(
+					alSampleOffset - alGetSourceLatencyFrames(
+						track->stream.source,
+						track->state.frequency),
+					-track->withSpeed.bufferedPosition);
 		} else {
 			positionInBuffered = 0;
 		}
@@ -1222,7 +1249,11 @@ int32 Fader::updateOnePlayback(Mixer::Track *track, bool &hasPlaying, bool &hasF
 				|| IsStoppedAtEnd(track->state.state)));
 	const auto positionInBuffered = stoppedAtEnd
 		? track->withSpeed.bufferedLength
-		: alSampleOffset;
+		: std::max<int64>(
+			alSampleOffset - alGetSourceLatencyFrames(
+				track->stream.source,
+				track->state.frequency),
+			-track->withSpeed.bufferedPosition);
 	const auto waitingForDataOld = track->state.waitingForData;
 	track->state.waitingForData = stoppedAtEnd
 		&& (track->state.state != State::Stopping);
