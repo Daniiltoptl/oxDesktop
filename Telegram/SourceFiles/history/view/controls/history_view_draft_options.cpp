@@ -238,6 +238,8 @@ PreviewWrap::PreviewWrap(
 			update();
 		}
 	}, lifetime());
+	session->downloaderTaskFinished(
+	) | rpl::on_next([=] { update(); }, lifetime());
 
 	session->data().viewResizeRequest(
 	) | rpl::on_next([=](not_null<Element*> view) {
