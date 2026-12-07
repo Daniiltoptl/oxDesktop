@@ -30,28 +30,48 @@ pub async fn relay(
     let mut down_bytes = 0u64;
     match backend.stream {
         BackendStream::Tcp(mut tcp) => {
-            if tcp.write_all(&relay.bytes).await.is_err() {
+            if let Err(error) = tcp.write_all(&relay.bytes).await {
+                logger.warn(format!(
+                    "[{peer}] {} relay handshake write failed: {error}",
+                    backend.description
+                )).await;
                 return;
             }
             let (mut tcp_read, mut tcp_write) = tcp.into_split();
+            let upload_logger = logger.clone();
+            let download_logger = logger.clone();
             let (up, down) = tokio::select! {
                 up = async {
                     let mut transferred = 0u64;
                     let mut buf = vec![0u8; 64 * 1024];
-                    loop { let n = match client_read.read(&mut buf).await { Ok(0) | Err(_) => break, Ok(n) => n };
+                    loop { let n = match client_read.read(&mut buf).await {
+                        Ok(0) => { upload_logger.info(format!("[{peer}] client upload reached EOF" )).await; break; },
+                        Err(error) => { upload_logger.warn(format!("[{peer}] client upload read failed: {error}")).await; break; },
+                        Ok(n) => n
+                    };
                         transferred += n as u64;
                         let mut clear = buf[..n].to_vec(); handshake.decrypt_from_client.apply_keystream(&mut clear);
-                        to_server.apply_keystream(&mut clear); if tcp_write.write_all(&clear).await.is_err() { break; }
+                        to_server.apply_keystream(&mut clear); if let Err(error) = tcp_write.write_all(&clear).await {
+                            upload_logger.warn(format!("[{peer}] client-to-backend write failed: {error}")).await;
+                            break;
+                        }
                     }
                     transferred
                 } => (up, 0),
                 down = async {
                     let mut transferred = 0u64;
                     let mut buf = vec![0u8; 64 * 1024];
-                    loop { let n = match tcp_read.read(&mut buf).await { Ok(0) | Err(_) => break, Ok(n) => n };
+                    loop { let n = match tcp_read.read(&mut buf).await {
+                        Ok(0) => { download_logger.info(format!("[{peer}] backend upload reached EOF" )).await; break; },
+                        Err(error) => { download_logger.warn(format!("[{peer}] backend read failed: {error}")).await; break; },
+                        Ok(n) => n
+                    };
                         transferred += n as u64;
                         let mut clear = buf[..n].to_vec(); from_server.apply_keystream(&mut clear);
-                        handshake.encrypt_to_client.apply_keystream(&mut clear); if client_write.write_all(&clear).await.is_err() { break; }
+                        handshake.encrypt_to_client.apply_keystream(&mut clear); if let Err(error) = client_write.write_all(&clear).await {
+                            download_logger.warn(format!("[{peer}] backend-to-client write failed: {error}")).await;
+                            break;
+                        }
                     }
                     transferred
                 } => (0, down),
@@ -70,6 +90,9 @@ pub async fn relay(
                 from_server,
                 &mut up_bytes,
                 &mut down_bytes,
+                logger.clone(),
+                peer,
+                &backend.description,
             )
             .await;
         }
@@ -87,28 +110,38 @@ async fn ws_relay(
     mut from_server: crate::protocol::Aes256Ctr,
     up_bytes: &mut u64,
     down_bytes: &mut u64,
+    logger: Logger,
+    peer: SocketAddr,
+    backend_description: &str,
 ) {
-    if ws
-        .send(Message::Binary(init.to_vec().into()))
-        .await
-        .is_err()
-    {
+    if let Err(error) = ws.send(Message::Binary(init.to_vec().into())).await {
+        logger.warn(format!(
+            "[{peer}] {} relay handshake send failed: {error}",
+            backend_description
+        )).await;
         return;
     }
     let (sink, mut source) = ws.split();
     let sink = Arc::new(Mutex::new(sink));
     let mut splitter = MsgSplitter::new(handshake.transport);
+    let upload_logger = logger.clone();
+    let download_logger = logger;
+    let backend_description = backend_description.to_string();
     let upload = async {
         let mut buf = vec![0u8; 64 * 1024];
         let mut pulse = tokio::time::interval(Duration::from_secs(25));
         pulse.tick().await;
         loop {
             let res = tokio::select! { r = client_read.read(&mut buf) => r, _ = pulse.tick() => {
-                if sink.lock().await.send(Message::Ping(Vec::new().into())).await.is_err() { break; }
+                if let Err(error) = sink.lock().await.send(Message::Ping(Vec::new().into())).await {
+                    upload_logger.warn(format!("[{peer}] {} websocket ping failed: {error}", backend_description)).await;
+                    break;
+                }
                 continue;
             }};
             let n = match res {
-                Ok(0) | Err(_) => break,
+                Ok(0) => { upload_logger.info(format!("[{peer}] client upload reached EOF" )).await; break; },
+                Err(error) => { upload_logger.warn(format!("[{peer}] client upload read failed: {error}")).await; break; },
                 Ok(n) => n,
             };
             *up_bytes += n as u64;
@@ -117,26 +150,32 @@ async fn ws_relay(
             let mut encrypted = clear.clone();
             to_server.apply_keystream(&mut encrypted);
             for part in splitter.split(&encrypted, &clear) {
-                if sink
+                if let Err(error) = sink
                     .lock()
                     .await
                     .send(Message::Binary(part.into()))
                     .await
-                    .is_err()
                 {
+                    upload_logger.warn(format!("[{peer}] client-to-websocket write failed: {error}")).await;
                     return;
                 }
             }
         }
         for tail in splitter.flush() {
-            let _ = sink.lock().await.send(Message::Binary(tail.into())).await;
+            if let Err(error) = sink.lock().await.send(Message::Binary(tail.into())).await {
+                upload_logger.warn(format!("[{peer}] websocket tail flush failed: {error}")).await;
+                break;
+            }
         }
     };
     let download = async {
         while let Some(result) = source.next().await {
             let msg = match result {
                 Ok(m) => m,
-                Err(_) => break,
+                Err(error) => {
+                    download_logger.warn(format!("[{peer}] {} websocket read failed: {error}", backend_description)).await;
+                    break;
+                },
             };
             match msg {
                 Message::Binary(bytes) => {
@@ -144,16 +183,21 @@ async fn ws_relay(
                     let mut clear = bytes.to_vec();
                     from_server.apply_keystream(&mut clear);
                     handshake.encrypt_to_client.apply_keystream(&mut clear);
-                    if client_write.write_all(&clear).await.is_err() {
+                    if let Err(error) = client_write.write_all(&clear).await {
+                        download_logger.warn(format!("[{peer}] websocket-to-client write failed: {error}")).await;
                         break;
                     }
                 }
                 Message::Ping(bytes) => {
-                    if sink.lock().await.send(Message::Pong(bytes)).await.is_err() {
+                    if let Err(error) = sink.lock().await.send(Message::Pong(bytes)).await {
+                        download_logger.warn(format!("[{peer}] websocket pong failed: {error}")).await;
                         break;
                     }
                 }
-                Message::Close(_) => break,
+                Message::Close(_) => {
+                    download_logger.info(format!("[{peer}] {} websocket sent close frame", backend_description)).await;
+                    break;
+                },
                 _ => {}
             }
         }
