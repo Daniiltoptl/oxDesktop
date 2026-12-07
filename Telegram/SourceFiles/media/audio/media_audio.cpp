@@ -25,6 +25,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include <al.h>
 #include <alc.h>
+#include <cstring>
 
 Q_DECLARE_METATYPE(AudioMsgId);
 Q_DECLARE_METATYPE(VoiceWaveform);
@@ -1554,6 +1555,16 @@ public:
 		return _coverFormat;
 	}
 
+	[[nodiscard]] bool isOggOpus() const {
+		const auto params = fmtContext->streams[streamId]->codecpar;
+		const auto channels = params->ch_layout.nb_channels;
+		return (fmtContext->nb_streams == 1)
+			&& (std::strcmp(fmtContext->iformat->name, "ogg") == 0)
+			&& (params->codec_id == AV_CODEC_ID_OPUS)
+			&& (channels >= 1)
+			&& (channels <= 2);
+	}
+
 	ReadResult readMore() override {
 		DEBUG_LOG(("Audio Read Error: should not call this"));
 		return ReadError::Other;
@@ -1583,6 +1594,7 @@ Ui::PreparedFileInformation PrepareForSending(
 		result.title = reader.title();
 		result.performer = reader.performer();
 		result.cover = reader.cover();
+		result.isOggOpus = reader.isOggOpus();
 	}
 	return { .media = result };
 }
@@ -1639,14 +1651,18 @@ public:
 				break;
 			}
 			Assert(v::is<bytes::const_span>(result));
-			const auto sampleBytes = v::get<bytes::const_span>(result);
+			const auto pcm = v::get<bytes::const_span>(result);
+			const auto remaining = countbytes - processed;
+			const auto length = int64(pcm.size());
+			const auto size = std::min(length, remaining);
+			const auto sampleBytes = pcm.subspan(0, size);
 			Assert(!sampleBytes.empty());
 			if (fmt == AL_FORMAT_MONO8 || fmt == AL_FORMAT_STEREO8) {
 				Media::Audio::IterateSamples<uchar>(sampleBytes, callback);
 			} else if (fmt == AL_FORMAT_MONO16 || fmt == AL_FORMAT_STEREO16) {
 				Media::Audio::IterateSamples<int16>(sampleBytes, callback);
 			}
-			processed += sampleBytes.size();
+			processed += size;
 		}
 		if (sumbytes > 0 && finePeaks.size() < kFineCount) {
 			finePeaks.push_back(peak);

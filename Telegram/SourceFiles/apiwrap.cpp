@@ -4436,7 +4436,10 @@ void ApiWrap::sendFiles(
 		}
 	}
 	if (album
-		&& ranges::any_of(list.files, &Ui::PreparedFile::ttlSeconds)) {
+		&& (ranges::any_of(list.files, &Ui::PreparedFile::ttlSeconds)
+			|| ranges::any_of(
+				list.files,
+				&Ui::PreparedFile::sendAsVoice))) {
 		album = nullptr;
 	}
 	const auto to = FileLoadTaskOptions(action);
@@ -4457,6 +4460,9 @@ void ApiWrap::sendFiles(
 			: SendMediaType::File;
 		const auto forceFile = (type == SendMediaType::File)
 			&& (file.type == Ui::PreparedFile::Type::Video);
+		const auto uploadType = file.sendAsVoice
+			? SendMediaType::Audio
+			: uploadWithType;
 		auto fileTo = to;
 		if (file.ttlSeconds && !fileTo.options.scheduled) {
 			fileTo.options.ttlSeconds = file.ttlSeconds;
@@ -4483,7 +4489,7 @@ void ApiWrap::sendFiles(
 					.idOverride = 0,
 				})
 				: nullptr),
-			.type = uploadWithType,
+			.type = uploadType,
 			.to = fileTo,
 			.caption = std::move(file.caption),
 			.spoiler = file.spoiler,
