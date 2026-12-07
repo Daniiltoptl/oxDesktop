@@ -336,6 +336,8 @@ private:
 
 	void setupMediaDevices();
 	void setupOutgoingVideo();
+	void startScreenAudio();
+	void stopScreenAudio();
 	void updateRemoteMediaState(
 		tgcalls::AudioState audio,
 		tgcalls::VideoState video);
