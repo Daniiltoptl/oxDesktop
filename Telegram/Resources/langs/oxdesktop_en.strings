@@ -402,7 +402,7 @@
 "lng_oxd_badge_about" = "A personal badge next to your name for all oxDesktop users.";
 "lng_oxd_auto_update" = "Automatic Updates";
 "lng_oxd_auto_update_install" = "Download and Install";
-"lng_oxd_auto_update_download" = "Download Only";
+"lng_oxd_auto_update_download" = "Download and notify to confirm install";
 "lng_oxd_auto_update_off" = "Off";
 "lng_oxd_donate" = "Support the Project";
 "lng_oxd_donate_ton" = "TON";

@@ -418,7 +418,7 @@
 "lng_oxd_donate_about" = "Пожертвования идут на разработку oxDesktop.";
 "lng_oxd_auto_update" = "Автообновление";
 "lng_oxd_auto_update_install" = "Скачивать и устанавливать";
-"lng_oxd_auto_update_download" = "Только скачивать";
+"lng_oxd_auto_update_download" = "Скачивать и уведомлять для подтверждения установки";
 "lng_oxd_auto_update_off" = "Выключено";
 "lng_oxd_badge_title" = "Бейдж oxDesktop";
 "lng_oxd_badge_notice" = "Значок сообщества oxDesktop. Отображается только в oxDesktop и не является верификацией Telegram.";

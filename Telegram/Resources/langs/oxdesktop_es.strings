@@ -387,7 +387,7 @@
 "lng_oxd_badge_about" = "Una insignia personal junto a tu nombre para todos los usuarios de oxDesktop.";
 "lng_oxd_auto_update" = "Actualizaciones automáticas";
 "lng_oxd_auto_update_install" = "Descargar e instalar";
-"lng_oxd_auto_update_download" = "Solo descargar";
+"lng_oxd_auto_update_download" = "Descargar y avisar para confirmar la instalación";
 "lng_oxd_auto_update_off" = "Apagado";
 "lng_oxd_donate" = "Apoyar el proyecto";
 "lng_oxd_donate_copied" = "Dirección copiada al portapapeles.";
