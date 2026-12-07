@@ -2423,11 +2423,10 @@ void GroupCall::handlePossibleCreateOrJoinResponse(
 
 void GroupCall::applyJoinUpdates(const MTPUpdates &updates) {
 	_peer->session().api().applyUpdates(updates);
-	Api::ForEachUpdate(updates, [&](const MTPUpdate &update) {
-		if (update.type() == mtpc_updateGroupCallConnection) {
-			handlePossibleCreateOrJoinResponse(
-				update.c_updateGroupCallConnection());
-		}
+	Api::PerformForUpdate<MTPDupdateGroupCallConnection>(
+		updates,
+		[&](const MTPDupdateGroupCallConnection &update) {
+			handlePossibleCreateOrJoinResponse(update);
 	});
 }
 
