@@ -12,6 +12,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/send_files_box.h"
 #include "chat_helpers/compose/compose_show.h"
 #include "core/application.h"
+#include "core/core_settings.h"
 #include "data/data_changes.h"
 #include "data/data_chat_participant_status.h"
 #include "data/data_peer.h"
@@ -47,10 +48,10 @@ void FillStashMenu(
 			silent
 				? tr::lng_send_silent_message(tr::now)
 				: tr::lng_context_send_message(tr::now),
-			[=] { send({ .silent = silent }); },
+			[=] { send(Api::SendOptions{ .silent = silent }); },
 			silent
 				? &st::defaultComposeIcons.menuMute
-				: &st::defaultComposeIcons.menuSend);
+				: &st::menuIconSend);
 	}
 	if (type == Type::Scheduled
 		|| type == Type::ScheduledToUser
