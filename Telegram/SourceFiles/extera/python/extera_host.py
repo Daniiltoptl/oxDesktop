@@ -898,13 +898,17 @@ def _worker_finished(record, worker, failure, clean_exit, stop):
     record.worker_thread = None
     record.worker_stop = None
     record.worker_starting = False
-    if failure and not was_stopping:
+    if failure:
         record.error = failure
         _set_enabled_state(record.id, False)
         log("plugin %s worker stopped: %s" % (record.id, failure))
     elif clean_exit:
         record.error = "Isolated plugin worker exited."
         _set_enabled_state(record.id, False)
+    elif was_stopping and is_enabled(record.id) and not _safe_mode:
+        # A quick re-enable can arrive while the prior worker is still
+        # shutting down. Start its replacement only after close() completed.
+        _activate(record)
     try:
         _extera.plugins_changed()
     except Exception:
@@ -1006,12 +1010,20 @@ def _deactivate(record):
     if record.worker_stop is not None:
         record.worker_stop.set()
     worker_thread = record.worker_thread
+    worker_still_stopping = False
     if worker_thread is not None and worker_thread is not threading.current_thread():
         worker_thread.join(timeout=0.75)
-    record.worker = None
-    record.worker_thread = None
-    record.worker_stop = None
-    record.worker_starting = False
+        worker_still_stopping = worker_thread.is_alive()
+    if worker_still_stopping:
+        # Keep the run identity until its worker.close() callback confirms
+        # process teardown. This prevents a rapid re-enable from launching a
+        # second worker while the old process may still be alive.
+        log("plugin %s worker is still stopping" % record.id)
+    else:
+        record.worker = None
+        record.worker_thread = None
+        record.worker_stop = None
+        record.worker_starting = False
     if record.instance is not None:
         try:
             with _plugin_context(record.id):

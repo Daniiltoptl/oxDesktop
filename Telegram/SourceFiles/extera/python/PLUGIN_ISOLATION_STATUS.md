@@ -94,6 +94,13 @@ stage/profile if exit cannot be confirmed. This is fail-safe against deleting
 files still in use, but leaves an orphaned private stage/profile for manual
 cleanup; no runtime failure-path test has exercised it.
 
+Static review found a manager-side disable/re-enable race as well: after a
+750 ms join timeout, `_deactivate()` used to discard the worker identity even
+though its process teardown could still be running. It now retains the worker
+references until the completion callback confirms teardown, and a re-enabled
+plugin is restarted only after that callback. This is source-reviewed only;
+the rapid-toggle and failed-close scenarios remain runtime checks.
+
 ## Linux runtime checks still required (not run)
 
 1. **Filesystem:** confirm access to `$HOME`, `.ssh`, client data, neighboring
@@ -160,8 +167,8 @@ prerequisite for any support claim.
    confirm the launch exception path retains the stage/profile when exit is
    unknown and document a safe orphan cleanup procedure after verifying the
    PID is gone. During rapid disable/re-enable, confirm the prior worker has
-   exited before a replacement starts, and surface any teardown failure
-   instead of silently ignoring a stale worker callback.
+   exited before a replacement starts, the enabled state is reconciled after
+   teardown, and any close failure is visible instead of silently ignored.
 
 Run these checks as an ordinary unprivileged Windows user in a disposable
 test environment using a separate harness/checkout. Do not run the plugin or
