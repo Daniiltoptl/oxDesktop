@@ -5,7 +5,9 @@ SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 
 ENV LANG=C.UTF-8
 ENV TOOLSET=gcc-toolset-15
-ENV PATH=/opt/rh/$TOOLSET/root/usr/bin:$PATH
+ENV RUSTUP_HOME=/usr/src/rustup
+ENV CARGO_HOME=/usr/src/cargo
+ENV PATH=$CARGO_HOME/bin:/opt/rh/$TOOLSET/root/usr/bin:$PATH
 ENV LIBRARY_PATH=/opt/rh/$TOOLSET/root/usr/lib64:/opt/rh/$TOOLSET/root/usr/lib:/usr/local/lib64:/usr/local/lib:/lib64:/lib:/usr/lib64:/usr/lib
 ENV LD_LIBRARY_PATH=$LIBRARY_PATH
 ENV PKG_CONFIG_PATH=/opt/rh/$TOOLSET/root/usr/lib64/pkgconfig:/opt/rh/$TOOLSET/root/usr/lib/pkgconfig:/usr/local/lib64/pkgconfig:/usr/local/lib/pkgconfig:/usr/local/share/pkgconfig
@@ -79,6 +81,13 @@ ENV CCACHE_MAXSIZE=20G
 ENV CMAKE_GENERATOR=Ninja
 ENV CMAKE_BUILD_TYPE=None
 ENV CMAKE_BUILD_PARALLEL_LEVEL='{{ JOBS }}'
+ENV CARGO_BUILD_JOBS='{{ JOBS or "default" }}'
+ENV CARGO_PROFILE_RELEASE_DEBUG='{% if DEBUG %}full{% else %}none{% endif %}'
+ENV CARGO_PROFILE_RELEASE_OPT_LEVEL='{% if MINSIZE %}z{% else %}3{% endif %}'
+ENV CARGO_PROFILE_RELEASE_LTO='{% if LTO %}thin{% else %}off{% endif %}'
+ENV CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
+ENV CARGO_PROFILE_RELEASE_PANIC=unwind
+ENV RUSTFLAGS='{% if DEBUG %}-Cllvm-args=-dwarf64{% endif %}'
 
 ENV SOURCE_DATE_EPOCH=1
 
@@ -997,15 +1006,12 @@ RUN --mount=type=cache,target=/usr/src/cargo/registry \
 	--mount=type=cache,target=/var/cache/tdesktop_rust,sharing=locked \
 	<<EOF
 RUST_TOOLCHAIN=1.96.1
-export RUSTUP_HOME=/usr/src/rustup
-export CARGO_HOME=/usr/src/cargo
 export CARGO_TARGET_DIR=/var/cache/tdesktop_rust
-export CARGO_BUILD_JOBS={{ JOBS or "default" }}
 wget -O rustup-init.sh https://sh.rustup.rs
 sh rustup-init.sh -y --no-modify-path --profile minimal --default-toolchain $RUST_TOOLCHAIN
 rm rustup-init.sh
 export RUSTUP_TOOLCHAIN=$RUST_TOOLCHAIN
-export PATH=$CARGO_HOME/bin:$PATH
+strip --strip-debug $(rustc --print target-libdir)/*.rlib
 export DESTDIR=/usr/src/tdesktop_rust-cache
 git init tlottie
 cd tlottie
@@ -1030,10 +1036,6 @@ cargo add --path ../tlottie --features c-api
 cargo add --path ../wallet-engine
 cargo rustc --lib --release \
 	--crate-type staticlib --crate-type cdylib \
-	--config "profile.release.opt-level={% if MINSIZE %}'z'{% else %}3{% endif %}" \
-	--config "profile.release.lto='{% if LTO %}thin{% else %}off{% endif %}'" \
-	--config "profile.release.codegen-units=1" \
-	--config "profile.release.panic='unwind'" \
 	-- --print native-static-libs
 mkdir -p $DESTDIR/usr/local/lib64 $DESTDIR/usr/local/include/tlottie $DESTDIR/usr/local/include/wallet_engine
 objcopy --strip-debug $CARGO_TARGET_DIR/release/libtdesktop_rust.a $DESTDIR/usr/local/lib64/libtdesktop_rust.a
