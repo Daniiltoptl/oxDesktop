@@ -902,13 +902,20 @@ def _worker_finished(record, worker, failure, clean_exit, stop):
         record.error = failure
         _set_enabled_state(record.id, False)
         log("plugin %s worker stopped: %s" % (record.id, failure))
+    elif was_stopping:
+        # A normal shutdown response is still a cancellation when the host
+        # requested it. Reconcile enable/reload after teardown before treating
+        # clean_exit as a plugin-requested exit.
+        if is_enabled(record.id) and not _safe_mode:
+            # Start a replacement only after the prior worker has closed.
+            _activate(record)
+        elif is_enabled(record.id):
+            record.error = "OXD_PLUGIN_SAFE_MODE"
+        else:
+            record.error = None
     elif clean_exit:
         record.error = "Isolated plugin worker exited."
         _set_enabled_state(record.id, False)
-    elif was_stopping and is_enabled(record.id) and not _safe_mode:
-        # A quick re-enable can arrive while the prior worker is still
-        # shutting down. Start its replacement only after close() completed.
-        _activate(record)
     try:
         _extera.plugins_changed()
     except Exception:

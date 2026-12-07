@@ -98,8 +98,11 @@ Static review found a manager-side disable/re-enable race as well: after a
 750 ms join timeout, `_deactivate()` used to discard the worker identity even
 though its process teardown could still be running. It now retains the worker
 references until the completion callback confirms teardown, and a re-enabled
-plugin is restarted only after that callback. This is source-reviewed only;
-the rapid-toggle and failed-close scenarios remain runtime checks.
+plugin is restarted only after that callback. The completion callback handles
+host-requested shutdown before normal worker exit: a clean shutdown frame from
+the old worker no longer clears the enabled state before a requested restart.
+This is source-reviewed only; the rapid-toggle and failed-close scenarios
+remain runtime checks.
 
 ## Linux runtime checks still required (not run)
 
