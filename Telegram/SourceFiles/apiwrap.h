@@ -363,7 +363,8 @@ public:
 	void shareContact(
 		const Data::SharedContact &contact,
 		const SendAction &action,
-		Fn<void(bool)> done = nullptr);
+		Fn<void(bool)> done = nullptr,
+		const TextWithTags &caption = {});
 	void shareContact(
 		not_null<UserData*> user,
 		const SendAction &action,
@@ -611,6 +612,8 @@ private:
 		const QString &firstName,
 		const QString &lastName,
 		UserId userId,
+		const QString &vcard,
+		const TextWithTags &caption,
 		const SendAction &action,
 		Fn<void(bool)> done);
 

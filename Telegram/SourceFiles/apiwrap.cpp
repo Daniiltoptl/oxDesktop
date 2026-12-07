@@ -4208,6 +4208,8 @@ void ApiWrap::shareContact(
 		firstName,
 		lastName,
 		userId,
+		QString(),
+		{},
 		action,
 		std::move(done));
 }
@@ -4215,12 +4217,15 @@ void ApiWrap::shareContact(
 void ApiWrap::shareContact(
 		const Data::SharedContact &contact,
 		const SendAction &action,
-		Fn<void(bool)> done) {
+		Fn<void(bool)> done,
+		const TextWithTags &caption) {
 	return sendSharedContact(
 		contact.phoneNumber,
 		contact.firstName,
 		contact.lastName,
 		contact.userId,
+		contact.vcard,
+		caption,
 		action,
 		std::move(done));
 }
@@ -4242,8 +4247,25 @@ void ApiWrap::shareContact(
 		user->firstName,
 		user->lastName,
 		userId,
+		QString(),
+		{},
 		action,
 		std::move(done));
+}
+
+void ApiWrap::shareContact(
+		const Data::SharedContact &contact,
+		const SendAction &action,
+		const TextWithTags &caption) {
+	return sendSharedContact(
+		contact.phoneNumber,
+		contact.firstName,
+		contact.lastName,
+		contact.userId,
+		contact.vcard,
+		caption,
+		action,
+		nullptr);
 }
 
 void ApiWrap::sendSharedContact(
@@ -4251,6 +4273,8 @@ void ApiWrap::sendSharedContact(
 		const QString &firstName,
 		const QString &lastName,
 		UserId userId,
+		const QString &vcard,
+		const TextWithTags &caption,
 		const SendAction &action,
 		Fn<void(bool)> done) {
 	sendAction(action);
@@ -4272,29 +4296,41 @@ void ApiWrap::sendSharedContact(
 	if (action.options.shortcutId) {
 		flags |= MessageFlag::ShortcutMessage;
 	}
-	const auto item = history->addNewLocalMessage({
-		.id = newId.msg,
-		.flags = flags,
-		.from = NewMessageFromId(action),
-		.replyTo = action.replyTo,
-		.date = NewMessageDate(action.options),
-		.shortcutId = action.options.shortcutId,
-		.starsPaid = action.options.starsApproved,
-		.postAuthor = NewMessagePostAuthor(action),
-		.effectId = action.options.effectId,
-		.suggest = HistoryMessageSuggestInfo(action.options),
-	}, TextWithEntities(), MTP_messageMediaContact(
+	auto text = TextWithEntities{
+		caption.text,
+		TextUtilities::ConvertTextTagsToEntities(caption.tags),
+	};
+	TextUtilities::PrepareForSending(
+		text,
+		Ui::ItemTextOptions(history, _session->user()).flags);
+	const auto localMedia = MTP_messageMediaContact(
 		MTP_string(phone),
 		MTP_string(firstName),
 		MTP_string(lastName),
-		MTP_string(), // vcard
-		MTP_long(userId.bare)));
+		MTP_string(vcard),
+		MTP_long(userId.bare));
+
+	const auto item = history->addNewLocalMessage(
+		{
+			.id = newId.msg,
+			.flags = flags,
+			.from = NewMessageFromId(action),
+			.replyTo = action.replyTo,
+			.date = NewMessageDate(action.options),
+			.shortcutId = action.options.shortcutId,
+			.starsPaid = action.options.starsApproved,
+			.postAuthor = NewMessagePostAuthor(action),
+			.effectId = action.options.effectId,
+			.suggest = HistoryMessageSuggestInfo(action.options),
+		},
+		text,
+		localMedia);
 
 	const auto media = MTP_inputMediaContact(
 		MTP_string(phone),
 		MTP_string(firstName),
 		MTP_string(lastName),
-		MTP_string()); // vcard
+		MTP_string(vcard));
 	sendMedia(item, media, action.options, std::move(done));
 
 	_session->data().sendHistoryChangeNotifications();

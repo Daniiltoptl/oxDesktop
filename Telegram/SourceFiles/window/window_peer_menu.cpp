@@ -2558,22 +2558,6 @@ void PeerMenuShareContactBox(
 		nullptr);
 }
 
-void PeerMenuShareContactBox(
-		not_null<Window::SessionNavigation*> navigation,
-		const Data::SharedContact &contact,
-		Fn<void()> submitted) {
-	const auto copy = contact;
-	ShareContactBoxImpl(
-		navigation,
-		[=](const Api::SendAction &action, Fn<void(bool)> done) {
-			navigation->session().api().shareContact(
-				copy,
-				action,
-				std::move(done));
-		},
-		std::move(submitted));
-}
-
 void PeerMenuCreatePoll(
 		not_null<Window::SessionController*> controller,
 		not_null<PeerData*> peer,

@@ -1905,7 +1905,7 @@ void FillContextMenuItems(
 			: nullptr) {
 			if (view->data()->allowsForward()
 				&& !list->hasCopyRestriction(view->data())
-				&& !contact->vcardItems.empty()) {
+				&& !contact->vcard.isEmpty()) {
 				const auto share = [=] {
 					const auto item = owner->message(itemId);
 					const auto media = item
