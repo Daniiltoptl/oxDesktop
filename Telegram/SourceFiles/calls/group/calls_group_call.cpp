@@ -14,6 +14,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_app_config.h"
 #include "main/main_session.h"
 #include "api/api_send_progress.h"
+#include "api/api_filter_updates.h"
 #include "api/api_updates.h"
 #include "apiwrap.h"
 #include "lang/lang_keys.h"
@@ -1832,7 +1833,7 @@ void GroupCall::joinDone(
 		state.inShortPoll = true;
 	}
 	_messages->setApplyingInitial(true);
-	_peer->session().api().applyUpdates(result);
+	applyJoinUpdates(result);
 	_messages->setApplyingInitial(false);
 	for (auto &state : _subchains) {
 		state.inShortPoll = false;
@@ -2028,7 +2029,7 @@ void GroupCall::rejoinPresentation() {
 				_screenJoinState.finish(ssrc);
 				_mySsrcs.emplace(ssrc);
 
-				_peer->session().api().applyUpdates(updates);
+				applyJoinUpdates(updates);
 				checkNextJoinAction();
 				if (isScreenPaused()) {
 					sendSelfUpdate(SendUpdateType::ScreenPaused);
@@ -2418,6 +2419,16 @@ void GroupCall::handlePossibleCreateOrJoinResponse(
 	if (const auto streamDcId = data.vstream_dc_id()) {
 		_broadcastDcId = MTP::BareDcId(streamDcId->v);
 	}
+}
+
+void GroupCall::applyJoinUpdates(const MTPUpdates &updates) {
+	_peer->session().api().applyUpdates(updates);
+	Api::ForEachUpdate(updates, [&](const MTPUpdate &update) {
+		if (update.type() == mtpc_updateGroupCallConnection) {
+			handlePossibleCreateOrJoinResponse(
+				update.c_updateGroupCallConnection());
+		}
+	});
 }
 
 void GroupCall::handlePossibleCreateOrJoinResponse(
