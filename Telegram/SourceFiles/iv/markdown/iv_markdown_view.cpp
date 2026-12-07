@@ -42,6 +42,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <QtGui/QPainter>
 #include <QtGui/QScreen>
 
+#include <rpl/lifetime.h>
+
 #include <algorithm>
 #include <cstdlib>
 #include <memory>
@@ -192,6 +194,7 @@ public:
 	void scrollToY(int top, MarkdownPreviewScrollMode mode);
 	[[nodiscard]] int scrollTop() const;
 	bool updateContent(MarkdownArticleContent prepared, OpenOptions options);
+	void clearContent();
 	[[nodiscard]] auto searchSources() const
 	-> std::vector<MarkdownArticleSearchSource>;
 	void setSearchMatches(
@@ -249,6 +252,7 @@ private:
 	Ui::LinkButton *_failureOpen = nullptr;
 	const std::shared_ptr<MathRenderer> _renderer;
 	std::shared_ptr<MarkdownArticle> _article;
+	rpl::lifetime _articleLifetime;
 	QString _pendingFragment;
 	int _devicePixelRatio = 0;
 	PendingEmbedState _pendingEmbed;
@@ -480,6 +484,14 @@ bool MarkdownPreviewRoot::updateContent(
 	}
 	applyPreparedContent(std::move(prepared), 0);
 	return true;
+}
+
+void MarkdownPreviewRoot::clearContent() {
+	if (_body) {
+		_body->setArticle(nullptr);
+	}
+	_article = nullptr;
+	_articleLifetime.destroy();
 }
 
 void MarkdownPreviewRoot::activateLink(
@@ -1160,6 +1172,12 @@ bool UpdateMarkdownPreviewWidget(
 		return root->updateContent(std::move(content), options);
 	}
 	return false;
+}
+
+void ClearMarkdownPreviewWidget(Ui::RpWidget *preview) {
+	if (const auto root = dynamic_cast<MarkdownPreviewRoot*>(preview)) {
+		root->clearContent();
+	}
 }
 
 } // namespace Iv::Markdown
