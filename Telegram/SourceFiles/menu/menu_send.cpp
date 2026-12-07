@@ -19,6 +19,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/stickers_emoji_pack.h"
 #include "core/shortcuts.h"
 #include "core/application.h"
+#include "core/core_settings.h"
 #include "history/admin_log/history_admin_log_item.h"
 #include "history/view/media/history_view_sticker.h"
 #include "history/view/reactions/history_view_reactions_selector.h"
@@ -755,7 +756,7 @@ FillMenuResult FillSendMenu(
 				? tr::lng_send_silent_message(tr::now)
 				: tr::lng_context_send_message(tr::now),
 			[=] { action({ Api::SendOptions{ .silent = silent } }, details); },
-			silent ? &icons.menuMute : &icons.menuSend);
+			silent ? &icons.menuMute : &st::menuIconUnmute);
 	}
 	if (sending && type != Type::SilentOnly) {
 		menu->addAction(

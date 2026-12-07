@@ -37,6 +37,9 @@ jobs:
 
     env:
       IMAGE_TAG: oxdesktop:centos_env
+      # Forks have no ci-cache release of their own; read-only fallback to
+      # the public prebuilt assets of the main repository.
+      CI_CACHE_UPSTREAM: nanodevmc/oxDesktop
 
     steps:
       - name: Clone
@@ -140,7 +143,8 @@ jobs:
         run: |
           command -v zstd >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y zstd; }
           ARCHIVE="${DOCKER_CACHE_ARCHIVE:-oxDesktop-centos-env-cache-key-missing.tar.zst}"
-          if gh release download ci-cache -R "$GH_REPO" -p "$ARCHIVE" 2>/dev/null; then
+          if gh release download ci-cache -R "$GH_REPO" -p "$ARCHIVE" 2>/dev/null \
+            || { [ "$GH_REPO" != "$CI_CACHE_UPSTREAM" ] && gh release download ci-cache -R "$CI_CACHE_UPSTREAM" -p "$ARCHIVE" 2>/dev/null; }; then
             echo "Found prebuilt Docker environment in release! Loading..."
             zstd -d -c "$ARCHIVE" | docker load
             rm -f "$ARCHIVE"
@@ -396,7 +400,8 @@ jobs:
         run: |
           set -euo pipefail
           CACHE_ARCHIVE="oxDesktop-Cargo-installer-linux-x64-v1.tar.gz"
-          if gh release download ci-cache -R "$GH_REPO" -p "$CACHE_ARCHIVE" --dir . 2>/dev/null; then
+          if gh release download ci-cache -R "$GH_REPO" -p "$CACHE_ARCHIVE" --dir . 2>/dev/null \
+            || { [ "$GH_REPO" != "$CI_CACHE_UPSTREAM" ] && gh release download ci-cache -R "$CI_CACHE_UPSTREAM" -p "$CACHE_ARCHIVE" --dir . 2>/dev/null; }; then
             CACHE_DIR=$(mktemp -d)
             if tar -xzf "$CACHE_ARCHIVE" -C "$CACHE_DIR"; then
               mkdir -p .cargo tools/ox_installer/target
