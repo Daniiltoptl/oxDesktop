@@ -183,49 +183,6 @@ void SoundedPreview::subscribeToUpdates(Fn<void()> callback) {
 		int32(0));
 }
 
-[[nodiscard]] VoiceWaveform ResampleWaveformToRange(
-		const VoiceWaveform &source,
-		float64 left,
-		float64 right) {
-	if (source.isEmpty() || (source[0] < 0)) {
-		return {};
-	}
-	const auto size = int(source.size());
-	if (size <= 0) {
-		return {};
-	}
-	left = std::clamp(left, 0., 1.);
-	right = std::clamp(right, left, 1.);
-	if ((right - left) <= 0.) {
-		return {};
-	}
-	const auto begin = left * size;
-	const auto end = right * size;
-	const auto range = end - begin;
-	if (range <= 0.) {
-		return {};
-	}
-	auto result = VoiceWaveform(size, 0);
-	for (auto i = 0; i != size; ++i) {
-		const auto segmentStart = begin + (range * i) / size;
-		const auto segmentEnd = begin + (range * (i + 1)) / size;
-		const auto from = std::clamp(
-			int(std::floor(segmentStart)),
-			0,
-			size - 1);
-		const auto till = std::clamp(
-			int(std::ceil(segmentEnd)) - 1,
-			from,
-			size - 1);
-		auto peak = uchar(0);
-		for (auto j = from; j <= till; ++j) {
-			peak = std::max(peak, uchar(source[j]));
-		}
-		result[i] = char(peak);
-	}
-	return result;
-}
-
 [[nodiscard]] VoiceWaveform ResampleWaveformToSize(
 		const VoiceWaveform &source,
 		int targetSize) {
@@ -1589,46 +1546,29 @@ bool ListenWrap::applyTrimBeforeSend() {
 	const auto selectedSamples = int((selected
 		* ::Media::Player::kDefaultFrequency) / crl::time(1000));
 	if (selectedSamples < kMinSamples) {
-		return _video;
+		return false;
 	}
-	if (_video) {
-		const auto [waveLeft, waveRight] = selectedTrimBoundaries();
-		auto waveform = ResampleWaveformToRange(
-			_originalWaveform,
-			waveLeft,
-			waveRight);
-		if (isInPlayer()) {
-			::Media::Player::instance()->stop(AudioMsgId::Type::Voice, true);
-		}
-		_data->waveform = std::move(waveform);
-		_data->duration = selected;
-		_voiceData->waveform = _data->waveform;
-		_voiceData->wavemax = _voiceData->waveform.empty()
-			? uchar(0)
-			: *ranges::max_element(_voiceData->waveform);
-	} else {
-		auto trimmed = ::Media::TrimAudioToRange(
-			_data->content,
-			from,
-			till);
-		if (trimmed.content.isEmpty()) {
-			return false;
-		}
-		if (isInPlayer()) {
-			::Media::Player::instance()->stop(AudioMsgId::Type::Voice, true);
-		}
-		_data->content = std::move(trimmed.content);
-		_data->waveform = std::move(trimmed.waveform);
-		_data->duration = trimmed.duration;
-		_mediaView->setBytes(_data->content);
-		_document->size = _data->content.size();
-		_voiceData->waveform = _data->waveform;
-		_voiceData->wavemax = _voiceData->waveform.empty()
-			? uchar(0)
-			: *ranges::max_element(_voiceData->waveform);
-		_trimLeftProgress = 0.;
-		_trimRightProgress = 1.;
+	auto trimmed = ::Media::TrimAudioToRange(
+		_data->content,
+		from,
+		till);
+	if (trimmed.content.isEmpty()) {
+		return false;
 	}
+	if (isInPlayer()) {
+		::Media::Player::instance()->stop(AudioMsgId::Type::Voice, true);
+	}
+	_data->content = std::move(trimmed.content);
+	_data->waveform = std::move(trimmed.waveform);
+	_data->duration = trimmed.duration;
+	_mediaView->setBytes(_data->content);
+	_document->size = _data->content.size();
+	_voiceData->waveform = _data->waveform;
+	_voiceData->wavemax = _voiceData->waveform.empty()
+		? uchar(0)
+		: *ranges::max_element(_voiceData->waveform);
+	_trimLeftProgress = 0.;
+	_trimRightProgress = 1.;
 	updateDurationText();
 	_waveformFgRect = computeWaveformRect(_waveformBgFinalCenterRect);
 	updateTrimGeometry();
