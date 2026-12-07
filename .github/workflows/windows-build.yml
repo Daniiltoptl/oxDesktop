@@ -193,7 +193,7 @@ jobs:
             7z x "$archive.001" -y | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "Failed to extract ThirdParty cache" }
             Get-ChildItem -Filter "$archive.*" -File | Remove-Item -Force
-            $qtDir = Join-Path $env:GITHUB_WORKSPACE 'Libraries\win64\Qt-6.11.2'
+            $qtDir = Join-Path $env:GITHUB_WORKSPACE 'Libraries\win64\Qt-6.12.0'
             if (Test-Path $qtDir) {
               Get-ChildItem -Path "$qtDir\lib\cmake" -Filter "*Targets*.cmake" -Recurse | ForEach-Object {
                 $content = Get-Content $_.FullName -Raw

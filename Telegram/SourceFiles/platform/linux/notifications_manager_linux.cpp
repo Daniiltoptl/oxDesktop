@@ -190,6 +190,7 @@ private:
 	};
 	using Notification = std::unique_ptr<NotificationData>;
 
+
 	const not_null<Manager*> _manager;
 	Gio::Application _application;
 	XdgNotifications::NotificationsProxy _proxy;
@@ -783,8 +784,7 @@ void Manager::Private::showNotification(
 			_proxy.get_connection(),
 			crl::guard(weak, [=]() mutable {
 				if (sound) {
-					// The notification service's player is captured during screen
-					// sharing with audio, so play this sound locally instead.
+					// A screen share with sound captures the service's player.
 					const auto local = *sound && ScreenSharingWithAudio();
 					if (local) {
 						invokeIfNotInhibited([=] {
@@ -795,6 +795,7 @@ void Manager::Private::showNotification(
 					const auto path = (*sound && !local)
 						? _sounds.path(*sound).toStdString()
 						: std::string();
+
 					if (!path.empty()) {
 						hints.insert_value(
 							"sound-file",
@@ -893,12 +894,7 @@ void Manager::Private::clearAll() {
 }
 
 void Manager::Private::clearFromItem(not_null<HistoryItem*> item) {
-	const auto i = _notifications.find(ContextId{
-		.sessionId = item->history()->session().uniqueId(),
-		.peerId = item->history()->peer->id,
-		.topicRootId = item->topicRootId(),
-		.monoforumPeerId = item->sublistPeerId(),
-	});
+	const auto i = _notifications.find(ItemContextId(item));
 	if (i != _notifications.cend()
 			&& i->second.remove(item->id)
 			&& i->second.empty()) {
@@ -916,11 +912,7 @@ void Manager::Private::clearFromTopic(not_null<Data::ForumTopic*> topic) {
 
 void Manager::Private::clearFromSublist(
 		not_null<Data::SavedSublist*> sublist) {
-	_notifications.remove(ContextId{
-		.sessionId = sublist->session().uniqueId(),
-		.peerId = sublist->owningHistory()->peer->id,
-		.monoforumPeerId = sublist->sublistPeer()->id,
-	});
+	_notifications.remove(SublistContextId(sublist));
 }
 
 void Manager::Private::clearFromHistory(not_null<History*> history) {

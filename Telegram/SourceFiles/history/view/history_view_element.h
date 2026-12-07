@@ -7,11 +7,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #pragma once
 
-#include "history/view/history_view_object.h"
-#include "base/runtime_composer.h"
 #include "base/flags.h"
+#include "base/runtime_composer.h"
 #include "base/weak_ptr.h"
-#include "iv/iv_rich_page.h"
+#include "history/view/history_view_object.h"
 #include "ui/userpic_view.h"
 
 class History;
@@ -23,6 +22,10 @@ struct PreparedServiceText;
 struct HistoryMessageReplyMarkup;
 class ReplyKeyboard;
 
+namespace Api {
+struct ReadMetricTag;
+} // namespace Api
+
 namespace Data {
 class Thread;
 struct Reaction;
@@ -31,6 +34,7 @@ struct ReactionId;
 
 namespace Iv {
 struct BuiltRichQuote;
+struct RichPageBlocksSlice;
 } // namespace Iv
 
 namespace Window {
@@ -169,6 +173,8 @@ public:
 	virtual QString elementAuthorRank(not_null<const Element*> view) = 0;
 	virtual bool elementHideTopicButton(not_null<const Element*> view) = 0;
 	virtual GramReadLine *elementGramReadLine() = 0;
+	virtual Api::ReadMetricTag elementReadMetricTag(
+		not_null<HistoryItem*> item);
 
 	virtual ~ElementDelegate() {
 	}
@@ -272,6 +278,13 @@ TextSelection UnshiftItemSelection(
 TextSelection ShiftItemSelection(
 	TextSelection selection,
 	const Ui::Text::String &byText);
+[[nodiscard]] std::pair<int64, int64> ApplyModificationsFrom(
+	int64 from,
+	int64 to,
+	const Ui::Text::String &text);
+[[nodiscard]] TextSelection ApplyModificationsFrom(
+	TextSelection result,
+	const Ui::Text::String &text);
 
 QString DateTooltipText(not_null<Element*> view);
 
@@ -677,7 +690,8 @@ public:
 	[[nodiscard]] virtual bool toggleSelectionByHandlerClick(
 		const ClickHandlerPtr &handler) const;
 	[[nodiscard]] virtual bool allowTextSelectionByHandler(
-		const ClickHandlerPtr &handler) const;
+		const ClickHandlerPtr &handler,
+		bool fromTouch) const;
 
 	[[nodiscard]] bool usesBubblePattern(const PaintContext &context) const;
 
@@ -749,7 +763,6 @@ public:
 		Data::ReactionId,
 		std::unique_ptr<Ui::ReactionFlyAnimation>>;
 
-	void animateUnreadEffect();
 	[[nodiscard]] virtual auto takeEffectAnimation()
 	-> std::unique_ptr<Ui::ReactionFlyAnimation>;
 

@@ -60,7 +60,7 @@ ShareTopicGrid::ShareTopicGrid(
 	list && !peer->forum() && !peer->monoforum(),
 	st::shareRowsTop,
 	std::move(finished))
-, _forum(peer->forum())
+, _forum(base::make_weak(peer->forum()))
 , _peer(peer)
 , _monoforum(peer->monoforum())
 , _selection(std::move(selection))
@@ -71,7 +71,7 @@ ShareTopicGrid::ShareTopicGrid(
 , _refreshCommunity([=] { refresh(); })
 , _loading([=] { _canvas->update(); }, st::defaultInfiniteRadialAnimation)
 , _waitForTopics([=] { animate(true); }) {
-	if (const auto forum = _forum) {
+	if (const auto forum = _forum.get()) {
 		forum->chatsListChanges(
 		) | rpl::on_next([=] { refresh(); }, lifetime());
 		forum->topicDestroyed() | rpl::on_next([=](
@@ -158,7 +158,7 @@ void ShareTopicGrid::filter(const QString &query) {
 }
 
 void ShareTopicGrid::refresh() {
-	const auto forum = _forum;
+	const auto forum = _forum.get();
 	if ((!forum && !_community && !_monoforum) || _closing) {
 		return;
 	}
@@ -393,7 +393,7 @@ void ShareTopicGrid::paintCell(QPainter &p, int i, QRect cell) {
 			_list);
 		return;
 	}
-	const auto title = topic ? topic->title() : BotTopicTitle(_forum);
+	const auto title = topic ? topic->title() : BotTopicTitle(_forum.get());
 	const auto paintIcon = [&](QRect icon) {
 		if (topic) {
 			iconFor(topic)->paintInRect(p, icon);

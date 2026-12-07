@@ -102,7 +102,12 @@ if ($Finish) {
   Invoke-Git commit -q -m "chore(sync): record upstream base $($state.Ref)"
   $tree = Invoke-Git rev-parse 'HEAD^{tree}'
   $message = "Sync official tdesktop $($state.Ref)`n`nThree-way merge: base tdesktop $($state.Base), theirs tdesktop $($state.Ref) ($($state.RefSha)).`nUpstream commits in range: $($state.CommitCount)."
-  $commit = $message | & git commit-tree $tree -p $state.OriginalHead
+  # Pass the message through a BOM-less file: piping from Windows PowerShell
+  # prepends a UTF-8 BOM to the commit message.
+  $messageFile = [IO.Path]::GetTempFileName()
+  [IO.File]::WriteAllText($messageFile, $message, (New-Object Text.UTF8Encoding $false))
+  $commit = & git commit-tree $tree -p $state.OriginalHead -F $messageFile
+  Remove-Item $messageFile
   if ($LASTEXITCODE -ne 0) { throw 'commit-tree failed' }
   Invoke-Git switch $state.OriginalBranch | Out-Null
   Invoke-Git merge --ff-only $commit | Out-Null

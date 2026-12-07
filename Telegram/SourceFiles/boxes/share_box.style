@@ -35,6 +35,8 @@ shareComment: InputField(defaultInputField) {
 }
 shareCommentPadding: margins(5px, 5px, 5px, 5px);
 
+shareStoryRepostIconSize: 34px;
+
 sharePickerCell: PeerPickerCell {
 	item: shareBoxListItem;
 	photoTop: sharePhotoTop;

@@ -15,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/color_int_conversion.h"
 #include "ui/qt_object_factory.h"
 #include "ui/rect.h"
+
 #include "styles/style_calls.h"
 #include "styles/style_editor.h"
 
@@ -43,7 +44,6 @@ MenuVolumeItem::MenuVolumeItem(
 , _slider(base::make_unique_q<Ui::MediaSlider>(
 	this,
 	st::groupCallMenuVolumeSlider))
-, _dummyAction(new QAction(parent))
 , _st(st)
 , _stCross(st::groupCallMuteCrossLine)
 , _crossLineMute(std::make_unique<Ui::CrossLineAnimation>(_stCross, true))
@@ -123,9 +123,7 @@ void MenuVolumeItem::initArcsAnimation() {
 	}, lifetime());
 
 	_arcs->stopUpdateRequests(
-	) | rpl::on_next([=] {
-		_arcsAnimation.stop();
-	}, lifetime());
+	) | rpl::on_next([=] { _arcsAnimation.stop(); }, lifetime());
 }
 
 void MenuVolumeItem::applyVolume(float64 value) {
@@ -179,29 +177,19 @@ int MenuVolumeItem::contentHeight() const {
 		+ _stCross.icon.height();
 }
 
-not_null<QAction*> MenuVolumeItem::action() const {
-	return _dummyAction;
-}
-
-bool MenuVolumeItem::isEnabled() const {
-	return true;
-}
-
 rpl::producer<float64> MenuVolumeItem::changes() const {
 	return _changes.events();
 }
 
 void AddVolumeAction(
-		not_null<PopupMenu*> menu,
+		not_null<Ui::PopupMenu*> menu,
 		float64 volume,
 		Fn<void(float64)> changed,
 		const style::Menu &st) {
-	auto item = base::make_unique_q<MenuVolumeItem>(
-		menu->menu(),
-		st,
-		volume);
+	auto item = base::make_unique_q<MenuVolumeItem>(menu->menu(), st, volume);
 	item->changes(
 	) | rpl::on_next(std::move(changed), item->lifetime());
 	menu->addAction(std::move(item));
 }
+
 } // namespace Ui

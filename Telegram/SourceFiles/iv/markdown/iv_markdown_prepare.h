@@ -10,7 +10,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history_item_reply_markup.h"
 #include "iv/markdown/iv_markdown_document.h"
 #include "iv/markdown/iv_markdown_math_renderer.h"
-
 #include "ui/text/text_entity.h"
 
 #include <array>
@@ -847,6 +846,7 @@ struct NativeInstantViewPrepareRequest {
 	std::optional<MarkdownPrepareTableRenderLimits> tableRenderLimits;
 	bool editMode = false;
 	bool unsupportedBlockNotices = false;
+	bool disableButtons = false;
 };
 
 struct PreparedTextReplacement {
@@ -890,6 +890,7 @@ struct NativeInstantViewPrepareResult {
 		= NativeInstantViewPrepareResultKind::Unsupported;
 	MarkdownArticleContent content;
 	QString debugReason;
+	bool buttonsDisabled = false;
 
 	[[nodiscard]] bool supported() const {
 		return (kind == NativeInstantViewPrepareResultKind::Supported);

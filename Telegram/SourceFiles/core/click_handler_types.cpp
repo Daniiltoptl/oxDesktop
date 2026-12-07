@@ -7,43 +7,46 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "core/click_handler_types.h"
 
+#include "api/api_feed_events.h"
+#include "apiwrap.h"
+#include "base/qt/qt_key_modifiers.h"
+#include "base/qthelp_regex.h"
+#include "base/random.h"
 #include "base/unixtime.h"
-#include "lang/lang_keys.h"
 #include "chat_helpers/bot_command.h"
 #include "core/application.h"
-#include "core/local_url_handlers.h"
 #include "core/file_utilities.h"
-#include "mainwidget.h"
+#include "core/local_url_handlers.h"
+#include "data/data_game.h"
+#include "data/data_session.h"
+#include "data/data_types.h"
+#include "data/data_user.h"
+#include "history/view/history_view_element.h"
+#include "history/view/history_view_schedule_box.h"
+#include "history/view/history_view_scheduled_section.h"
+#include "history/view/history_view_visit_actions.h"
+#include "history/history.h"
+#include "history/history_item.h"
+#include "inline_bots/bot_attach_web_view.h"
+#include "iv/iv_instance.h"
+#include "lang/lang_keys.h"
 #include "main/main_account.h"
 #include "main/main_app_config.h"
 #include "main/main_domain.h"
 #include "main/main_session.h"
+#include "mainwidget.h"
+#include "menu/menu_send.h"
+#include "storage/storage_account.h"
 #include "ui/boxes/confirm_box.h"
 #include "ui/text/text_utilities.h"
 #include "ui/toast/toast.h"
 #include "ui/widgets/popup_menu.h"
-#include "base/qthelp_regex.h"
-#include "base/qt/qt_key_modifiers.h"
-#include "base/random.h"
-#include "storage/storage_account.h"
-#include "history/history.h"
-#include "history/view/history_view_element.h"
-#include "history/history_item.h"
-#include "inline_bots/bot_attach_web_view.h"
-#include "data/data_game.h"
-#include "data/data_user.h"
-#include "data/data_session.h"
+#include "wallet/wallet_address.h"
+#include "wallet/wallet_panel.h"
 #include "window/window_controller.h"
 #include "window/window_session_controller.h"
 #include "window/window_session_controller_link_info.h"
-#include "wallet/wallet_address.h"
-#include "wallet/wallet_panel.h"
-#include "apiwrap.h"
-#include "history/view/history_view_schedule_box.h"
-#include "history/view/history_view_scheduled_section.h"
-#include "menu/menu_send.h"
-#include "wallet/wallet_panel.h"
-#include "data/data_types.h"
+
 #include "styles/style_calls.h" // groupCallBoxLabel
 #include "styles/style_chat_helpers.h"
 #include "styles/style_layers.h"
@@ -52,20 +55,28 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <QtCore/QDateTime>
 #include <QtCore/QLocale>
 
-#include <ada.h>
-
 namespace {
 
 constexpr auto kReminderSetToastDuration = 4 * crl::time(1000);
+
+[[nodiscard]] QString TranslatedUrl(tr::phrase<> phrase) {
+	const auto url = phrase(tr::now);
+	const auto parsed = QUrl(url, QUrl::StrictMode);
+	const auto scheme = parsed.scheme();
+	return (parsed.isValid()
+		&& !parsed.host().isEmpty()
+		&& (scheme == u"http"_q || scheme == u"https"_q))
+		? url
+		: Lang::GetOriginalValue(phrase.base);
+}
 
 // QUrl keeps punycode for hosts outside its IDN whitelist.
 [[nodiscard]] QString DisplayUrlWithUnicodeHost(const QUrl &url) {
 	const auto result = url.toDisplayString();
 	const auto shown = url.host();
-	const auto ace = url.host(QUrl::FullyEncoded).toStdString();
-	const auto unicode = ada::idna::to_unicode(ace);
-	const auto host = QString::fromStdString(unicode);
-	if (host == shown || ada::idna::to_ascii(unicode) != ace) {
+	const auto ace = url.host(QUrl::FullyEncoded).toLatin1();
+	const auto host = QUrl::fromAce(ace, QUrl::IgnoreIDNWhitelist);
+	if (host == shown || QUrl::toAce(host) != ace) {
 		return result;
 	}
 	const auto authority = result.indexOf(u"://"_q);
@@ -195,7 +206,9 @@ constexpr auto kReminderSetToastDuration = 4 * crl::time(1000);
 [[nodiscard]] bool HiddenUrlRequiresConfirmation(
 		const QUrl &url,
 		const ClickHandlerContext &my) {
-	return !HostInDomains(url.host(), WhitelistedDomains(my))
+	const auto scheme = url.scheme().toLower();
+	return (scheme != u"https"_q && scheme != u"http"_q)
+		|| !HostInDomains(url.host(), WhitelistedDomains(my))
 		|| IsTelegramShortLinkHost(url);
 }
 
@@ -265,7 +278,9 @@ constexpr auto kReminderSetToastDuration = 4 * crl::time(1000);
 
 [[nodiscard]] bool RequiresConfirmationAfterIvFallback(const QUrl &url) {
 	const auto host = url.host().toLower();
-	return (host == u"telegra.ph"_q) || (host == u"te.legra.ph"_q);
+	return (host == u"telegra.ph"_q)
+		|| (host == u"te.legra.ph"_q)
+		|| (host == u"graph.org"_q);
 }
 
 // Possible context owners: media viewer, profile, history widget.
@@ -411,7 +426,7 @@ QString UrlWithoutWebAuthTokens(const QString &url) {
 		host.chop(1);
 	}
 	// Stripping a foreign token is always safe, so check the widest list.
-	if (host.isEmpty() || !HostInAnyWhitelist(host)) {
+	if (!host.isEmpty() && !HostInAnyWhitelist(host)) {
 		return url;
 	}
 	const auto query = WithoutWebAuthTokenParams(
@@ -466,6 +481,30 @@ QString HiddenUrlClickHandler::dragText() const {
 	return result.startsWith(u"internal:"_q) ? QString() : result;
 }
 
+void HiddenUrlClickHandler::OpenTranslated(
+		tr::phrase<> phrase,
+		QVariant context) {
+	Open(TranslatedUrl(phrase), std::move(context));
+}
+
+void HiddenUrlClickHandler::OpenTranslatedWithIv(
+		not_null<Main::Session*> session,
+		tr::phrase<> phrase,
+		QVariant context) {
+	const auto url = TranslatedUrl(phrase);
+	const auto parsed = QUrl(url);
+	auto my = context.value<ClickHandlerContext>();
+	my.forceExternalUrlConfirmation = my.forceExternalUrlConfirmation
+		|| (!base::IsCtrlPressed()
+			&& (UrlRequiresConfirmation(session, parsed)
+				|| IsTelegramShortLinkHost(parsed)
+				|| RequiresConfirmationAfterIvFallback(parsed)));
+	Core::App().iv().openWithIvPreferred(
+		session,
+		url,
+		QVariant::fromValue(my));
+}
+
 void HiddenUrlClickHandler::Open(QString url, QVariant context) {
 	if (const auto external = UrlClickHandler::ExternalUrlFromInternalUrl(url);
 			!external.isEmpty()) {
@@ -484,10 +523,27 @@ void HiddenUrlClickHandler::Open(QString url, QVariant context) {
 			return result;
 		}()));
 	} else {
-		const auto parsedUrl = url.startsWith(u"tonsite://"_q)
-			? QUrl(url)
-			: QUrl::fromUserInput(url);
 		auto my = context.value<ClickHandlerContext>();
+		const auto isEmail = UrlClickHandler::IsEmail(url);
+		const auto external = QUrl(url);
+		const auto parsedUrl = external.scheme().isEmpty()
+			? QUrl::fromUserInput(url)
+			: external;
+		if (!isEmail
+			&& (!external.isValid()
+				|| !parsedUrl.isValid()
+				|| parsedUrl.isLocalFile()
+				|| !File::IsUrlSchemeAllowed(parsedUrl.scheme()))) {
+			if (my.show) {
+				my.show->showToast(tr::lng_open_link_unsupported(tr::now));
+			} else {
+				File::ShowUnsupportedUrl();
+			}
+			return;
+		}
+		if (!isEmail) {
+			url = QString::fromUtf8(parsedUrl.toEncoded());
+		}
 		auto openContext = context;
 		const auto forceConfirmation = my.forceExternalUrlConfirmation
 			&& my.ignoreIv;
@@ -689,7 +745,9 @@ QString MentionClickHandler::copyToClipboardContextItemText() const {
 
 void MentionClickHandler::onClick(ClickContext context) const {
 	const auto button = context.button;
-	if (button == Qt::LeftButton || button == Qt::MiddleButton) {
+	if (Core::App().passcodeLocked()) {
+		return;
+	} else if (button == Qt::LeftButton || button == Qt::MiddleButton) {
 		const auto my = context.other.value<ClickHandlerContext>();
 		const auto controller = my.sessionWindow.get();
 		const auto use = controller
@@ -697,11 +755,17 @@ void MentionClickHandler::onClick(ClickContext context) const {
 			: Core::App().activeWindow()
 			? Core::App().activeWindow()->sessionController()
 			: nullptr;
-		if (use) {
+		if (use && !Wallet::OpenWalletInsteadOfOldBot(use, _tag.mid(1))) {
+			const auto opened = HistoryView::VisitLinkOpenedCallback(
+				context.other,
+				Api::FeedEventKind::InApp);
 			use->showPeerByLink(Window::PeerByLinkInfo{
 				.usernameOrId = _tag.mid(1),
 				.resolveType = Window::ResolveType::Mention,
 			});
+			if (opened) {
+				opened();
+			}
 		}
 	}
 }
@@ -716,7 +780,13 @@ void MentionNameClickHandler::onClick(ClickContext context) const {
 		const auto my = context.other.value<ClickHandlerContext>();
 		if (const auto controller = my.sessionWindow.get()) {
 			if (auto user = _session->data().userLoaded(_userId)) {
+				const auto opened = HistoryView::VisitLinkOpenedCallback(
+					context.other,
+					Api::FeedEventKind::InApp);
 				controller->showPeerInfo(user);
+				if (opened) {
+					opened();
+				}
 			}
 		}
 	}
@@ -893,8 +963,7 @@ void FormattedDateClickHandler::onClick(ClickContext context) const {
 			tr::lng_context_set_reminder(tr::now),
 			[date, itemId, show] {
 				const auto session = &show->session();
-				const auto item = session->data().message(itemId);
-				if (!item) {
+				if (!session->data().message(itemId)) {
 					return;
 				}
 				const auto self = session->user();
@@ -908,6 +977,10 @@ void FormattedDateClickHandler::onClick(ClickContext context) const {
 					show,
 					SendMenu::Details{ .type = SendMenu::Type::Reminder },
 					[=](Api::SendOptions options) {
+						const auto item = session->data().message(itemId);
+						if (!item) {
+							return;
+						}
 						auto action = Api::SendAction(history, options);
 						action.clearDraft = false;
 						action.generateLocal = false;

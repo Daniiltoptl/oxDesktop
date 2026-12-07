@@ -37,31 +37,32 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_session.h"
 #include "settings/settings_common.h"
 #include "ui/chat/chats_filter_tag.h"
-#include "ui/controls/emoji_button_factory.h"
 #include "ui/controls/emoji_button.h"
+#include "ui/controls/emoji_button_factory.h"
 #include "ui/effects/animation_value_f.h"
 #include "ui/effects/animations.h"
 #include "ui/effects/panel_animation.h"
+#include "ui/layers/generic_box.h"
+#include "ui/widgets/fields/input_field.h"
+#include "ui/widgets/buttons.h"
+#include "ui/wrap/slide_wrap.h"
 #include "ui/empty_userpic.h"
 #include "ui/filter_icon_panel.h"
 #include "ui/filter_icons.h"
 #include "ui/filter_title_icon.h"
-#include "ui/layers/generic_box.h"
 #include "ui/painter.h"
-#include "ui/rect.h"
 #include "ui/power_saving.h"
+#include "ui/rect.h"
 #include "ui/vertical_list.h"
-#include "ui/widgets/buttons.h"
-#include "ui/widgets/fields/input_field.h"
-#include "ui/wrap/slide_wrap.h"
 #include "window/window_controller.h"
 #include "window/window_session_controller.h"
-#include "styles/style_settings.h"
-#include "styles/style_layers.h"
-#include "styles/style_window.h"
+
 #include "styles/style_chat.h"
 #include "styles/style_chat_helpers.h"
 #include "styles/style_info_userpic_builder.h"
+#include "styles/style_layers.h"
+#include "styles/style_settings.h"
+#include "styles/style_window.h"
 
 namespace {
 
@@ -916,10 +917,14 @@ void EditFilterBox(
 				p.setOpacity(1. - p.opacity());
 				p.setFont(st::normalFont);
 				p.setPen(st::windowSubTextFg);
+				const auto textRect = preview->rect().translated(-shift, 0)
+					- st::boxRowPadding;
 				p.drawText(
-					preview->rect().translated(-shift, 0) - st::boxRowPadding,
-					tr::lng_filters_tag_color_no(tr::now),
-					style::al_right);
+					textRect,
+					style::al_right,
+					st::normalFont->elided(
+						tr::lng_filters_tag_color_no(tr::now),
+						textRect.width()));
 			}
 		}, preview->lifetime());
 
@@ -933,7 +938,7 @@ void EditFilterBox(
 		};
 		const auto upperTitle = [=] {
 			auto value = state->title.current();
-			value.text = value.text.toUpper();
+			value.text = Ui::Text::Upper(value.text);
 			return value;
 		};
 		state->title.changes(

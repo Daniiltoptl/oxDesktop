@@ -5,7 +5,7 @@ the official desktop application for the Telegram messaging service.
 For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
-#include "window/window_peer_menu.h"
+#include "window/window_peer_menu_contact.h"
 
 #include "apiwrap.h"
 #include "base/weak_qptr.h"
@@ -15,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_media_types.h"
 #include "data/data_premium_limits.h"
 #include "data/data_thread.h"
+#include "data/data_user.h"
 #include "history/history_item_helpers.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
@@ -23,10 +24,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 namespace Window {
 namespace {
 
+using SendContactCallback = Fn<void(
+	const Api::SendAction &,
+	const TextWithTags &)>;
+
 void ChooseContactRecipient(
-		not_null<SessionNavigation*> navigation,
-		Data::SharedContact contact,
-		Fn<void()> submitted) {
+		not_null<Window::SessionNavigation*> navigation,
+		SendContactCallback send,
+		Fn<void()> submitted = nullptr) {
 	if (navigation->showFrozenError()) {
 		return;
 	}
@@ -43,44 +48,42 @@ void ChooseContactRecipient(
 			session).captionLengthCurrent();
 		const auto excess = int(comment.text.size()) - limit;
 		if (excess > 0) {
-			show->showBox(Box(
-				CaptionLimitReachedBox,
-				session,
-				excess,
-				nullptr));
+			show->showBox(
+				Box(
+					CaptionLimitReachedBox,
+					session,
+					excess,
+					nullptr));
 			return;
 		}
 		for (const auto &thread : threads) {
 			const auto error = GetErrorForSending(
 				thread,
-				{ .text = &comment, .messagesCount = 1 });
+				{
+					.text = &comment,
+					.messagesCount = 1,
+				});
 			if (error) {
-				Data::ShowSendErrorToast(navigation, thread->peer(), error);
+				Data::ShowSendErrorToast(
+					navigation,
+					thread->peer(),
+					error);
 				return;
 			}
 		}
 		if (!checkPaid()) {
 			return;
 		}
-		const auto submittedOnce = std::make_shared<bool>(false);
 		for (const auto &thread : threads) {
 			auto action = Api::SendAction(thread, options);
 			action.clearDraft = false;
-			navigation->session().api().shareContact(
-				contact,
-				action,
-				[=](bool success) {
-					if (success && !*submittedOnce) {
-						*submittedOnce = true;
-						if (submitted) {
-							submitted();
-						}
-					}
-				},
-				comment);
+			send(action, comment);
 		}
 		if (*box) {
 			(*box)->closeBox();
+		}
+		if (submitted) {
+			submitted();
 		}
 		show->showToast(tr::lng_share_done(tr::now));
 	};
@@ -89,7 +92,9 @@ void ChooseContactRecipient(
 		.countMessagesCallback = [](const TextWithTags &) { return 1; },
 		.submitCallback = submit,
 		.filterCallback = [](not_null<Data::Thread*> thread) {
-			return Data::CanSend(thread, ChatRestriction::SendOther);
+			return Data::CanSend(
+				thread,
+				ChatRestriction::SendOther);
 		},
 		.titleOverride = tr::lng_info_share_contact(),
 		.moneyRestrictionError = ShareMessageMoneyRestrictionError(),
@@ -100,10 +105,26 @@ void ChooseContactRecipient(
 } // namespace
 
 void PeerMenuShareContactBox(
-		not_null<SessionNavigation*> navigation,
+		not_null<Window::SessionNavigation*> navigation,
+		not_null<UserData*> user) {
+	const auto send = [=](
+			const Api::SendAction &action,
+			const TextWithTags &caption) {
+		user->session().api().shareContact(user, action, nullptr, caption);
+	};
+	ChooseContactRecipient(navigation, send);
+}
+
+void PeerMenuShareContactBox(
+		not_null<Window::SessionNavigation*> navigation,
 		const Data::SharedContact &contact,
 		Fn<void()> submitted) {
-	ChooseContactRecipient(navigation, contact, std::move(submitted));
+	const auto send = [=](
+			const Api::SendAction &action,
+			const TextWithTags &caption) {
+		navigation->session().api().shareContact(contact, action, caption);
+	};
+	ChooseContactRecipient(navigation, send, std::move(submitted));
 }
 
 } // namespace Window

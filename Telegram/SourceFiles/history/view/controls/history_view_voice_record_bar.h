@@ -13,6 +13,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "media/audio/media_audio_capture_common.h"
 #include "ui/controls/round_video_recorder.h"
 #include "ui/effects/animations.h"
+#include "ui/layers/box_content.h"
 #include "ui/round_rect.h"
 #include "ui/rp_widget.h"
 
@@ -30,6 +31,10 @@ struct RecordBar;
 namespace Media::Capture {
 enum class Error : uchar;
 } // namespace Media::Capture
+
+namespace Speech {
+class Recognizer;
+} // namespace Speech
 
 namespace Ui {
 class AbstractButton;
@@ -51,6 +56,7 @@ class VoiceRecordButton;
 class ListenWrap;
 class RecordLock;
 class CancelButton;
+class VoiceLiveText;
 
 struct VoiceRecordBarDescriptor {
 	not_null<Ui::RpWidget*> outerContainer;
@@ -88,12 +94,15 @@ public:
 	void finishAnimating();
 	void hideAnimated();
 	void hideFast();
+	void dismiss();
 	void clearListenState();
+	void discardRecognition();
 
 	void orderControls();
 
 	[[nodiscard]] rpl::producer<SendActionUpdate> sendActionUpdates() const;
 	[[nodiscard]] rpl::producer<VoiceToSend> sendVoiceRequests() const;
+	[[nodiscard]] rpl::producer<QString> sendTextRequests() const;
 	[[nodiscard]] rpl::producer<> cancelRequests() const;
 	[[nodiscard]] rpl::producer<bool> recordingStateChanges() const;
 	[[nodiscard]] rpl::producer<bool> lockShowStarts() const;
@@ -104,10 +113,14 @@ public:
 
 	void requestToSendWithOptions(Api::SendOptions options);
 
-	void setStartRecordingFilter(FilterCallback &&callback);
+	void setStartRecordingFilter(
+		Fn<PeerData*()> peer,
+		FilterCallback &&callback);
 	void setTTLFilter(FilterCallback &&callback);
 	void setPauseInsteadSend(bool pauseInsteadSend);
 
+	[[nodiscard]] bool recordForbidden(bool round) const;
+	[[nodiscard]] bool recordTextOnly() const;
 	[[nodiscard]] bool isRecording() const;
 	[[nodiscard]] bool isRecordingLocked() const;
 	[[nodiscard]] bool isLockPresent() const;
@@ -115,6 +128,7 @@ public:
 	[[nodiscard]] bool isActive() const;
 	[[nodiscard]] bool isRecordingByAnotherBar() const;
 	[[nodiscard]] bool isTTLButtonShown() const;
+	[[nodiscard]] Speech::Recognizer *recognizer() const;
 
 protected:
 	void paintEvent(QPaintEvent *e) override;
@@ -143,6 +157,10 @@ private:
 	void recordUpdated(quint16 level, int samples);
 	void checkTipRequired();
 
+	[[nodiscard]] PeerData *currentPeer() const;
+	[[nodiscard]] bool startRefused();
+	[[nodiscard]] bool voiceSendRefused();
+
 	void stop(bool send);
 	void stopRecording(StopType type, bool ttlBeforeHide = false);
 	void visibilityAnimate(bool show, Fn<void()> &&callback);
@@ -155,6 +173,7 @@ private:
 	void installListenStateFilter();
 
 	void startRecording();
+	void lockRecognizer();
 	void prepareOnSendPress();
 	[[nodiscard]] bool applyListenTrimForResume();
 	void clearResumePrefix();
@@ -193,6 +212,8 @@ private:
 
 	Ui::RoundVideoResult _data;
 	Ui::RoundVideoResult _resumePrefixData;
+	std::vector<std::pair<VoiceWaveform, crl::time>> _resumePrefixWaveforms;
+	std::pair<VoiceWaveform, crl::time> _resumeTailWaveform;
 	int _resumePrefixSamples = 0;
 	int _resumeRawSamples = 0;
 	crl::time _pausedRawDuration = 0;
@@ -205,6 +226,7 @@ private:
 
 	rpl::event_stream<SendActionUpdate> _sendActionUpdates;
 	rpl::event_stream<VoiceToSend> _sendVoiceRequests;
+	rpl::event_stream<QString> _sendTextRequests;
 	rpl::event_stream<> _cancelRequests;
 	rpl::event_stream<> _listenChanges;
 	rpl::event_stream<Error> _errors;
@@ -216,12 +238,15 @@ private:
 
 	Ui::Text::String _message;
 
+	Fn<PeerData*()> _peer;
+	QString _textOnlyRefusal;
 	FilterCallback _startRecordingFilter;
 	FilterCallback _hasTTLFilter;
 
 	base::unique_qptr<QObject> _keyFilterInRecordingState;
 
-	bool _warningShown = false;
+	Ui::BoxPointer _discardBox;
+	Ui::BoxPointer _settingsBox;
 	bool _pauseInsteadSend = false;
 
 	rpl::variable<bool> _recording = false;
@@ -240,6 +265,10 @@ private:
 	rpl::lifetime _videoCapturerLifetime;
 	bool _recordingVideo = false;
 	bool _fullRecord = false;
+
+	std::unique_ptr<Speech::Recognizer> _recognizer;
+	std::unique_ptr<VoiceLiveText> _liveText;
+	base::unique_qptr<Ui::RpWidget> _liveTextGhost;
 
 	const style::font &_cancelFont;
 

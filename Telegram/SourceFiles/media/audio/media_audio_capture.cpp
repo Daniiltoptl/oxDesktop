@@ -7,11 +7,12 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "media/audio/media_audio_capture.h"
 
+#include "base/timer.h"
+#include "ffmpeg/ffmpeg_utility.h"
 #include "media/audio/media_audio_capture_common.h"
 #include "media/audio/media_audio_ffmpeg_loader.h"
 #include "media/audio/media_audio_track.h"
-#include "ffmpeg/ffmpeg_utility.h"
-#include "base/timer.h"
+#include "webrtc/webrtc_environment.h"
 
 #include <al.h>
 #include <alc.h>
@@ -29,7 +30,7 @@ constexpr auto kCaptureFadeInDuration = crl::time(300);
 constexpr auto kCaptureBufferSlice = 256 * 1024;
 constexpr auto kCaptureUpdateDelta = crl::time(100);
 
-Instance *CaptureInstance = nullptr;
+auto CaptureInstance = (Instance*)nullptr;
 
 bool ErrorHappened(ALCdevice *device) {
 	ALenum errCode;
@@ -90,7 +91,8 @@ public:
 		Webrtc::DeviceResolvedId id,
 		Fn<void(Update)> updated,
 		Fn<void()> error,
-		Fn<void(Chunk)> externalProcessing);
+		Fn<void(Chunk)> externalProcessing,
+		Fn<void(gsl::span<const int16>)> tap);
 	void stop(Fn<void(Result&&)> callback = nullptr);
 	void pause(bool value, Fn<void(Result&&)> callback);
 
@@ -109,6 +111,7 @@ private:
 	[[nodiscard]] int writePackets();
 
 	Fn<void(Chunk)> _externalProcessing;
+	Fn<void(gsl::span<const int16>)> _tap;
 	Fn<void(Update)> _updated;
 	Fn<void()> _error;
 
@@ -136,7 +139,9 @@ Instance::Instance() : _inner(std::make_unique<Inner>(&_thread)) {
 	_thread.start();
 }
 
-void Instance::start(Fn<void(Chunk)> externalProcessing) {
+void Instance::start(
+		Fn<void(Chunk)> externalProcessing,
+		Fn<void(gsl::span<const int16>)> tap) {
 	_updates.fire_done();
 	const auto id = Audio::Current().captureDeviceId();
 	InvokeQueued(_inner.get(), [=] {
@@ -148,7 +153,7 @@ void Instance::start(Fn<void(Chunk)> externalProcessing) {
 			crl::on_main(this, [=] {
 				_updates.fire_error(Error::Other);
 			});
-		}, externalProcessing);
+		}, externalProcessing, tap);
 		crl::on_main(this, [=] {
 			_started = true;
 		});
@@ -187,6 +192,7 @@ void Instance::pause(bool value, Fn<void(Result&&)> callback) {
 
 void Instance::check() {
 	_available = false;
+	auto lock = QMutexLocker(Webrtc::OpenALDeviceListMutex());
 	if (auto device = alcGetString(0, ALC_CAPTURE_DEFAULT_DEVICE_SPECIFIER)) {
 		if (!QString::fromUtf8(device).isEmpty()) {
 			_available = true;
@@ -314,8 +320,10 @@ void Instance::Inner::start(
 		Webrtc::DeviceResolvedId id,
 		Fn<void(Update)> updated,
 		Fn<void()> error,
-		Fn<void(Chunk)> externalProcessing) {
+		Fn<void(Chunk)> externalProcessing,
+		Fn<void(gsl::span<const int16>)> tap) {
 	_externalProcessing = std::move(externalProcessing);
+	_tap = std::move(tap);
 	_updated = std::move(updated);
 	_error = std::move(error);
 	if (_paused) {
@@ -357,8 +365,8 @@ bool Instance::Inner::initializeFFmpeg() {
 	d->ioContext = avio_alloc_context(d->ioBuffer, FFmpeg::kAVBlockSize, 1, static_cast<void*>(d.get()), &Private::ReadData, &Private::WriteData, &Private::SeekData);
 	int res = 0;
 	char err[AV_ERROR_MAX_STRING_SIZE] = { 0 };
-	const AVOutputFormat *fmt = nullptr;
-	void *i = nullptr;
+	auto fmt = (const AVOutputFormat*)nullptr;
+	auto i = (void*)nullptr;
 	while ((fmt = av_muxer_iterate(&i))) {
 		if (fmt->name == u"opus"_q) {
 			break;
@@ -481,9 +489,9 @@ void Instance::Inner::freeFFmpeg() {
 		swr_free(&d->swrContext);
 		d->swrContext = nullptr;
 	}
-	if (d->fmtContext) {
-		avformat_free_context(d->fmtContext);
-		d->fmtContext = nullptr;
+	if (d->opened) {
+		avformat_close_input(&d->fmtContext);
+		d->opened = false;
 	}
 	if (d->ioContext) {
 		av_freep(&d->ioContext->buffer);
@@ -491,6 +499,10 @@ void Instance::Inner::freeFFmpeg() {
 		d->ioBuffer = nullptr;
 	} else if (d->ioBuffer) {
 		av_freep(&d->ioBuffer);
+	}
+	if (d->fmtContext) {
+		avformat_free_context(d->fmtContext);
+		d->fmtContext = nullptr;
 	}
 	d->fmt = nullptr;
 	d->stream = nullptr;
@@ -561,12 +573,14 @@ void Instance::Inner::stop(Fn<void(Result&&)> callback) {
 		alcCaptureCloseDevice(d->device);
 		d->device = nullptr;
 	}
+	_tap = nullptr;
 
 	// Write what is left
 	if (needResult && !_captured.isEmpty()) {
 		auto fadeSamples = kCaptureFadeInDuration * kCaptureFrequency / 1000;
 		auto capturedSamples = static_cast<int>(_captured.size() / sizeof(short));
-		if ((_captured.size() % sizeof(short)) || (d->fullSamples + capturedSamples < kCaptureFrequency) || (capturedSamples < fadeSamples)) {
+		// fail() in the last process() took _error, _captured is unusable.
+		if (!_error || (_captured.size() % sizeof(short)) || (d->fullSamples + capturedSamples < kCaptureFrequency) || (capturedSamples < fadeSamples)) {
 			d->fullSamples = 0;
 			d->dataPos = 0;
 			d->data.clear();
@@ -637,6 +651,10 @@ void Instance::Inner::stop(Fn<void(Result&&)> callback) {
 void Instance::Inner::process() {
 	Expects(!d->processing);
 
+	if (_paused && _externalProcessing) {
+		return;
+	}
+
 	d->processing = true;
 	const auto guard = gsl::finally([&] { d->processing = false; });
 
@@ -687,6 +705,9 @@ void Instance::Inner::process() {
 		if (ErrorHappened(d->device)) {
 			fail();
 			return;
+		} else if (_paused) {
+			_captured.resize(s);
+			return;
 		} else if (_externalProcessing) {
 			_externalProcessing({
 				.finished = crl::now(),
@@ -694,6 +715,11 @@ void Instance::Inner::process() {
 				.frequency = kCaptureFrequency,
 			});
 			return;
+		}
+		if (_tap) {
+			_tap(gsl::make_span(
+				reinterpret_cast<const int16*>(_captured.constData() + s),
+				samples));
 		}
 
 		// Count new recording level and update view
@@ -812,7 +838,7 @@ bool Instance::Inner::processFrame(int32 offset, int32 framesize) {
 
 	// Write audio frame
 
-	AVFrame *frame = av_frame_alloc();
+	const auto frame = FFmpeg::MakeFramePointer();
 
 	frame->format = d->codecContext->sample_fmt;
 	av_channel_layout_copy(&frame->ch_layout, &d->codecContext->ch_layout);
@@ -820,15 +846,14 @@ bool Instance::Inner::processFrame(int32 offset, int32 framesize) {
 	frame->nb_samples = d->dstSamples;
 	frame->pts = av_rescale_q(d->fullSamples, AVRational { 1, d->codecContext->sample_rate }, d->codecContext->time_base);
 
-	avcodec_fill_audio_frame(frame, d->channels, d->codecContext->sample_fmt, d->dstSamplesData[0], d->dstSamplesSize, 0);
+	avcodec_fill_audio_frame(frame.get(), d->channels, d->codecContext->sample_fmt, d->dstSamplesData[0], d->dstSamplesSize, 0);
 
-	if (!writeFrame(frame)) {
+	if (!writeFrame(frame.get())) {
 		return false;
 	}
 
 	d->fullSamples += samplesCnt;
 
-	av_frame_free(&frame);
 	return true;
 }
 
@@ -845,7 +870,7 @@ bool Instance::Inner::writeFrame(AVFrame *frame) {
 				fail();
 				return false;
 			}
-			return true;
+			return (packetsWritten == AVERROR_EOF);
 		} else if (!packetsWritten) {
 			LOG(("Audio Error: No packets received when EAGAIN was got in avcodec_send_frame()"));
 			fail();
@@ -891,8 +916,8 @@ int Instance::Inner::writePackets() {
 
 		av_packet_rescale_ts(pkt, d->codecContext->time_base, d->stream->time_base);
 		pkt->stream_index = d->stream->index;
-		if ((res = av_interleaved_write_frame(d->fmtContext, pkt)) < 0) {
-			LOG(("Audio Error: Unable to av_interleaved_write_frame for capture, error %1, %2").arg(res).arg(av_make_error_string(err, sizeof(err), res)));
+		if ((res = av_write_frame(d->fmtContext, pkt)) < 0) {
+			LOG(("Audio Error: Unable to av_write_frame for capture, error %1, %2").arg(res).arg(av_make_error_string(err, sizeof(err), res)));
 			fail();
 			return -1;
 		}

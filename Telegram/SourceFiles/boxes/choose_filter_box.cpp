@@ -13,28 +13,29 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "boxes/premium_limits_box.h"
 #include "core/application.h" // primaryWindow
 #include "core/ui_integration.h"
+#include "data/data_channel.h"
 #include "data/data_chat_filters.h"
 #include "data/data_premium_limits.h"
 #include "data/data_session.h"
-#include "data/data_channel.h"
 #include "data/data_user.h"
 #include "history/history.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
+#include "main/main_session_settings.h"
+#include "ui/text/text_utilities.h" // tr::bold
+#include "ui/toast/toast.h"
+#include "ui/widgets/menu/menu_action.h"
+#include "ui/widgets/buttons.h"
+#include "ui/widgets/popup_menu.h"
 #include "ui/empty_userpic.h"
 #include "ui/filter_icons.h"
 #include "ui/filter_title_icon.h"
 #include "ui/painter.h"
 #include "ui/power_saving.h"
 #include "ui/rect.h"
-#include "ui/text/text_utilities.h" // tr::bold
-#include "ui/toast/toast.h"
-#include "ui/widgets/buttons.h"
-#include "ui/widgets/menu/menu_action.h"
-#include "ui/widgets/popup_menu.h"
 #include "window/window_controller.h"
 #include "window/window_session_controller.h"
-#include "main/main_session_settings.h"
+
 #include "styles/style_media_player.h" // mediaPlayerMenuCheck
 #include "styles/style_menu_icons.h"
 
@@ -342,9 +343,8 @@ void FillChooseFilterMenu(
 		auto item = base::make_unique_q<FilterAction>(
 			menu->menu(),
 			menu->st().menu,
-			new QAction(
-				Ui::Text::FixAmpersandInAction(title.text.text),
-				menu.get()),
+			Ui::Text::FixAmpersandInAction(title.text.text),
+			nullptr,
 			*contains ? &st::mediaPlayerMenuCheck : nullptr,
 			*contains ? &st::mediaPlayerMenuCheck : nullptr);
 		const auto raw = item.get();
@@ -352,7 +352,7 @@ void FillChooseFilterMenu(
 			raw->Ui::Menu::Action::setIcon(
 				*contains ? &st::mediaPlayerMenuCheck : nullptr,
 				*contains ? &st::mediaPlayerMenuCheck : nullptr);
-			raw->action()->setEnabled(*contains
+			raw->setEnabled(*contains
 				? validator.canRemove(id)
 				: validator.canAdd());
 		};
@@ -415,17 +415,27 @@ void FillChooseFilterMenu(
 			};
 			auto filter =
 				Data::ChatFilter({}, {}, {}, {}, {}, { history }, {}, {});
-			const auto send = [=](const Data::ChatFilter &filter) {
+			const auto saveAnd = [=](
+					const Data::ChatFilter &filter,
+					Fn<void(Data::ChatFilter)> next) {
+				const auto updated = filter.withId(
+					filter.id() ? filter.id() : chooseNextId());
 				session->api().request(MTPmessages_UpdateDialogFilter(
 					MTP_flags(MTPmessages_UpdateDialogFilter::Flag::f_filter),
-					MTP_int(chooseNextId()),
-					filter.tl()
+					MTP_int(updated.id()),
+					updated.tl()
 				)).done([=] {
+					if (next) {
+						next(updated);
+					}
 					session->data().chatsFilters().reload();
 				}).send();
 			};
+			const auto send = [=](const Data::ChatFilter &filter) {
+				saveAnd(filter, nullptr);
+			};
 			strong->uiShow()->show(
-				Box(EditFilterBox, strong, std::move(filter), send, nullptr));
+				Box(EditFilterBox, strong, std::move(filter), send, saveAnd));
 		}, &st::menuIconShowInFolder);
 	}
 
@@ -482,9 +492,8 @@ bool FillChooseFilterWithAdminedGroupsMenu(
 		auto item = base::make_unique_q<FilterAction>(
 			menu->menu(),
 			menu->st().menu,
-			new QAction(
-				Ui::Text::FixAmpersandInAction(title.text.text),
-				menu.get()),
+			Ui::Text::FixAmpersandInAction(title.text.text),
+			nullptr,
 			contains ? &st::mediaPlayerMenuCheck : nullptr,
 			contains ? &st::mediaPlayerMenuCheck : nullptr);
 		const auto triggered = [=, raw = item.get()] {

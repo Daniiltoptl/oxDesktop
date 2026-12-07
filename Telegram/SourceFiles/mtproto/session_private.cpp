@@ -131,7 +131,6 @@ void WrapInvokeAfter(
 	return different;
 }
 
-// Adapted from upstream 147388f4, paired with temporary-key cleanup fixes.
 void WakeKeyWaiters(not_null<Instance*> instance, ShiftedDcId shiftedDcId) {
 	const auto bareDcId = BareDcId(shiftedDcId);
 	const auto dcId = isTemporaryDcId(bareDcId)
@@ -173,7 +172,8 @@ SessionPrivate::SessionPrivate(
 , _pingSender(thread, [=] { sendPingByTimer(); })
 , _checkSentRequestsTimer(thread, [=] { checkSentRequests(); })
 , _clearOldContainersTimer(thread, [=] { clearOldContainers(); })
-, _sessionData(std::move(data)) {
+, _sessionData(std::move(data))
+, _reInitGeneration(_sessionData->reInitGeneration()) {
 	Expects(_shiftedDcId != 0);
 
 	moveToThread(thread);
@@ -191,6 +191,7 @@ SessionPrivate::~SessionPrivate() {
 
 	Expects(!_connection);
 	Expects(_testConnections.empty());
+
 	if (hadKeyCreator) {
 		WakeKeyWaiters(_instance, _shiftedDcId);
 	}
@@ -240,17 +241,9 @@ void SessionPrivate::appendTestConnection(
 		});
 	});
 
-	const auto protocolForFiles = isMediaClusterDcId(_shiftedDcId)
-		//|| isUploadDcId(_shiftedDcId)
-		|| (_realDcType == DcType::Cdn);
 	const auto protocolDcId = getProtocolDcId();
 	InvokeQueued(_testConnections.back().data, [=] {
-		weak->connectToServer(
-			ip,
-			port,
-			protocolSecret,
-			protocolDcId,
-			protocolForFiles);
+		weak->connectToServer(ip, port, protocolSecret, protocolDcId);
 	});
 }
 
@@ -367,10 +360,6 @@ void SessionPrivate::destroyAllConnections() {
 
 void SessionPrivate::cdnConfigChanged() {
 	connectToServer(true);
-}
-
-int32 SessionPrivate::getShiftedDcId() const {
-	return _shiftedDcId;
 }
 
 void SessionPrivate::dcOptionsChanged() {
@@ -1039,10 +1028,11 @@ void SessionPrivate::retryByTimer() {
 	connectToServer();
 }
 
-void SessionPrivate::restartNow() {
+void SessionPrivate::restartNow(uint64 reInitGeneration) {
 	_retryTimeout = 1;
 	_retryTimer.cancel();
 	restart();
+	_reInitGeneration = reInitGeneration;
 }
 
 void SessionPrivate::connectToServer(bool afterConfig) {
@@ -1376,7 +1366,8 @@ void SessionPrivate::handleReceived() {
 			return restart();
 		}
 
-		if ((messageLength > kMaxMessageLength)
+		if ((messageLength < kIntSize)
+			|| (messageLength > kMaxMessageLength)
 			|| (messageLength & 0x03)
 			|| (paddingSize < kMinPaddingSize)
 			|| (paddingSize > kMaxPaddingSize)) {
@@ -1889,7 +1880,7 @@ SessionPrivate::HandleResult SessionPrivate::handleOneReceived(
 	} return HandleResult::Success;
 
 	case mtpc_rpc_result: {
-		if (from + 3 > end) {
+		if (end - from < 4) {
 			return HandleResult::ParseError;
 		}
 		auto response = mtpBuffer();
@@ -1941,7 +1932,9 @@ SessionPrivate::HandleResult SessionPrivate::handleOneReceived(
 			// the initConnection, so we're not sure yet that it was inited.
 			// Wait till a good response is received.
 		} else {
-			_sessionData->notifyConnectionInited(*_options);
+			_sessionData->notifyConnectionInited(
+				*_options,
+				_reInitGeneration);
 		}
 		requestsAcked(ids, true);
 
@@ -1951,6 +1944,7 @@ SessionPrivate::HandleResult SessionPrivate::handleOneReceived(
 		}
 		const auto requestId = wasSent(requestMsgId);
 		if (requestId && requestId != mtpRequestId(0xFFFFFFFF)) {
+			// Save rpc_result for processing in the main thread.
 			queueResponse(std::move(response), info.outerMsgId, requestId);
 		} else {
 			DEBUG_LOG(("RPC Info: requestId not found for msgId %1").arg(requestMsgId));
@@ -2601,13 +2595,12 @@ void SessionPrivate::applyAuthKey(AuthKeyPtr &&encryptionKey) {
 		LOG(("MTP Error: No key %1 in updateAuthKey() for destroying."
 			).arg(_shiftedDcId));
 		keyWasPossiblyDestroyed();
-	} else if (noMediaKeyWithExistingRegularKey()) {
-		DEBUG_LOG(("AuthKey Info: No key in updateAuthKey() for media, "
-			"but someone has created regular, trying to acquire."));
+	} else if (!_keyCreator) {
 		const auto dcType = tryAcquireKeyCreation();
 		if (_keyCreator && dcType != _currentDcType) {
 			DEBUG_LOG(("AuthKey Info: "
 				"Dc type changed for creation, restarting."));
+			_currentDcType = dcType;
 			restart();
 			return;
 		}
@@ -2623,12 +2616,6 @@ void SessionPrivate::applyAuthKey(AuthKeyPtr &&encryptionKey) {
 		DEBUG_LOG(("AuthKey Info: No key in updateAuthKey(), "
 			"but someone is creating already, waiting."));
 	}
-}
-
-bool SessionPrivate::noMediaKeyWithExistingRegularKey() const {
-	return (TemporaryKeyTypeByDcType(_currentDcType)
-			== TemporaryKeyType::MediaCluster)
-		&& _sessionData->getTemporaryKey(TemporaryKeyType::Regular);
 }
 
 bool SessionPrivate::destroyOldEnoughPersistentKey() {
@@ -2651,7 +2638,10 @@ bool SessionPrivate::destroyOldEnoughPersistentKey() {
 }
 
 DcType SessionPrivate::tryAcquireKeyCreation() {
-	if (_keyCreator) {
+	if (_keyCreator
+		|| (_keyId
+			&& _realDcType == DcType::MediaCluster
+			&& _currentDcType == DcType::Regular)) {
 		return _currentDcType;
 	} else if (_instance->isKeysDestroyer()) {
 		return _realDcType;
@@ -2753,9 +2743,13 @@ void SessionPrivate::onError(
 		LOG(("Protocol Error: -429 flood code returned!"));
 	} else if (errorCode == -444) {
 		LOG(("Protocol Error: -444 bad dc_id code returned!"));
-		InvokeQueued(_instance, [instance = _instance] {
-			instance->badConfigurationError();
-		});
+		const auto &proxy = _options->proxy;
+		if (proxy.type == ProxyData::Type::Mtproto
+			|| proxy.type == ProxyData::Type::Web) {
+			InvokeQueued(_instance, [instance = _instance, proxy] {
+				instance->badConfigurationError(proxy);
+			});
+		}
 	}
 	removeTestConnection(connection);
 
