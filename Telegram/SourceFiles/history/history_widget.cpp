@@ -884,6 +884,13 @@ HistoryWidget::HistoryWidget(
 		}
 	}, lifetime());
 
+	session().changes().localDraftAdditions(
+	) | rpl::filter([=](const Data::LocalDraftAddition &addition) {
+		return (addition.thread.get() == _history);
+	}) | rpl::on_next([=](const Data::LocalDraftAddition &addition) {
+		applyLocalDraftAddition(addition);
+	}, lifetime());
+
 	using HistoryUpdateFlag = Data::HistoryUpdate::Flag;
 	session().changes().historyUpdates(
 		HistoryUpdateFlag::MessageSent
@@ -2683,7 +2690,7 @@ void HistoryWidget::saveFieldToHistoryLocalDraft() {
 	if (bypassNormalDraftHandling()) {
 		return;
 	}
-	if (!_history || _draftHeldByRecording) {
+	if (!_history || localDraftHeld()) {
 		return;
 	}
 
@@ -2747,6 +2754,15 @@ bool HistoryWidget::bypassNormalDraftHandling() const {
 	return !_editMsgId
 		&& !hasEditDraft()
 		&& isComposeBoxOpen();
+}
+
+bool HistoryWidget::localDraftHeld() const {
+	if (_draftHeldByRecording) {
+		return true;
+	} else if (!_history || _editMsgId || !_field->empty()) {
+		return false;
+	}
+	return session().changes().localDraftAwaitsField(_history);
 }
 
 bool HistoryWidget::shouldShowRichDraftPreview() const {
@@ -3499,6 +3515,22 @@ void HistoryWidget::applyCloudDraft(History *history) {
 	}
 }
 
+void HistoryWidget::applyLocalDraftAddition(
+		const Data::LocalDraftAddition &addition) {
+	if (_editMsgId || bypassNormalDraftHandling()) {
+		return;
+	}
+	if ((_replyTo || suggestOptions().exists || !_field->empty())
+		&& !localDraftHeld()) {
+		saveFieldToHistoryLocalDraft();
+		addition.append();
+	}
+	applyDraft(Ui::InputField::HistoryAction::NewEntry);
+
+	updateControlsVisibility();
+	updateControlsGeometry();
+}
+
 bool HistoryWidget::insideJumpToEndInsteadOfToUnread() const {
 	Expects(_history != nullptr);
 
@@ -4136,7 +4168,7 @@ void HistoryWidget::registerDraftSource() {
 		return;
 	}
 	const auto draft = [=] {
-		if (_draftHeldByRecording && !editMsgId) {
+		if (localDraftHeld() && !editMsgId) {
 			return Storage::MessageDraftFrom(_history->draft(key));
 		}
 		return Storage::MessageDraft{
@@ -10992,7 +11024,7 @@ void HistoryWidget::editMessage(
 		// Just fix some strange inconsistency.
 		_send->clearState();
 	}
-	if (!_editMsgId && !_draftHeldByRecording) {
+	if (!_editMsgId && !localDraftHeld()) {
 		const auto suggest = suggestOptions();
 		if (_replyTo || suggest.exists || !_field->empty()) {
 			_history->setLocalDraft(std::make_unique<Data::Draft>(

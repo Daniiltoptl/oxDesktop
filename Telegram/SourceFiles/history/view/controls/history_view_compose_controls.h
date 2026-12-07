@@ -50,6 +50,7 @@ namespace Data {
 struct MessagePosition;
 struct Draft;
 struct ComposeStash;
+struct LocalDraftAddition;
 class DraftKey;
 class PhotoMedia;
 class GroupCall;
@@ -329,6 +330,7 @@ public:
 	[[nodiscard]] TextWithEntities prepareTextForEditMsg() const;
 
 	void applyCloudDraft();
+	void applyLocalDraftAddition(const Data::LocalDraftAddition &addition);
 	void applyDraft(
 		FieldHistoryAction fieldHistoryAction = FieldHistoryAction::Clear);
 
@@ -520,6 +522,7 @@ private:
 	[[nodiscard]] bool isShortcutComposeEligible() const;
 	[[nodiscard]] bool isWelcomeComposeEligible() const;
 	[[nodiscard]] bool bypassNormalDraftHandling() const;
+	[[nodiscard]] bool localDraftHeld(Data::DraftKey key) const;
 	[[nodiscard]] bool hasEditDraft() const;
 	[[nodiscard]] bool shouldShowRichDraftPreview() const;
 	void clearRichDraft();

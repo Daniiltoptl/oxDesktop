@@ -2597,7 +2597,7 @@ void ComposeControls::saveFieldToHistoryLocalDraft(bool save) {
 	const auto suggest = _currentSuggest
 		? _currentSuggest()
 		: SuggestOptions();
-	if (key == _draftHeldByRecording) {
+	if (localDraftHeld(key)) {
 		// The input field does not contain this draft yet.
 	} else if (shouldShowRichDraftPreview()) {
 		_history->clearDraft(key);
@@ -2673,6 +2673,18 @@ bool ComposeControls::bypassNormalDraftHandling() const {
 	return !isEditingMessage()
 		&& !hasEditDraft()
 		&& isComposeBoxOpen();
+}
+
+bool ComposeControls::localDraftHeld(Data::DraftKey key) const {
+	if (key == _draftHeldByRecording) {
+		return true;
+	} else if (!_history
+		|| !_field->empty()
+		|| key != Data::DraftKey::Local(_topicRootId, _monoforumPeerId)) {
+		return false;
+	}
+	const auto thread = _history->threadFor(_topicRootId, _monoforumPeerId);
+	return thread && session().changes().localDraftAwaitsField(thread);
 }
 
 bool ComposeControls::shouldShowRichDraftPreview() const {
@@ -3752,7 +3764,7 @@ void ComposeControls::registerDraftSource() {
 			return;
 		}
 		const auto draft = [=] {
-			if (key == _draftHeldByRecording) {
+			if (localDraftHeld(key)) {
 				return Storage::MessageDraftFrom(_history->draft(key));
 			}
 			return Storage::MessageDraft{
@@ -3895,6 +3907,21 @@ void ComposeControls::applyCloudDraft() {
 		|| isEditingMessage()
 		|| bypassNormalDraftHandling()) {
 		return;
+	}
+	applyDraft(Ui::InputField::HistoryAction::NewEntry);
+}
+
+void ComposeControls::applyLocalDraftAddition(
+		const Data::LocalDraftAddition &addition) {
+	const auto key = draftKey(DraftType::Normal);
+	if (!key || isEditingMessage() || bypassNormalDraftHandling()) {
+		return;
+	}
+	const auto suggested = _currentSuggest && _currentSuggest().exists;
+	if ((_header->getDraftReply() || suggested || !_field->empty())
+		&& !localDraftHeld(key)) {
+		saveFieldToHistoryLocalDraft(false);
+		addition.append();
 	}
 	applyDraft(Ui::InputField::HistoryAction::NewEntry);
 }
