@@ -396,6 +396,7 @@ public:
 	[[nodiscard]] bool loadedAtBottomKnown() const;
 	[[nodiscard]] bool loadedAtBottom() const;
 	[[nodiscard]] bool appendToEnd(not_null<HistoryItem*> item);
+	void checkUnreadBarCreation(bool markLastAsRead = false);
 	struct InjectAfterLookup {
 		HistoryItem *after = nullptr;
 		bool ranOffEnd = false;
@@ -407,7 +408,6 @@ public:
 	[[nodiscard]] bool insertAfter(
 		not_null<HistoryItem*> after,
 		not_null<HistoryItem*> item);
-	[[nodiscard]] bool insideJumpToEndInsteadOfToUnread() const;
 	void scrollToCurrentVoiceMessage(FullMsgId fromId, FullMsgId toId);
 	[[nodiscard]] bool isEmpty() const;
 
@@ -433,7 +433,9 @@ public:
 		QPoint position,
 		int delta) const;
 	[[nodiscard]] bool hasVisibleSimilarChannels() const;
-	[[nodiscard]] bool unreadBarBelowVisibleBottom() const;
+	[[nodiscard]] bool unreadBelowVisibleBottom(
+		not_null<History*> history,
+		MsgId readTill) const;
 	bool consumeScrollAction(
 		QPoint delta,
 		Qt::ScrollPhase phase,
@@ -876,7 +878,6 @@ private:
 	[[nodiscard]] RenderSelectionState computeRenderSelection(
 		not_null<const SelectedMap*> selected,
 		not_null<const Element*> view) const;
-	void checkUnreadBarCreation(bool markLastAsRead = false);
 	void applyUpdatedScrollState();
 	void scrollToAnimationCallback(FullMsgId attachToId, int relativeTo);
 	void startItemRevealAnimations();
@@ -1010,6 +1011,7 @@ private:
 	SingleQueuedInvokation _applyUpdatedScrollState;
 
 	MessagesBar _bar;
+	FullMsgId _barItemId;
 	rpl::variable<QString> _barText;
 
 	MouseAction _mouseAction = MouseAction::None;

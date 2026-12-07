@@ -883,7 +883,7 @@ void ListWidget::refreshRows(const Data::MessagesSlice &old) {
 	}
 	if (destroyingBarElement) {
 		destroyingBarElement->destroyUnreadBar();
-		_bar = {};
+		_bar.element = nullptr;
 	}
 
 	for (const auto &[item, view] : _viewsCapacity) {
@@ -1228,6 +1228,8 @@ void ListWidget::showAtPosition(
 	const auto showAtUnread = (position == Data::UnreadMessagePosition);
 
 	if (showAtUnread && jumpToBottomInsteadOfUnread()) {
+		clearUnreadBar();
+		checkUnreadBarCreation();
 		showAtPosition(Data::MaxMessagePosition, params, std::move(done));
 		return;
 	}
@@ -1263,7 +1265,9 @@ void ListWidget::showAtPosition(
 }
 
 void ListWidget::clearUnreadBar() {
+	_barItemId = FullMsgId();
 	if (!_bar.element) {
+		_bar = {};
 		return;
 	}
 	_bar.element->destroyUnreadBar();
@@ -1273,12 +1277,24 @@ void ListWidget::clearUnreadBar() {
 	_bar = {};
 }
 
-bool ListWidget::unreadBarBelowVisibleBottom() const {
-	const auto element = _bar.element;
-	if (!element || _bar.hidden) {
-		return false;
+bool ListWidget::unreadBelowVisibleBottom(
+		not_null<History*> history,
+		MsgId readTill) const {
+	auto result = false;
+	for (const auto &view : ranges::views::reverse(_items)) {
+		const auto item = view->data();
+		if (item->history() != history
+			|| !item->isRegular()
+			|| item->out()) {
+			continue;
+		} else if (item->id <= readTill) {
+			break;
+		} else if (itemTop(view) < _visibleBottom) {
+			return false;
+		}
+		result = true;
 	}
-	return itemTop(element) >= _visibleBottom;
+	return result;
 }
 
 bool ListWidget::showAtPositionNow(
@@ -1333,13 +1349,24 @@ void ListWidget::computeScrollTo(
 void ListWidget::checkUnreadBarCreation(bool markLastAsRead) {
 	if (_bar.element) {
 		return;
+	} else if (_barItemId) {
+		const auto id = [](not_null<Element*> view) {
+			return view->data()->fullId();
+		};
+		const auto i = ranges::find(_items, _barItemId, id);
+		if (i == end(_items)) {
+			return;
+		}
+		_bar.element = *i;
+	} else {
+		auto data = _delegate->listMessagesBar(_items, markLastAsRead);
+		if (!data.bar.element) {
+			return;
+		}
+		_bar = std::move(data.bar);
+		_barItemId = _bar.element->data()->fullId();
+		_barText = std::move(data.text);
 	}
-	auto data = _delegate->listMessagesBar(_items, markLastAsRead);
-	if (!data.bar.element) {
-		return;
-	}
-	_bar = std::move(data.bar);
-	_barText = std::move(data.text);
 	if (!_bar.hidden) {
 		_bar.element->createUnreadBar(_barText.value());
 		const auto i = ranges::find(_items, not_null{ _bar.element });
@@ -2100,14 +2127,6 @@ bool ListWidget::loadedAtTopKnown() const {
 
 bool ListWidget::loadedAtTop() const {
 	return skippedAtTop() == 0;
-}
-
-bool ListWidget::insideJumpToEndInsteadOfToUnread() const {
-	if (_session->supportMode()) {
-		return true;
-	}
-	const auto unread = _bar.element;
-	return unread && (itemTop(unread) <= _visibleBottom);
 }
 
 bool ListWidget::loadedAtBottomKnown() const {
