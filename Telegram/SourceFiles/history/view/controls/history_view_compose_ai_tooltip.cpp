@@ -69,9 +69,8 @@ void ComposeTooltipManager::updateGeometry() {
 		return;
 	}
 	const auto skip = st::historyAiComposeTooltipSkip;
-	const auto position = Ui::MapFrom(
+	const auto position = _button->mapTo(
 		_tooltip->parentWidget(),
-		_button,
 		QPoint());
 	const auto area = QRect(position, _button->size());
 	_tooltip->pointAt(area.adjusted(0, -skip, 0, skip));
