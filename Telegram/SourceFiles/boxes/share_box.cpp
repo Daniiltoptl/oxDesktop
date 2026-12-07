@@ -29,6 +29,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/text/text_utilities.h"
 #include "ui/toast/toast.h"
 #include "ui/painter.h"
+#include "ui/rect.h"
 #include "ui/ui_utility.h"
 #include "ui/userpic_view.h"
 #include "chat_helpers/message_field.h"
@@ -93,7 +94,7 @@ public:
 
 	void setPeerSelectedChangedCallback(
 		Fn<void(not_null<Data::Thread*> thread, bool selected)> callback);
-	Fn<void(not_null<PeerData*>, Fn<QPoint()>,
+	Fn<void(PeerData*, Fn<QPoint()>,
 		Fn<void(not_null<Data::Thread*>)>)> showTopics;
 	QPointer<ShareTopicGrid> topicGrid;
 	[[nodiscard]] QRect cellRect(int index) const;
@@ -328,9 +329,10 @@ void ShareBox::prepare() {
 		getBottomScrollSkip());
 
 	_inner->showTopics = [=](
-			not_null<PeerData*> peer,
+			PeerData *rawPeer,
 			Fn<QPoint()> anchor,
 			Fn<void(not_null<Data::Thread*>)> chosen) {
+		const auto peer = not_null<PeerData*>(rawPeer);
 		if (_topics) {
 			return;
 		}
@@ -1625,7 +1627,7 @@ void ShareBox::Inner::chooseDestination(not_null<PeerData*> peer) {
 		updateChatName(chat);
 		changePeerCheckState(chat, true);
 	};
-	showTopics(peer, anchor, std::move(chosen));
+	showTopics(peer.get(), anchor, std::move(chosen));
 }
 
 void ShareBox::Inner::chooseMonoforumSublist(

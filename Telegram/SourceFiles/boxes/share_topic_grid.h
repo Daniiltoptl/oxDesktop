@@ -63,7 +63,7 @@ private:
 	[[nodiscard]] int rowHeight() const override;
 	[[nodiscard]] bool loaded() const;
 
-	base::weak_ptr<Data::Forum> _forum;
+	Data::Forum *_forum = nullptr;
 	const not_null<PeerData*> _peer;
 	Data::SavedMessages *_monoforum = nullptr;
 	Data::CommunityInfo *_community = nullptr;
