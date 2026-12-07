@@ -159,7 +159,9 @@ prerequisite for any support claim.
    failures. Force termination and process-handle wait failures separately;
    confirm the launch exception path retains the stage/profile when exit is
    unknown and document a safe orphan cleanup procedure after verifying the
-   PID is gone.
+   PID is gone. During rapid disable/re-enable, confirm the prior worker has
+   exited before a replacement starts, and surface any teardown failure
+   instead of silently ignoring a stale worker callback.
 
 Run these checks as an ordinary unprivileged Windows user in a disposable
 test environment using a separate harness/checkout. Do not run the plugin or
