@@ -5838,6 +5838,12 @@ void ListWidget::viewReplaced(not_null<const Element*> was, Element *now) {
 }
 
 void ListWidget::itemRemoved(not_null<const HistoryItem*> item) {
+	const auto removedUnreadAnchor = (_barItemId == item->fullId());
+	if (removedUnreadAnchor) {
+		// A removed anchor must not prevent a new unread bar from being found.
+		_barItemId = FullMsgId();
+		_bar = {};
+	}
 	if (_reactionsItem.current() == item) {
 		_reactionsItem = nullptr;
 	}
@@ -5865,6 +5871,9 @@ void ListWidget::itemRemoved(not_null<const HistoryItem*> item) {
 	_animatedStickersPlayed.remove(item);
 	const auto i = _views.find(item);
 	if (i == end(_views)) {
+		if (removedUnreadAnchor) {
+			checkUnreadBarCreation();
+		}
 		return;
 	}
 
@@ -5891,6 +5900,9 @@ void ListWidget::itemRemoved(not_null<const HistoryItem*> item) {
 		_replyButtonManager->remove(item->fullId());
 	}
 	updateItemsGeometry();
+	if (removedUnreadAnchor) {
+		checkUnreadBarCreation();
+	}
 }
 
 QPoint ListWidget::mapPointToItem(
