@@ -2618,6 +2618,27 @@ void VoiceRecordBar::startRecording() {
 		_recordingLifetime.add([=] {
 			_recording = false;
 		});
+
+		auto keyFilterCallback = [=](not_null<QEvent*> e) {
+			using Result = base::EventFilterResult;
+			if (e->type() != QEvent::KeyPress
+				|| _warningShown
+				|| !isRecordingLocked()) {
+				return Result::Continue;
+			}
+			const auto keyEvent = static_cast<QKeyEvent*>(e.get());
+			if (Ui::ShouldSubmit(
+					keyEvent,
+					Core::App().settings().sendSubmitWay())
+				&& KeyMeantForComposer(parentWidget(), _outerContainer)) {
+				stop(true);
+				return Result::Cancel;
+			}
+			return Result::Continue;
+		};
+		_keyFilterInRecordingState.reset(base::install_event_filter(
+			KeyPressSource(this),
+			std::move(keyFilterCallback)).get());
 	};
 	visibilityAnimate(true, std::move(appearanceCallback));
 	show();
