@@ -328,6 +328,14 @@ void PreviewWrap::paintEvent(QPaintEvent *e) {
 			Rect(_element->currentSize()),
 			!window()->isActiveWindow());
 		context.outbg = _element->hasOutLayout();
+		const auto media = _item->media();
+		const auto document = media ? media->document() : nullptr;
+		if (document
+			&& document->isVideoMessage()
+			&& _item->isIncomingUnreadMedia()) {
+			context.skipDrawingParts
+				= Ui::ChatPaintContext::SkipDrawingParts::Content;
+		}
 		_element->draw(p, context);
 	}
 }
