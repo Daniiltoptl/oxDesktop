@@ -127,6 +127,24 @@ jobs:
           } catch {
             Write-Host "Diff check warning: $_"
           }
+          $cacheInputs = @(
+            'Telegram/build/prepare',
+            'Telegram/ThirdParty',
+            'Telegram/lib_webrtc',
+            'Telegram/cmake',
+            'cmake',
+            'tools/patch_qt_schannel.py'
+          )
+          $cacheKeyParts = foreach ($path in $cacheInputs) {
+            $revision = git rev-parse "HEAD:$path"
+            if ($LASTEXITCODE -ne 0) { throw "Could not fingerprint ThirdParty input: $path" }
+            $revision = $revision.Trim()
+            if ($revision.Length -lt 12) { throw "Invalid ThirdParty fingerprint for $path" }
+            $revision.Substring(0, 12)
+          }
+          $libsCacheKey = $cacheKeyParts -join '-'
+          "libs_cache_key=$libsCacheKey" >> $env:GITHUB_OUTPUT
+          "libs_cache_archive=oxDesktop-ThirdParty-win64-$libsCacheKey.7z" >> $env:GITHUB_OUTPUT
           if ($needBuild) {
             Write-Host "Full C++ compilation will run."
             "skip_cpp_build=false" >> $env:GITHUB_OUTPUT
@@ -143,9 +161,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          $archive = "oxDesktop-ThirdParty-win64-v4.7z"
+          $archive = "${{ steps.diff_check.outputs.libs_cache_archive }}"
+          $archiveSource = 'release'
           $null = & gh release download ci-cache -R $env:GH_REPO --pattern "$archive.*" --dir . 2>&1
           $global:LASTEXITCODE = 0
+          if (-not ((Test-Path "$archive.001") -and (Test-Path "$archive.complete")) -and
+              "${{ steps.diff_check.outputs.libs_cache_key }}" -eq '0b12a1b55e96-374422e02d47-52636e86eaa4-ada205bf82f6-7ceca3019b47-3fcd4ae699e2') {
+            # One-time promotion: this exact input fingerprint is the v4
+            # archive produced by the preceding FFmpeg 8.1.4 run.
+            $legacyArchive = 'oxDesktop-ThirdParty-win64-v4.7z'
+            $null = & gh release download ci-cache -R $env:GH_REPO --pattern "$legacyArchive.*" --dir . 2>&1
+            $global:LASTEXITCODE = 0
+            if ((Test-Path "$legacyArchive.001") -and (Test-Path "$legacyArchive.complete")) {
+              $archive = $legacyArchive
+              $archiveSource = 'legacy-release'
+            }
+          }
           if ((Test-Path "$archive.001") -and (Test-Path "$archive.complete")) {
             $expectedVolumes = [int](Get-Content "$archive.complete" -Raw).Trim()
             $volumes = @(Get-ChildItem -Filter "$archive.*" -File | Where-Object { $_.Extension -match '^\.\d{3}$' })
@@ -173,7 +204,7 @@ jobs:
               }
             }
             "LIBS_CACHE_HIT=true" >> $env:GITHUB_ENV
-            "LIBS_SOURCE=release" >> $env:GITHUB_ENV
+            "LIBS_SOURCE=$archiveSource" >> $env:GITHUB_ENV
           } else {
             Write-Host "Prebuilt libraries not found in release, will use Actions Cache fallback."
             Get-ChildItem -Filter "$archive.*" -File | Remove-Item -Force
@@ -190,7 +221,7 @@ jobs:
           path: |
             Libraries
             ThirdParty
-          key: win-libs-v4-${{ hashFiles('tdesktop/Telegram/build/prepare/prepare.py', 'tdesktop/Telegram/build/prepare/win.bat') }}
+          key: win-libs-v5-${{ steps.diff_check.outputs.libs_cache_key }}
 
       - name: Update LIBS_CACHE_HIT from fallback
         if: steps.diff_check.outputs.skip_cpp_build != 'true' && env.LIBS_CACHE_HIT != 'true' && steps.libs.outputs.cache-hit == 'true'
@@ -267,7 +298,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          $archive = "oxDesktop-ThirdParty-win64-v4.7z"
+          $archive = "${{ steps.diff_check.outputs.libs_cache_archive }}"
           Write-Host "Packaging prebuilt libraries to $archive with solid LZMA2 (non-destructive file exclusion list)..."
           $excludes = @('.git', '*.pdb', '*.zip', '*.tar.gz', '*.tgz', '*.7z', '*.crate')
           $excludes | Set-Content -Path 'exclude_libs.txt' -Encoding utf8
@@ -288,6 +319,14 @@ jobs:
             Set-Content -Path "$archive.complete" -Value $volumes.Count
             & gh release upload ci-cache "$archive.complete" -R $env:GH_REPO --clobber
             if ($LASTEXITCODE -ne 0) { throw "Failed to publish ThirdParty cache marker" }
+            $oldAssets = @(& gh release view ci-cache -R $env:GH_REPO --json assets --jq '.assets[].name | select(startswith("oxDesktop-ThirdParty-win64-"))')
+            if ($LASTEXITCODE -eq 0) {
+              foreach ($oldAsset in $oldAssets) {
+                if ($oldAsset -eq "$archive.complete" -or $oldAsset -like "$archive.*") { continue }
+                & gh release delete-asset ci-cache $oldAsset -R $env:GH_REPO --yes
+                if ($LASTEXITCODE -ne 0) { Write-Warning "Could not prune stale ThirdParty cache asset $oldAsset" }
+              }
+            }
             $volumes | Remove-Item -Force
             Remove-Item "$archive.complete" -Force
           } else {

@@ -11,10 +11,10 @@ Ru:
 - Изменения Telegram Desktop: перенесены выбранные upstream-исправления OCR, Windows Per-Monitor V2, видео, чек-листов, экспорта и воспроизведения. ([Изменения TDesktop](https://github.com/telegramdesktop/tdesktop/compare/v7.4.7...v7.5.1))
 - Сетевые ключи: временный ID дата-центра нормализуется перед созданием auth key, чтобы ключ создавался для реального DC. ([TDesktop fix](https://github.com/telegramdesktop/tdesktop/commit/263923de8815))
 
-- Исправлена компиляция окна запланированной отправки и OCR-перевода; FFmpeg обновлён до 8.1.4, кэши Windows-библиотек и Linux Docker-образа инвалидируются для новой версии.
+- Исправлена компиляция окна запланированной отправки и OCR-перевода; FFmpeg обновлён до 8.1.4, а ключи кэшей Windows-библиотек и Linux Docker-образа учитывают входы сборки.
 
 En:
-- Fixed compilation of the scheduled-message window and OCR translation; updated FFmpeg to 8.1.4 and invalidated the Windows library and Linux Docker image caches.
+- Fixed compilation of the scheduled-message window and OCR translation; updated FFmpeg to 8.1.4 and keyed the Windows library and Linux Docker image caches to build inputs.
 - Plugins: fixed settings actions and card controls; improved `.plugin`/`.elyx` dependency handling, package compatibility checks and premium emoji IDs in `.icons`. ([Plugins](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
 - Chats and badges: restored badge rendering; added separate control for quoting locally saved deleted-message text; chat-history export completes before confirming deletion for the other participant. ([Badges](tg://settings/extera/other?=badges), [Chats](tg://settings/extera/chats))
 - Chats: double-clicking a link no longer activates it twice; dragging and opening a link after revealing a spoiler still work.
