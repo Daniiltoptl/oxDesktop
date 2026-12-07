@@ -2429,8 +2429,10 @@ bool VoiceRecordBar::applyListenTrimForResume() {
 	if (!_listen->applyTrimBeforeSend()) {
 		return false;
 	}
-	_resumeFromTrimmedListen = (_data.duration != beforeDuration)
-		|| (_data.content.size() != beforeSize);
+	if ((_data.duration != beforeDuration)
+		|| (_data.content.size() != beforeSize)) {
+		_resumeFromTrimmedListen = true;
+	}
 	return true;
 }
 
