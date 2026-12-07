@@ -276,6 +276,7 @@ void Launch() {
 				if (settings.isEnabled() && IsOurs(settings.selected())) {
 					Core::App().setCurrentProxy(MTP::ProxyData(), MTP::ProxyData::Settings::Disabled);
 				}
+				ScheduleRestart();
 			}
 		});
 	process->start();
