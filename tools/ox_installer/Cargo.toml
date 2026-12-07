@@ -29,6 +29,9 @@ windows-sys = { version = "0.59", features = [
     "Win32_System_Memory",
 ] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
 [build-dependencies]
 zip = { version = "2.4", default-features = false, features = ["deflate", "zstd", "xz"] }
 

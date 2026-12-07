@@ -1,5 +1,7 @@
 use std::fs::{self, File};
-use std::io::{Cursor, Write};
+use std::ffi::CString;
+use std::io::{self, Cursor, Write};
+use std::os::unix::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use zip::ZipArchive;
 
@@ -315,6 +317,8 @@ fn extract_payload(dest_dir: &Path) -> Result<(), String> {
 
     let cursor = Cursor::new(PAYLOAD_ZIP);
     let mut archive = ZipArchive::new(cursor).map_err(|e| e.to_string())?;
+    let required = required_space(&mut archive)?;
+    check_free_space(&extraction_root, required)?;
 
     for i in 0..archive.len() {
         let mut file = archive.by_index(i).map_err(|e| e.to_string())?;
@@ -371,6 +375,60 @@ fn extract_payload(dest_dir: &Path) -> Result<(), String> {
         }
     }
 
+    Ok(())
+}
+
+fn required_space(archive: &mut ZipArchive<Cursor<&[u8]>>) -> Result<u64, String> {
+    let mut bytes = 0u64;
+    for index in 0..archive.len() {
+        let file = archive.by_index(index).map_err(|error| error.to_string())?;
+        file.enclosed_name()
+            .ok_or_else(|| "Invalid payload path".to_string())?;
+        if !file.is_dir() {
+            bytes = bytes
+                .checked_add(file.size())
+                .ok_or_else(|| "Payload size overflow".to_string())?;
+        }
+    }
+    let reserve = (64 * 1024 * 1024).max(bytes / 10);
+    bytes
+        .checked_add(reserve)
+        .ok_or_else(|| "Required disk space overflow".to_string())
+}
+
+fn check_free_space(target: &Path, required: u64) -> Result<(), String> {
+    let resolved = fs::canonicalize(target).map_err(|error| {
+        format!(
+            "Could not resolve install directory {}: {error}",
+            target.display()
+        )
+    })?;
+    let path = CString::new(resolved.as_os_str().as_bytes())
+        .map_err(|_| "Install directory contains a NUL byte".to_string())?;
+    let mut stats = unsafe { std::mem::zeroed::<libc::statvfs>() };
+    if unsafe { libc::statvfs(path.as_ptr(), &mut stats) } != 0 {
+        return Err(format!(
+            "Could not check free space on the install volume: {}",
+            io::Error::last_os_error()
+        ));
+    }
+    let block_size = if stats.f_frsize > 0 {
+        stats.f_frsize as u64
+    } else {
+        stats.f_bsize as u64
+    };
+    let available = (stats.f_bavail as u64)
+        .checked_mul(block_size)
+        .ok_or_else(|| "Available disk space overflow".to_string())?;
+    if available < required {
+        let human_bytes =
+            |bytes: u64| format!("{:.2} MiB ({bytes} bytes)", bytes as f64 / 1048576.0);
+        return Err(format!(
+            "Not enough free space on the install volume. Required: {}; available: {}.",
+            human_bytes(required),
+            human_bytes(available)
+        ));
+    }
     Ok(())
 }
 

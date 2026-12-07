@@ -272,6 +272,7 @@ name = "ox_installer"
 version = "7.5.1"
 dependencies = [
  "google_material_symbols",
+ "libc",
  "windows-sys",
  "winres",
  "zip",
