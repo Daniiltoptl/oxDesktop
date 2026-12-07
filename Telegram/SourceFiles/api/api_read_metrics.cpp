@@ -14,6 +14,7 @@ namespace Api {
 namespace {
 
 constexpr auto kSendTimeout = crl::time(5000);
+constexpr auto kMaxWait = crl::time(3600 * 1000);
 
 } // namespace
 
@@ -32,6 +33,10 @@ void ReadMetrics::add(
 }
 
 void ReadMetrics::send() {
+	if (const auto wait = _floodUntil - crl::now(); wait > 0) {
+		_timer.callOnce(std::min(wait, kMaxWait));
+		return;
+	}
 	for (auto i = _pending.begin(); i != _pending.end();) {
 		if (_requests.contains(i->first)) {
 			++i;
@@ -39,6 +44,7 @@ void ReadMetrics::send() {
 		}
 
 		auto metrics = QVector<MTPInputMessageReadMetric>();
+		const auto batch = i->second;
 		metrics.reserve(i->second.size());
 		for (const auto &m : i->second) {
 			metrics.push_back(MTP_inputMessageReadMetric(
@@ -61,7 +67,24 @@ void ReadMetrics::send() {
 			MTP_vector<MTPInputMessageReadMetric>(std::move(metrics))
 		)).done([=](const MTPBool &) {
 			finish();
-		}).fail([=](const MTP::Error &) {
+		}).fail([=](const MTP::Error &error) {
+			if (MTP::IsFloodError(error)) {
+				_requests.erase(peer);
+				auto &queued = _pending[peer];
+				queued.insert(queued.begin(), batch.begin(), batch.end());
+				const auto &type = error.type();
+				const auto seconds = std::max(
+					type.mid(type.lastIndexOf('_') + 1).toInt(),
+					0);
+				_floodUntil = std::max(
+					_floodUntil,
+					crl::now() + seconds * crl::time(1000));
+				const auto delay = std::max(
+					std::min(_floodUntil - crl::now(), kMaxWait),
+					crl::time(0));
+				_timer.callOnce(delay);
+				return;
+			}
 			finish();
 		}).send();
 

@@ -340,7 +340,7 @@ void ReadMetricsTracker::finalizeAll() {
 }
 
 bool ReadMetricsTracker::ShouldTrack(not_null<HistoryItem*> item) {
-	return item->isRegular() && item->hasViews();
+	return item->isRegular() && !item->isService() && item->hasViews();
 }
 
 } // namespace HistoryView
