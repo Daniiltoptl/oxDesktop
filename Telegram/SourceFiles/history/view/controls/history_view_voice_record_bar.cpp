@@ -633,8 +633,8 @@ public:
 		const style::font &font);
 
 	void requestPaintProgress(float64 progress);
-	[[nodiscard]] QImage grabSendAnimationCache();
-	void setSendAnimationCache(QImage cache);
+	void prepareSendAnimation();
+	void startSendAnimation();
 	[[nodiscard]] rpl::producer<> stopRequests() const;
 	[[nodiscard]] bool applyTrimBeforeSend();
 
@@ -1583,33 +1583,33 @@ void ListenWrap::updateDurationText() {
 	_durationWidth = _durationFont->width(_duration);
 }
 
-QImage ListenWrap::grabSendAnimationCache() {
+void ListenWrap::prepareSendAnimation() {
 	if (_waveformBgRect.isEmpty()) {
-		return QImage();
+		_sendAnimationCache = QImage();
+		return;
 	}
 	const auto cacheRect = _waveformBgRect
 		- style::margins(_st.remove.width, 0, _send->width(), 0);
 	if (cacheRect.isEmpty()) {
-		return QImage();
+		_sendAnimationCache = QImage();
+		return;
 	}
 	const auto deleteVisible = _delete->isVisible();
 	if (deleteVisible) {
 		_delete->hide();
 	}
-	auto result = Ui::GrabWidgetToImage(_parent, cacheRect);
+	_sendAnimationCache = Ui::GrabWidgetToImage(_parent, cacheRect);
 	if (deleteVisible) {
 		_delete->show();
 	}
-	return result;
 }
 
-void ListenWrap::setSendAnimationCache(QImage cache) {
-	if (cache.isNull()) {
+void ListenWrap::startSendAnimation() {
+	if (_sendAnimationCache.isNull()) {
 		return;
 	}
-	_sendAnimationCache = std::move(cache);
 	_useSendAnimationCache = true;
-	if (_playPauseButton->isVisible()) {
+	if (!_playPauseButton->isHidden()) {
 		_playPauseButton->hide();
 		_playPauseHiddenForSendAnimation = true;
 	}
@@ -3079,13 +3079,17 @@ void VoiceRecordBar::drawMessage(QPainter &p, float64 recordActive) {
 
 void VoiceRecordBar::requestToSendWithOptions(Api::SendOptions options) {
 	if (isListenState()) {
-		auto cache = _listen->grabSendAnimationCache();
+		_listen->prepareSendAnimation();
 		if (!applyListenTrimForResume()) {
 			return;
 		}
-		_listen->setSendAnimationCache(std::move(cache));
-		if (takeTTLState()) {
+		const auto outdated = std::make_shared<bool>(false);
+		if (peekTTLState()) {
 			options.ttlSeconds = std::numeric_limits<int>::max();
+		} else if (_ttlButton) {
+			_ttlButton->addClickHandler([=] {
+				*outdated = peekTTLState();
+			});
 		}
 		_sendVoiceRequests.fire({
 			.bytes = _data.content,
@@ -3093,6 +3097,7 @@ void VoiceRecordBar::requestToSendWithOptions(Api::SendOptions options) {
 			.duration = _data.duration,
 			.options = options,
 			.video = !_data.minithumbs.isNull(),
+			.outdated = [=] { return *outdated; },
 		});
 	}
 }
@@ -3203,6 +3208,8 @@ float64 VoiceRecordBar::activeAnimationRatio() const {
 
 void VoiceRecordBar::clearListenState() {
 	if (isListenState()) {
+		_listen->startSendAnimation();
+		[[maybe_unused]] const auto state = takeTTLState();
 		hideAnimated();
 	}
 }
