@@ -50,7 +50,7 @@ void ChooseContactRecipient(
 				nullptr));
 			return;
 		}
-		for (const auto thread : threads) {
+		for (const auto &thread : threads) {
 			const auto error = GetErrorForSending(
 				thread,
 				{ .text = &comment, .messagesCount = 1 });
