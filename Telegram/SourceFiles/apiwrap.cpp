@@ -4253,21 +4253,6 @@ void ApiWrap::shareContact(
 		std::move(done));
 }
 
-void ApiWrap::shareContact(
-		const Data::SharedContact &contact,
-		const SendAction &action,
-		const TextWithTags &caption) {
-	return sendSharedContact(
-		contact.phoneNumber,
-		contact.firstName,
-		contact.lastName,
-		contact.userId,
-		contact.vcard,
-		caption,
-		action,
-		nullptr);
-}
-
 void ApiWrap::sendSharedContact(
 		const QString &phone,
 		const QString &firstName,
