@@ -237,10 +237,19 @@ def _verify_os_boundary():
                     break
         if root_mount != "tmpfs":
             raise PermissionError("worker root is not the isolated tmpfs mount")
+        # The broker passes the identities of its own namespaces; plugin
+        # code never sees them because they are removed before it runs.
+        host_ids = {}
+        for item in os.environ.pop("OXD_HOST_NS_IDS", "").split(","):
+            parts = item.split(":")
+            if len(parts) != 3 or not parts[1].isdigit() or not parts[2].isdigit():
+                raise PermissionError("host namespace identities are malformed")
+            host_ids[parts[0]] = (int(parts[1]), int(parts[2]))
         for namespace in ("net", "pid", "mnt", "user"):
+            if namespace not in host_ids:
+                raise PermissionError("host %s namespace identity is missing" % namespace)
             worker_ns = os.stat("/proc/self/ns/" + namespace)
-            host_ns = os.stat("/host-" + namespace + "ns")
-            if (worker_ns.st_dev, worker_ns.st_ino) == (host_ns.st_dev, host_ns.st_ino):
+            if (worker_ns.st_dev, worker_ns.st_ino) == host_ids[namespace]:
                 raise PermissionError("worker %s namespace is not isolated" % namespace)
         with open("/proc/net/dev", encoding="ascii") as devices:
             interface_names = [
@@ -268,15 +277,13 @@ def _verify_os_boundary():
         allowed_mounts = {
             "/", "/proc", "/dev", "/tmp", "/usr", "/lib", "/lib64", "/bin",
             "/runtime", "/runtime/lib", "/runtime/python", "/runtime/python311",
-            "/runtime/oxd-plugin-worker", "/plugin/main.py", "/host-netns", "/host-pidns",
-            "/host-mntns", "/host-userns",
+            "/runtime/oxd-plugin-worker", "/plugin/main.py",
         }
         if set(mounts) - allowed_mounts:
             raise PermissionError("worker exposes an unapproved mount")
         required_mounts = {
             "/", "/proc", "/dev", "/tmp", "/runtime/oxd-plugin-worker",
-            "/runtime/python", "/plugin/main.py", "/host-netns", "/host-pidns",
-            "/runtime/python311", "/host-mntns", "/host-userns",
+            "/runtime/python", "/plugin/main.py", "/runtime/python311",
         }
         if not required_mounts.issubset(mounts):
             raise PermissionError("worker is missing a required isolated mount")

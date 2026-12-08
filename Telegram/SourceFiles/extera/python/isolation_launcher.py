@@ -405,9 +405,7 @@ def _app_runtime_path(app_dir, relative, *, required=False):
 
 
 def _linux_command(plugin_fd, app_executable, app_dir, runtime_dir,
-                   python_home, app_lib, bwrap):
-    # Bind the broker's own namespace handles; see start_worker().
-    host_ns_dir = "/proc/%d/ns" % os.getpid()
+                   python_home, app_lib, bwrap, host_ns_ids):
     args = [
         bwrap,
         "--die-with-parent",
@@ -437,14 +435,12 @@ def _linux_command(plugin_fd, app_executable, app_dir, runtime_dir,
         _append_directory_bind(args, path, path)
     args.extend(("--dir", "/plugin", "--ro-bind-data", str(plugin_fd), "/plugin/main.py"))
     args.extend((
-        # bwrap creates a missing destination node with the source type, so
-        # bind each host namespace handle directly without a writable
-        # placeholder mount underneath it.
-        "--ro-bind", host_ns_dir + "/net", "/host-netns",
-        "--ro-bind", host_ns_dir + "/pid", "/host-pidns",
-        "--ro-bind", host_ns_dir + "/mnt", "/host-mntns",
-        "--ro-bind", host_ns_dir + "/user", "/host-userns",
         "--clearenv",
+        # The worker compares its own namespaces against these identities.
+        # Host /proc/<pid>/ns handles cannot be bind-mounted: bwrap resolves
+        # bind sources after entering the new user namespace, where the
+        # broker's /proc entries are no longer accessible.
+        "--setenv", "OXD_HOST_NS_IDS", host_ns_ids,
         "--setenv", "PATH", "/usr/bin:/bin",
         "--setenv", "HOME", "/tmp",
         "--setenv", "TMPDIR", "/tmp",
@@ -568,12 +564,15 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
     # Compare the worker against the broker's own (host) namespaces. PID 1's
     # handles are owned by root and unreadable to the unprivileged client, so
     # requiring them made the worker unusable on every normal desktop.
-    host_ns_dir = "/proc/%d/ns" % os.getpid()
-    if not os.path.isdir(host_ns_dir):
-        raise IsolationUnavailable("host namespace handles are unavailable")
+    host_ns_ids = []
     for namespace in _HOST_NAMESPACES:
-        if not os.path.exists(host_ns_dir + "/" + namespace):
-            raise IsolationUnavailable("host %s namespace handle is unavailable" % namespace)
+        try:
+            info = os.stat("/proc/self/ns/" + namespace)
+        except OSError as error:
+            raise IsolationUnavailable(
+                "host %s namespace handle is unavailable" % namespace) from error
+        host_ns_ids.append("%s:%d:%d" % (namespace, info.st_dev, info.st_ino))
+    host_ns_ids = ",".join(host_ns_ids)
 
     snapshot = _read_plugin_snapshot(plugin_path, plugin_root)
     process = None
@@ -610,7 +609,7 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
         os.lseek(plugin_fd, 0, os.SEEK_SET)
         command = _linux_command(
             plugin_fd, executable, app_dir, runtime_dir, python_home,
-            app_lib, bwrap)
+            app_lib, bwrap, host_ns_ids)
         process = subprocess.Popen(
             command,
             # Do not let host/plugin-mutated environment variables such as
