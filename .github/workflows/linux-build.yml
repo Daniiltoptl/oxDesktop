@@ -338,7 +338,11 @@ jobs:
                 cp -L /usr/lib64/libpython3.11.so.1.0 "$PKG/lib/"
                 # Keep the OpenSSL SONAMEs of the Python runtime beside the app so
                 # tarball, AppImage and the custom installer share one runtime.
-                for lib in libcrypto.so.1.1 libssl.so.1.1; do
+                # Python extension modules also need these EL8 SONAMEs, which
+                # newer distributions ship under other versions or not at all.
+                for lib in libcrypto.so.1.1 libssl.so.1.1 libffi.so.6 \
+                    libreadline.so.7 libtirpc.so.3 libnsl.so.2 \
+                    libgdbm.so.6 libgdbm_compat.so.4; do
                   if [ -e "/usr/lib64/$lib" ]; then
                     cp -L "/usr/lib64/$lib" "$PKG/lib/$lib"
                   fi
