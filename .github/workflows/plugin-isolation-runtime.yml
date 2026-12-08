@@ -80,6 +80,8 @@ jobs:
       - name: Run isolation probes (unprivileged)
         run: |
           ldd app/oxDesktop/oxDesktop-bin | grep -i "not found" || echo "ldd: all libraries resolved"
+          echo "--- worker mode outside the sandbox (expected to refuse) ---"
+          set +e; echo "" | timeout 20 app/oxDesktop/oxDesktop-bin --oxd-isolated-plugin-worker; echo "direct exit=$?"; set -e
           python tools/plugin_isolation_tests/harness.py app/oxDesktop Telegram/SourceFiles/extera/python
 
   windows:
