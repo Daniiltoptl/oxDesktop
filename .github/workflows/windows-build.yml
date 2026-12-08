@@ -661,7 +661,7 @@ jobs:
           cargo build --release --locked --bin ox_installer
           if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
           Pop-Location
-          
+
           $builtInstaller = Join-Path $installerDir 'target\release\ox_installer.exe'
           $finalInstaller = Join-Path $release "oxDesktop-setup-x64.$packageVersion.exe"
           Copy-Item $builtInstaller $finalInstaller -Force
