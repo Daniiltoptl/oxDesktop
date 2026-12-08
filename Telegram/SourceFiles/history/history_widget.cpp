@@ -9,6 +9,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/wrap/fade_wrap.h"
 
 #include "extera/extera_utils.h"
+#include "extera/extera_bot_account.h"
 #include "extera/extera_shot.h"
 
 #include "extera/extera_config.h"
@@ -5288,6 +5289,20 @@ void HistoryWidget::messagesFailed(const MTP::Error &error, int requestId) {
 		error.type(),
 		error.description()));
 
+	if (_history && Extera::BotAccount::Is(&session())) {
+		// Bots can't read history (BOT_METHOD_INVALID): show what is
+		// known locally and treat the chat as fully loaded.
+		messagesReceived(
+			_peer,
+			MTP_messages_messages(
+				MTP_vector<MTPMessage>(),
+				MTP_vector<MTPForumTopic>(),
+				MTP_vector<MTPChat>(),
+				MTP_vector<MTPUser>()),
+			requestId);
+		return;
+	}
+
 	if (_preloadRequest == requestId) {
 		_preloadRequest = 0;
 	} else if (_preloadDownRequest == requestId) {
@@ -5540,6 +5555,21 @@ void HistoryWidget::firstLoadMessages() {
 	auto &histories = history->owner().histories();
 	_firstLoadRequest = histories.sendRequest(history, type, [=](
 			Fn<void()> finish) {
+		if (Extera::BotAccount::Is(&history->session())) {
+			const auto id = Extera::BotAccount::RequestHistory(
+				history->peer,
+				[=](const MTPmessages_Messages &result) {
+					messagesReceived(history->peer, result, _firstLoadRequest);
+					finish();
+				},
+				[=](const MTP::Error &error) {
+					messagesFailed(error, _firstLoadRequest);
+					finish();
+				});
+			if (id) {
+				return id;
+			}
+		}
 		return history->session().api().request(MTPmessages_GetHistory(
 			history->peer->input(),
 			MTP_int(offsetId),
@@ -5778,6 +5808,21 @@ void HistoryWidget::delayedShowAt(
 	auto &histories = history->owner().histories();
 	_delayedShowAtRequest = histories.sendRequest(history, type, [=](
 			Fn<void()> finish) {
+		if (Extera::BotAccount::Is(&history->session())) {
+			const auto id = Extera::BotAccount::RequestHistory(
+				history->peer,
+				[=](const MTPmessages_Messages &result) {
+					messagesReceived(history->peer, result, _delayedShowAtRequest);
+					finish();
+				},
+				[=](const MTP::Error &error) {
+					messagesFailed(error, _delayedShowAtRequest);
+					finish();
+				});
+			if (id) {
+				return id;
+			}
+		}
 		return history->session().api().request(MTPmessages_GetHistory(
 			history->peer->input(),
 			MTP_int(offsetId),

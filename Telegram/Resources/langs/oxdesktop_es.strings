@@ -389,6 +389,10 @@
 "lng_oxd_auto_update_install" = "Descargar e instalar";
 "lng_oxd_auto_update_download" = "Descargar y avisar para confirmar la instalación";
 "lng_oxd_auto_update_off" = "Apagado";
+"lng_oxd_bot_login_link" = "Iniciar sesión como bot";
+"lng_oxd_bot_login_desc" = "Introduce el token de @BotFather. Chatearás como el bot con quienes le escriban. Los chats aparecen cuando alguien escribe al bot; los bots no ven el historial anterior.";
+"lng_oxd_bot_login_token" = "Token del bot";
+"lng_oxd_bot_login_invalid" = "El token del bot no es válido.";
 "lng_oxd_donate" = "Apoyar el proyecto";
 "lng_oxd_donate_copied" = "Dirección copiada al portapapeles.";
 "lng_oxd_donate_about" = "Las donaciones ayudan al desarrollo de oxDesktop.";

@@ -15,6 +15,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "intro/intro_code.h"
 #include "intro/intro_email.h"
 #include "intro/intro_qr.h"
+#include "extera/extera_intro_bot.h"
 #include "lang/lang_keys.h"
 #include "main/main_account.h"
 #include "main/main_app_config.h"
@@ -128,6 +129,23 @@ void PhoneWidget::setupQrLogin() {
 
 	qrLogin->setClickedCallback([=] {
 		goNextOrBack<QrWidget>();
+	});
+
+	const auto botLogin = Ui::CreateChild<Ui::LinkButton>(
+		this,
+		tr::lng_oxd_bot_login_link(tr::now));
+	botLogin->show();
+	rpl::combine(
+		sizeValue(),
+		botLogin->widthValue(),
+		qrLogin->geometryValue()
+	) | rpl::on_next([=](QSize size, int width, QRect qr) {
+		botLogin->moveToLeft(
+			(size.width() - width) / 2,
+			qr.y() + qr.height() + st::introLinkTop / 2);
+	}, botLogin->lifetime());
+	botLogin->setClickedCallback([=] {
+		goNext<BotTokenWidget>();
 	});
 }
 

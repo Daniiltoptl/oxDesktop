@@ -2134,6 +2134,10 @@ PRIVATE
     extera/extera_config.h
     extera/extera_lastseen.cpp
     extera/extera_lastseen.h
+    extera/extera_bot_account.cpp
+    extera/extera_bot_account.h
+    extera/extera_intro_bot.cpp
+    extera/extera_intro_bot.h
     extera/extera_ghost.h
     extera/extera_full_player.cpp
     extera/extera_full_player.h
