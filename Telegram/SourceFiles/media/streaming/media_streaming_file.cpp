@@ -7,9 +7,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "media/streaming/media_streaming_file.h"
 
-#include "media/streaming/media_streaming_loader.h"
-#include "media/streaming/media_streaming_file_delegate.h"
 #include "ffmpeg/ffmpeg_utility.h"
+#include "media/streaming/media_streaming_file_delegate.h"
+#include "media/streaming/media_streaming_loader.h"
 
 namespace Media {
 namespace Streaming {
@@ -181,6 +181,11 @@ Stream File::Context::initStream(
 		});
 		if (!result.codec) {
 			return result;
+		} else if (result.codec->codec
+			!= FFmpeg::FindDecoder(result.codec.get())) {
+			result.parameters = FFmpeg::CopyCodecParameters(
+				info->codecpar);
+			result.softwareFallback = bool(result.parameters);
 		}
 		result.softwareFallback = (result.codec->codec
 			!= FFmpeg::FindDecoder(result.codec.get()));

@@ -13,6 +13,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "media/view/media_view_pip.h"
 #include "media/view/media_view_video_stream.h"
 #include "platform/platform_overlay_widget.h"
+#include "ui/painter.h"
+
 #include "styles/style_media_view.h"
 
 namespace Media::View {
@@ -177,6 +179,7 @@ const QImage &OverlayWidget::RendererSW::scaledStaticContent(
 	}
 	if (_staticContentScaledKey != image.cacheKey()
 		|| _staticContentScaled.size() != target) {
+		// QPainter samples 2x2 pixels and aliases when downscaling over 2x
 		_staticContentScaled = image.scaled(
 			target,
 			Qt::IgnoreAspectRatio,
@@ -255,7 +258,7 @@ void OverlayWidget::RendererSW::paintTransformedImage(
 		QRect rect,
 		int rotation,
 		const QRectF &sourceRect) {
-	PainterHighQualityEnabler hq(*_p);
+	auto hq = PainterHighQualityEnabler(*_p);
 	if (UsePainterRotation(rotation)) {
 		if (rotation) {
 			_p->save();
@@ -393,7 +396,7 @@ void OverlayWidget::RendererSW::validateOverControlImage() {
 	_overControlImage.fill(Qt::transparent);
 
 	Painter p(&_overControlImage);
-	PainterHighQualityEnabler hq(p);
+	auto hq = PainterHighQualityEnabler(p);
 	p.setPen(Qt::NoPen);
 	auto color = OverBackgroundColor();
 	color.setAlpha(alpha);

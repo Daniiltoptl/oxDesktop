@@ -11,6 +11,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/core_settings.h"
 #include "lang/lang_keys.h"
 #include "ui/widgets/tooltip.h"
+#include "ui/ui_utility.h"
+
 #include "styles/style_chat_helpers.h"
 #include "styles/style_widgets.h"
 
@@ -69,8 +71,9 @@ void ComposeTooltipManager::updateGeometry() {
 		return;
 	}
 	const auto skip = st::historyAiComposeTooltipSkip;
-	const auto position = _button->mapTo(
+	const auto position = Ui::MapFrom(
 		_tooltip->parentWidget(),
+		_button,
 		QPoint());
 	const auto area = QRect(position, _button->size());
 	_tooltip->pointAt(area.adjusted(0, -skip, 0, skip));
@@ -78,6 +81,15 @@ void ComposeTooltipManager::updateGeometry() {
 
 void ComposeTooltipManager::raise() {
 	_tooltip->raise();
+}
+
+void ComposeTooltipManager::hideFast() {
+	_tooltip->toggleFast(false);
+}
+
+void ComposeTooltipManager::showFinished() {
+	hideFast();
+	updateVisibility(!_button->isHidden());
 }
 
 } // namespace HistoryView::Controls

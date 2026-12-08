@@ -93,7 +93,7 @@ public:
 	void requestConfigIfOld();
 	void requestCDNConfig();
 	void setUserPhone(const QString &phone);
-	void badConfigurationError();
+	void badConfigurationError(const ProxyData &proxy);
 	void syncHttpUnixtime();
 
 	void restartedByTimeout(ShiftedDcId shiftedDcId);
@@ -111,7 +111,8 @@ public:
 	void cancel(mtpRequestId requestId);
 	[[nodiscard]] int32 state(mtpRequestId requestId); // < 0 means waiting for such count of ms
 	void killSession(ShiftedDcId shiftedDcId);
-	void stopSession(ShiftedDcId shiftedDcId);
+	void killSessionsByShift(int shift);
+	[[nodiscard]] bool killSessionIfIdle(ShiftedDcId shiftedDcId);
 	void reInitConnection(DcId dcId);
 	void logout(Fn<void()> done);
 
@@ -543,9 +544,9 @@ void Instance::Private::setUserPhone(const QString &phone) {
 	}
 }
 
-void Instance::Private::badConfigurationError() {
+void Instance::Private::badConfigurationError(const ProxyData &proxy) {
 	if (_mode == Mode::Normal) {
-		Core::App().badMtprotoConfigurationError();
+		Core::App().badMtprotoConfigurationError(proxy);
 	}
 }
 
@@ -715,19 +716,52 @@ void Instance::Private::killSession(ShiftedDcId shiftedDcId) {
 	scheduleSessionDestroy(shiftedDcId);
 }
 
-void Instance::Private::stopSession(ShiftedDcId shiftedDcId) {
-	if (const auto session = findSession(shiftedDcId)) {
-		if (session != _mainSession) { // don't stop main session
-			session->stop();
+void Instance::Private::killSessionsByShift(int shift) {
+	Expects(shift > 0);
+
+	auto selected = std::vector<ShiftedDcId>();
+	for (const auto &[shiftedDcId, session] : _sessions) {
+		if (GetDcIdShift(shiftedDcId) == shift) {
+			selected.push_back(shiftedDcId);
 		}
+	}
+	for (const auto shiftedDcId : selected) {
+		killSession(shiftedDcId);
 	}
 }
 
+bool Instance::Private::killSessionIfIdle(ShiftedDcId shiftedDcId) {
+	if (!findSession(shiftedDcId)) {
+		return true;
+	}
+	{
+		QMutexLocker locker(&_requestByDcLock);
+		for (const auto &[requestId, registered] : _requestsByDc) {
+			if (std::abs(registered) == shiftedDcId
+				&& !_authImportRequests.contains(requestId)) {
+				return false;
+			}
+		}
+	}
+	killSession(shiftedDcId);
+	return true;
+}
+
 void Instance::Private::reInitConnection(DcId dcId) {
+	const auto dc = findDc(dcId);
+	auto selected = std::vector<not_null<Session*>>();
 	for (const auto &[shiftedDcId, session] : _sessions) {
 		if (BareDcId(shiftedDcId) == dcId) {
-			session->reInitConnection();
+			session->prepareReInitConnection();
+			selected.push_back(session.get());
+		} else if (dc && getDcById(shiftedDcId).get() == dc) {
+			// Shares the flag, keeps its connection for its config request.
+			session->prepareReInitConnection();
 		}
+	}
+	for (const auto &session : selected) {
+		session->setConnectionNotInited();
+		session->restart();
 	}
 }
 
@@ -1437,6 +1471,14 @@ void Instance::Private::failOverAuthImports(ShiftedDcId shiftedDcId) {
 		}
 		const auto requestId = i->first;
 		const auto dcId = i->second;
+
+		// A due retry would recreate the session before the queued restart.
+		_delayedRequests.erase(
+			ranges::remove(
+				_delayedRequests,
+				requestId,
+				[](const auto &entry) { return entry.first; }),
+			end(_delayedRequests));
 		i = _authImportRequests.erase(i);
 		InvokeQueued(_instance, [=] {
 			restartAuthImport(dcId, requestId);
@@ -1790,13 +1832,14 @@ void Instance::Private::scheduleSessionDestroy(ShiftedDcId shiftedDcId) {
 
 ShiftedDcId Instance::Private::chooseDestroyKeyDcId(DcId dcId) const {
 	auto result = MTP::destroyKeyNextDcId(dcId);
+
+	// Several keys for one dc each get a separate shiftedDcId.
 	while (_keysForWrite.contains(result)
 		|| _dcentersToDestroy.contains(result)) {
 		result = MTP::destroyKeyNextDcId(result);
 	}
 	return result;
 }
-
 
 not_null<QThread*> Instance::Private::getThreadForDc(
 		ShiftedDcId shiftedDcId) {
@@ -2047,8 +2090,8 @@ void Instance::setUserPhone(const QString &phone) {
 	_private->setUserPhone(phone);
 }
 
-void Instance::badConfigurationError() {
-	_private->badConfigurationError();
+void Instance::badConfigurationError(const ProxyData &proxy) {
+	_private->badConfigurationError(proxy);
 }
 
 void Instance::syncHttpUnixtime() {
@@ -2111,8 +2154,12 @@ void Instance::killSession(ShiftedDcId shiftedDcId) {
 	_private->killSession(shiftedDcId);
 }
 
-void Instance::stopSession(ShiftedDcId shiftedDcId) {
-	_private->stopSession(shiftedDcId);
+void Instance::killSessionsByShift(int shift) {
+	_private->killSessionsByShift(shift);
+}
+
+bool Instance::killSessionIfIdle(ShiftedDcId shiftedDcId) {
+	return _private->killSessionIfIdle(shiftedDcId);
 }
 
 void Instance::reInitConnection(DcId dcId) {

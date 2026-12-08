@@ -1,7 +1,7 @@
-﻿#define MyAppShortName "oxDesktop"
+#define MyAppShortName "oxDesktop"
 #define MyAppName "oxDesktop"
 #define MyAppPublisher "oxDesktop"
-#define MyAppURL "https://exteradesktop.xyz"
+#define MyAppURL "https://github.com/nanodevmc/oxDesktop"
 #define MyAppExeName "oxDesktop.exe"
 #define MyAppId "7D324782-E0D8-4A3C-BCF8-ECABD916542F"
 #define CurrentYear GetDateTimeString('yyyy','','')
@@ -94,6 +94,7 @@ Source: "{#ReleasePath}\Updater.exe"; DestDir: "{app}"; Flags: ignoreversion
 #endif
 Source: "{#ReleasePath}\changelog.txt"; DestDir: "{app}"; Flags: skipifsourcedoesntexist ignoreversion
 Source: "{#ReleasePath}\python\*"; DestDir: "{app}\python"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "{#ReleasePath}\{#ModulesFolder}\TelegramWidgetHelper.exe"; DestDir: "{app}\{#ModulesFolder}"; Flags: skipifsourcedoesntexist ignoreversion
 #if MyBuildTarget != "winarm"
 Source: "{#ReleasePath}\{#ModulesFolder}\d3d\d3dcompiler_47.dll"; DestDir: "{app}\{#ModulesFolder}\d3d"; Flags: ignoreversion
 #endif
@@ -111,6 +112,16 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChang
 Type: files; Name: "{app}\data"
 Type: files; Name: "{app}\data_config"
 Type: files; Name: "{app}\log.txt"
+Type: files; Name: "{app}\log_start0.txt"
+Type: files; Name: "{app}\log_start1.txt"
+Type: files; Name: "{app}\log_start2.txt"
+Type: files; Name: "{app}\log_start3.txt"
+Type: files; Name: "{app}\log_start4.txt"
+Type: files; Name: "{app}\log_start5.txt"
+Type: files; Name: "{app}\log_start6.txt"
+Type: files; Name: "{app}\log_start7.txt"
+Type: files; Name: "{app}\log_start8.txt"
+Type: files; Name: "{app}\log_start9.txt"
 Type: filesandordirs; Name: "{app}\DebugLogs"
 Type: filesandordirs; Name: "{app}\tupdates"
 Type: filesandordirs; Name: "{app}\tdata"

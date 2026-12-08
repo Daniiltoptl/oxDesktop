@@ -13,26 +13,27 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "data/data_media_types.h"
 #include "data/data_session.h"
 #include "data/data_user.h"
-#include "history/history.h"
-#include "history/history_item_components.h"
+#include "history/view/media/history_view_media_common.h"
 #include "history/view/history_view_cursor_state.h"
 #include "history/view/history_view_list_widget.h"
 #include "history/view/history_view_reply.h"
-#include "history/view/media/history_view_media_common.h"
+#include "history/history.h"
+#include "history/history_item_components.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
 #include "ui/chat/chat_style.h"
-#include "ui/empty_userpic.h"
 #include "ui/layers/generic_box.h"
-#include "ui/painter.h"
-#include "ui/power_saving.h"
-#include "ui/rect.h"
 #include "ui/text/format_values.h" // Ui::FormatPhone
 #include "ui/text/text_options.h"
 #include "ui/text/text_utilities.h" // Ui::Text::Wrapped.
+#include "ui/empty_userpic.h"
+#include "ui/painter.h"
+#include "ui/power_saving.h"
+#include "ui/rect.h"
 #include "ui/vertical_list.h"
-#include "window/window_peer_menu.h"
+#include "window/window_peer_menu_contact.h"
 #include "window/window_session_controller.h"
+
 #include "styles/style_boxes.h"
 #include "styles/style_chat.h"
 
@@ -110,6 +111,16 @@ ClickHandlerPtr AddContactClickHandler(not_null<HistoryItem*> item) {
 	return clickHandlerPtr;
 }
 
+[[nodiscard]] bool IsPhone(Data::SharedContact::VcardItemType type) {
+	using Type = Data::SharedContact::VcardItemType;
+	return (type == Type::Phone)
+		|| (type == Type::PhoneMain)
+		|| (type == Type::PhoneHome)
+		|| (type == Type::PhoneMobile)
+		|| (type == Type::PhoneWork)
+		|| (type == Type::PhoneOther);
+}
+
 [[nodiscard]] Fn<void(not_null<Ui::GenericBox*>)> VcardBoxFactory(
 		const Data::SharedContact::VcardItems &vcardItems) {
 	if (vcardItems.empty()) {
@@ -134,12 +145,7 @@ ClickHandlerPtr AddContactClickHandler(not_null<HistoryItem*> item) {
 			const auto type = item.type;
 			const auto &value = item.value;
 			using Type = Data::SharedContact::VcardItemType;
-			const auto isPhoneType = (type == Type::Phone)
-				|| (type == Type::PhoneMain)
-				|| (type == Type::PhoneHome)
-				|| (type == Type::PhoneMobile)
-				|| (type == Type::PhoneWork)
-				|| (type == Type::PhoneOther);
+			const auto isPhoneType = IsPhone(type);
 			const auto typePhrase = (type == Type::Phone)
 				? tr::lng_contact_details_phone
 				: (type == Type::PhoneMain)
@@ -238,13 +244,10 @@ void AddShareButton(
 	if (shareable()) {
 		const auto share = [=] {
 			if (const auto card = shareable()) {
-				const auto copy = *card;
-				const auto close = crl::guard(box, [=] {
-					box->closeBox();
-				});
+				const auto close = crl::guard(box, [=] { box->closeBox(); });
 				Window::PeerMenuShareContactBox(
 					window.get(),
-					copy,
+					*card,
 					close);
 			}
 		};
@@ -260,9 +263,9 @@ Contact::Contact(
 : Media(parent)
 , _st(st::historyPagePreview)
 , _pixh(st::contactsPhotoSize)
-, _userId(data.userId)
-, _vcardBoxFactory(VcardBoxFactory(
-	Data::SharedContact::ParseVcard(data.vcard))) {
+, _userId(data.userId) {
+	const auto items = Data::SharedContact::ParseVcard(data.vcard);
+	_vcardBoxFactory = VcardBoxFactory(items);
 	history()->owner().registerContactView(data.userId, parent);
 
 	_nameLine.setText(
@@ -287,15 +290,8 @@ Contact::Contact(
 				Ui::WebpageTextTitleOptions());
 		}
 	};
-	const auto items = Data::SharedContact::ParseVcard(data.vcard);
 	for (const auto &item : items) {
-		const auto type = item.type;
-		if (type == Data::SharedContact::VcardItemType::Phone
-			|| type == Data::SharedContact::VcardItemType::PhoneMain
-			|| type == Data::SharedContact::VcardItemType::PhoneHome
-			|| type == Data::SharedContact::VcardItemType::PhoneMobile
-			|| type == Data::SharedContact::VcardItemType::PhoneWork
-			|| type == Data::SharedContact::VcardItemType::PhoneOther) {
+		if (IsPhone(item.type)) {
 			addPhone(item.value);
 		}
 	}
@@ -339,14 +335,14 @@ QSize Contact::countOptimalSize() {
 	if (mediaEditor) {
 		_mainButton.link = nullptr;
 	} else if (_contact) {
-		const auto message = tr::lng_contact_send_message(tr::now).toUpper();
+		const auto message = tr::lng_contact_send_message(tr::now, tr::upper);
 		_buttons.push_back({
 			message,
 			st::semiboldFont->width(message),
 			SendMessageClickHandler(_contact),
 		});
 		if (!_contact->isContact()) {
-			const auto add = tr::lng_contact_add(tr::now).toUpper();
+			const auto add = tr::lng_contact_add(tr::now, tr::upper);
 			_buttons.push_back({
 				add,
 				st::semiboldFont->width(add),
@@ -354,26 +350,33 @@ QSize Contact::countOptimalSize() {
 			});
 		}
 		_mainButton.link = _buttons.front().link;
-	} else if (vcardBoxFactory) {
-		const auto view = tr::lng_contact_details_button(tr::now).toUpper();
-		_buttons.push_back({
-			view,
-			st::semiboldFont->width(view),
-			AddContactClickHandler(_parent->data()),
-		});
 	}
 	if (vcardBoxFactory && !mediaEditor) {
 		const auto id = _parent->data()->fullId();
+		const auto sessionId = history()->session().uniqueId();
 		_mainButton.link = std::make_shared<LambdaClickHandler>([=](
 				const ClickContext &context) {
 			const auto my = context.other.value<ClickHandlerContext>();
-			if (const auto controller = my.sessionWindow.get()) {
-				const auto fill = [=](not_null<Ui::GenericBox*> box) {
-					vcardBoxFactory(box);
-					AddShareButton(box, base::make_weak(controller), id);
-				};
-				controller->uiShow()->show(Box(fill));
+			const auto window = my.sessionWindow;
+			const auto w = window.get();
+			if (!w || w->session().uniqueId() != sessionId) {
+				return;
 			}
+			const auto fill = [=](not_null<Ui::GenericBox*> box) {
+				vcardBoxFactory(box);
+				AddShareButton(box, window, id);
+			};
+			w->uiShow()->show(Box(fill));
+		});
+	}
+	if (!_contact && vcardBoxFactory && !mediaEditor) {
+		const auto view = tr::lng_contact_details_button(
+			tr::now,
+			tr::upper);
+		_buttons.push_back({
+			view,
+			st::semiboldFont->width(view),
+			_mainButton.link,
 		});
 	}
 

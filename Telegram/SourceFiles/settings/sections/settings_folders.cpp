@@ -29,24 +29,25 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "settings/settings_builder.h"
 #include "settings/settings_common_session.h"
 #include "ui/boxes/confirm_box.h"
-#include "ui/empty_userpic.h"
-#include "ui/filter_icons.h"
-#include "ui/filter_title_icon.h"
 #include "ui/layers/generic_box.h"
-#include "ui/painter.h"
-#include "ui/power_saving.h"
-#include "ui/rect.h"
 #include "ui/text/text_utilities.h"
-#include "ui/ui_utility.h"
-#include "ui/vertical_list.h"
+#include "ui/widgets/fields/input_field.h"
 #include "ui/widgets/box_content_divider.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/checkbox.h"
-#include "ui/widgets/fields/input_field.h"
 #include "ui/widgets/labels.h"
 #include "ui/wrap/slide_wrap.h"
+#include "ui/empty_userpic.h"
+#include "ui/filter_icons.h"
+#include "ui/filter_title_icon.h"
+#include "ui/painter.h"
+#include "ui/power_saving.h"
+#include "ui/rect.h"
+#include "ui/ui_utility.h"
+#include "ui/vertical_list.h"
 #include "window/window_controller.h"
 #include "window/window_session_controller.h"
+
 #include "styles/style_boxes.h"
 #include "styles/style_chat_helpers.h"
 #include "styles/style_layers.h"
@@ -398,6 +399,44 @@ struct FoldersState {
 	rpl::event_stream<bool> tagsButtonEnabled;
 };
 
+void SetupFilterRowButton(
+		not_null<Window::SessionController*> controller,
+		not_null<FoldersState*> state,
+		not_null<FilterRowButton*> button,
+		Fn<bool()> showLimitReached,
+		Fn<FilterRow*(not_null<FilterRowButton*>)> find) {
+	button->restoreRequests(
+	) | rpl::on_next([=] {
+		if (showLimitReached()) {
+			return;
+		}
+		button->setRemoved(false);
+		find(button)->removed = false;
+	}, button->lifetime());
+	button->setClickedCallback([=] {
+		const auto found = find(button);
+		if (found->removed) {
+			return;
+		}
+		const auto doneCallback = [=](const Data::ChatFilter &result) {
+			find(button)->filter = result;
+			button->updateData(result);
+		};
+		const auto saveAnd = [=](
+				const Data::ChatFilter &data,
+				Fn<void(Data::ChatFilter)> next) {
+			doneCallback(data);
+			state->save(button, next);
+		};
+		controller->window().show(Box(
+			EditFilterBox,
+			controller,
+			found->filter,
+			crl::guard(button, doneCallback),
+			crl::guard(button, saveAnd)));
+	});
+}
+
 not_null<Ui::VerticalLayout*> SetupFoldersList(
 		not_null<Window::SessionController*> controller,
 		not_null<Ui::VerticalLayout*> container,
@@ -505,36 +544,7 @@ not_null<Ui::VerticalLayout*> SetupFoldersList(
 		) | rpl::on_next([=] {
 			remove(button);
 		}, button->lifetime());
-		button->restoreRequests(
-		) | rpl::on_next([=] {
-			if (showLimitReached()) {
-				return;
-			}
-			button->setRemoved(false);
-			find(button)->removed = false;
-		}, button->lifetime());
-		button->setClickedCallback([=] {
-			const auto found = find(button);
-			if (found->removed) {
-				return;
-			}
-			const auto doneCallback = [=](const Data::ChatFilter &result) {
-				find(button)->filter = result;
-				button->updateData(result);
-			};
-			const auto saveAnd = [=](
-					const Data::ChatFilter &data,
-					Fn<void(Data::ChatFilter)> next) {
-				doneCallback(data);
-				state->save(button, next);
-			};
-			controller->window().show(Box(
-				EditFilterBox,
-				controller,
-				found->filter,
-				crl::guard(button, doneCallback),
-				crl::guard(button, saveAnd)));
-		});
+		SetupFilterRowButton(controller, state, button, showLimitReached, find);
 		state->rows.push_back({ button, filter });
 		state->count = state->rows.size();
 
@@ -845,36 +855,7 @@ void SetupRecommendedSection(
 			row->removed = true;
 			button->setRemoved(true);
 		}, button->lifetime());
-		button->restoreRequests(
-		) | rpl::on_next([=] {
-			if (showLimitReached()) {
-				return;
-			}
-			button->setRemoved(false);
-			find(button)->removed = false;
-		}, button->lifetime());
-		button->setClickedCallback([=] {
-			const auto found = find(button);
-			if (found->removed) {
-				return;
-			}
-			const auto doneCallback = [=](const Data::ChatFilter &result) {
-				find(button)->filter = result;
-				button->updateData(result);
-			};
-			const auto saveAnd = [=](
-					const Data::ChatFilter &data,
-					Fn<void(Data::ChatFilter)> next) {
-				doneCallback(data);
-				state->save(button, next);
-			};
-			controller->window().show(Box(
-				EditFilterBox,
-				controller,
-				found->filter,
-				crl::guard(button, doneCallback),
-				crl::guard(button, saveAnd)));
-		});
+		SetupFilterRowButton(controller, state, button, showLimitReached, find);
 		state->rows.push_back({ button, filter });
 		state->count = state->rows.size();
 

@@ -7,8 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #pragma once
 
-#include "ui/rp_widget.h"
 #include "ui/effects/animations.h"
+#include "ui/rp_widget.h"
 
 class Painter;
 class QOpenGLFunctions;
@@ -95,7 +95,8 @@ public:
 		VideoTileTrack track,
 		rpl::producer<QSize> trackSize,
 		rpl::producer<bool> pinned,
-		bool self);
+		bool self,
+		bool shown);
 	void remove(const VideoEndpoint &endpoint);
 	void removeByRow(not_null<MembersRow*> row);
 	void showLarge(const VideoEndpoint &endpoint);

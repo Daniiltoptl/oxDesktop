@@ -6,6 +6,10 @@
 # Patch context intentionally contains leading spaces and tabs.
 tools/patches/*.patch text eol=lf -whitespace
 *.bat text eol=crlf
+Telegram/build/prune_libraries.sh text eol=lf
+tools/rules/laws/fixtures/**/*.cpp -text whitespace=cr-at-eol
+tools/rules/laws/fixtures/closer-mixed-indent/*.cpp whitespace=cr-at-eol,-space-before-tab
+tools/rules/laws/fixtures/closer-staged-argument/*.cpp whitespace=cr-at-eol,-space-before-tab
 
 # Keep the zxcvbn word lists byte-identical to upstream so their digests hold
 Telegram/Resources/zxcvbn/*.txt text eol=lf

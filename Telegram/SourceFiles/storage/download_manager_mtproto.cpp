@@ -9,14 +9,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "extera/extera_config.h"
 
+#include "apiwrap.h"
+#include "base/openssl_help.h"
+#include "data/data_document.h"
+#include "data/data_session.h"
+#include "main/main_session.h"
 #include "mtproto/facade.h"
 #include "mtproto/mtproto_auth_key.h"
 #include "mtproto/mtproto_response.h"
-#include "main/main_session.h"
-#include "data/data_session.h"
-#include "data/data_document.h"
-#include "apiwrap.h"
-#include "base/openssl_help.h"
 
 namespace Storage {
 namespace {
@@ -145,7 +145,7 @@ DownloadManagerMtproto::DownloadManagerMtproto(not_null<ApiWrap*> api)
 	}) | rpl::on_next([=](MTP::ShiftedDcId shiftedDcId) {
 		sessionTimedOut(
 			MTP::BareDcId(shiftedDcId),
-			MTP::GetDcIdShift(shiftedDcId));
+			MTP::GetDcIdShift(shiftedDcId) - MTP::kBaseDownloadDcShift);
 	}, _lifetime);
 }
 
@@ -373,14 +373,21 @@ void DownloadManagerMtproto::removeSession(MTP::DcId dcId) {
 	Assert(session.requested == MaxWaitedInSession() * kMaxSessionsCount);
 
 	dc.sessions.pop_back();
-	api().instance().killSession(MTP::downloadDcId(dcId, index));
+	// A part migrated here from another datacenter keeps the session alive.
+	if (!api().instance().killSessionIfIdle(MTP::downloadDcId(dcId, index))
+		&& !dc.totalRequested) {
+		killSessionsSchedule(dcId, true);
+	}
 
 	dc.lastSessionRemove = crl::now();
 }
 
-void DownloadManagerMtproto::killSessionsSchedule(MTP::DcId dcId) {
+void DownloadManagerMtproto::killSessionsSchedule(MTP::DcId dcId, bool retry) {
 	if (!_killSessionsWhen.contains(dcId)) {
-		_killSessionsWhen.emplace(dcId, crl::now() + kKillSessionTimeout);
+		_killSessionsWhen.emplace(dcId, KillSessionsWhen{
+			.when = crl::now() + kKillSessionTimeout,
+			.retry = retry,
+		});
 	}
 	if (!_killSessionsTimer.isActive()) {
 		_killSessionsTimer.callOnce(kKillSessionTimeout + 5);
@@ -398,35 +405,49 @@ void DownloadManagerMtproto::killSessions() {
 	const auto now = crl::now();
 	auto left = kKillSessionTimeout;
 	for (auto i = begin(_killSessionsWhen); i != end(_killSessionsWhen); ) {
-		if (i->second <= now) {
-			killSessions(i->first);
-			i = _killSessionsWhen.erase(i);
-		} else {
-			if (i->second - now < left) {
-				left = i->second - now;
+		auto &entry = i->second;
+		if (entry.when <= now) {
+			if (killSessions(i->first, entry.retry)) {
+				i = _killSessionsWhen.erase(i);
+				continue;
 			}
-			++i;
+			entry.when = now + kKillSessionTimeout;
+			entry.retry = true;
 		}
+		if (entry.when - now < left) {
+			left = entry.when - now;
+		}
+		++i;
 	}
 	if (!_killSessionsWhen.empty()) {
 		_killSessionsTimer.callOnce(left);
 	}
 }
 
-void DownloadManagerMtproto::killSessions(MTP::DcId dcId) {
+bool DownloadManagerMtproto::killSessions(MTP::DcId dcId, bool retry) {
 	const auto i = _balanceData.find(dcId);
-	if (i != end(_balanceData)) {
-		auto &dc = i->second;
-		Assert(dc.totalRequested == 0);
+	if (i == end(_balanceData)) {
+		return true;
+	}
+	auto &dc = i->second;
+	Assert(dc.totalRequested == 0);
+	if (!retry) {
 		auto sessions = base::take(dc.sessions);
 		dc = DcBalanceData();
-		for (auto j = 0; j != int(sessions.size()); ++j) {
-			Assert(sessions[j].requested == 0);
-			sessions[j] = DcSessionBalanceData();
-			api().instance().stopSession(MTP::downloadDcId(dcId, j));
+		for (auto &session : sessions) {
+			Assert(session.requested == 0);
+			session = DcSessionBalanceData();
 		}
 		dc.sessions = base::take(sessions);
 	}
+	auto &instance = api().instance();
+	auto allRetired = true;
+	for (auto j = 0; j != kMaxSessionsCount; ++j) {
+		if (!instance.killSessionIfIdle(MTP::downloadDcId(dcId, j))) {
+			allRetired = false;
+		}
+	}
+	return allRetired;
 }
 
 DownloadMtprotoTask::DownloadMtprotoTask(
@@ -797,7 +818,7 @@ void DownloadMtprotoTask::getCdnFileHashesDone(
 	const auto owner = _owner;
 	const auto dcId = this->dcId();
 	const auto guard = gsl::finally([=] {
-		// 'this' may be deleted while processing checked parts.
+		// 'this' may be deleted at this point.
 		owner->checkSendNextAfterSuccess(dcId);
 	});
 	addCdnHashes(result.v);
@@ -824,7 +845,7 @@ void DownloadMtprotoTask::getCdnFileHashesDone(
 			const auto goodBytes = std::move(i->second);
 			const auto weak = base::make_weak(this);
 			i = _cdnUncheckedParts.erase(i);
-			if (!feedPart(goodOffset, goodBytes) || !weak) {
+			if (!partLoaded(goodOffset, goodBytes) || !weak) {
 				return;
 			}
 		} break;
@@ -993,10 +1014,14 @@ void DownloadMtprotoTask::removeFromQueue() {
 	_owner->remove(this);
 }
 
-void DownloadMtprotoTask::partLoaded(
+bool DownloadMtprotoTask::partLoaded(
 		int64 offset,
 		const QByteArray &bytes) {
-	feedPart(offset, bytes);
+	if (bytes.size() > Storage::kDownloadPartSize) {
+		cancelOnFail();
+		return false;
+	}
+	return feedPart(offset, bytes);
 }
 
 bool DownloadMtprotoTask::normalPartFailed(

@@ -7,8 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "media/view/media_view_recognition_selection.h"
 
-#include "ui/rect.h"
 #include "ui/style/style_core.h"
+#include "ui/rect.h"
 
 namespace Media::View {
 namespace {
@@ -63,6 +63,29 @@ RecognitionCacheMap *RecognitionCache() {
 		? std::make_unique<base::flat_map<RecognitionId, RecognitionResult>>()
 		: nullptr;
 	return cache.get();
+}
+
+RecognitionResult ScaleRecognitionResult(
+		RecognitionResult result,
+		QSize size) {
+	if (!result.success || result.coordinateSize.isEmpty()) {
+		return {};
+	} else if (size.isEmpty() || result.coordinateSize == size) {
+		return result;
+	}
+	const auto transform = QTransform::fromScale(
+		size.width() / float64(result.coordinateSize.width()),
+		size.height() / float64(result.coordinateSize.height()));
+	for (auto &item : result.items) {
+		item.rect = transform.mapRect(item.rect);
+		for (auto &glyph : item.glyphs) {
+			if (!glyph.isEmpty()) {
+				glyph = transform.mapRect(glyph);
+			}
+		}
+	}
+	result.coordinateSize = size;
+	return result;
 }
 
 QString RecognizedText(const Platform::TextRecognition::Result &result) {

@@ -15,16 +15,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "calls/calls_instance.h"
 #include "core/application.h"
 #include "data/components/sponsored_messages.h"
-#include "data/data_channel.h"
 #include "data/data_changes.h"
+#include "data/data_channel.h"
 #include "data/data_forum_topic.h"
 #include "data/data_peer.h"
 #include "data/data_saved_sublist.h"
 #include "data/data_session.h"
 #include "data/data_shared_media.h"
 #include "data/data_thread.h"
-#include "history/history.h"
-#include "history/history_item.h"
 #include "history/view/history_view_contact_status.h"
 #include "history/view/history_view_group_call_bar.h"
 #include "history/view/history_view_pinned_bar.h"
@@ -33,6 +31,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/view/history_view_requests_bar.h"
 #include "history/view/history_view_translate_bar.h"
 #include "history/view/history_view_translate_tracker.h"
+#include "history/history.h"
+#include "history/history_item.h"
 #include "info/profile/info_profile_values.h"
 #include "lang/lang_keys.h"
 #include "main/main_session.h"
@@ -49,10 +49,14 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/elastic_scroll.h"
 #include "ui/widgets/popup_menu.h"
+#include "ui/wrap/slide_wrap.h"
 #include "window/window_peer_menu.h"
 #include "window/window_session_controller.h"
 
 #include <QtGui/QPainter>
+
+#include "styles/style_chat.h"
+#include "styles/style_chat_helpers.h"
 
 namespace HistoryView {
 namespace {
@@ -129,6 +133,15 @@ TopControls::TopControls(
 	_wrap->show();
 	setupTranslateBar();
 	rebuildModeSensitiveBars();
+	_history->owner().itemRemoved(
+	) | rpl::on_next([=](not_null<const HistoryItem*> item) {
+		if (_shownRepliesRootItem == item) {
+			_shownRepliesRootItem = nullptr;
+		}
+		if (_shownPinnedBarItem == item) {
+			_shownPinnedBarItem = nullptr;
+		}
+	}, _wrap->lifetime());
 	requestSponsoredMessageBar();
 	rpl::merge(
 		_list->heightValue() | rpl::to_empty,
@@ -235,12 +248,9 @@ void TopControls::setRepliesRootId(MsgId repliesRootId) {
 	}
 	const auto was = height();
 	_repliesRootId = repliesRootId;
+	_repliesRootDestroyed = false;
 	resetPinnedState();
-	_repliesRootView = nullptr;
-	_repliesRootViewHeight = 0;
-	_repliesRootViewInited = false;
-	_repliesRootViewInitScheduled = false;
-	_shownRepliesRootItem = nullptr;
+	resetRepliesRootView();
 	rebuildModeSensitiveBars();
 	updateLayout();
 	applyHeightChangeWithRelayout(was, height());
@@ -253,13 +263,9 @@ void TopControls::setTopic(Data::ForumTopic *topic) {
 	const auto was = height();
 	_topic = topic;
 	resetPinnedState();
-	_repliesRootView = nullptr;
-	_repliesRootViewHeight = 0;
-	_repliesRootViewInited = false;
-	_repliesRootViewInitScheduled = false;
+	resetRepliesRootView();
 	_topicReopenBar = nullptr;
 	_topicReopenBarHeight = 0;
-	_shownRepliesRootItem = nullptr;
 	rebuildModeSensitiveBars();
 	updateLayout();
 	applyHeightChangeWithRelayout(was, height());
@@ -319,8 +325,12 @@ void TopControls::setRepliesRootVisible(bool shown) {
 	}
 }
 
-rpl::producer<bool> TopControls::repliesRootVisibleValue() const {
-	return _repliesRootVisible.value();
+void TopControls::repliesRootDestroyed() {
+	_repliesRootDestroyed = true;
+	const auto was = height();
+	resetRepliesRootView();
+	updateLayout();
+	applyHeightChangeWithTopMoved(was, height());
 }
 
 void TopControls::updatePinnedViewer() {
@@ -403,7 +413,7 @@ void TopControls::setupRootView() {
 	) | rpl::map([=](Ui::MessageBarContent &&content, bool show) {
 		const auto shown = !content.title.isEmpty() && !content.text.empty();
 		crl::on_main(_wrap.get(), [=] {
-			_shownRepliesRootItem = shown
+			_shownRepliesRootItem = (shown && _repliesRootView)
 				? _history->owner().message(_history->peer->id, _repliesRootId)
 				: nullptr;
 		});
@@ -438,6 +448,14 @@ void TopControls::setupRootView() {
 		updateLayout();
 		applyHeightChangeWithTopMoved(was, this->height());
 	}, _repliesRootView->lifetime());
+}
+
+void TopControls::resetRepliesRootView() {
+	_repliesRootView = nullptr;
+	_repliesRootViewHeight = 0;
+	_repliesRootViewInited = false;
+	_repliesRootViewInitScheduled = false;
+	_shownRepliesRootItem = nullptr;
 }
 
 void TopControls::setupTopicReopenBar() {
@@ -1141,13 +1159,9 @@ void TopControls::rebuildModeSensitiveBars() {
 	}
 	if (_topic || !_repliesRootId) {
 		if (_repliesRootView) {
-			_repliesRootView = nullptr;
-			_repliesRootViewHeight = 0;
-			_repliesRootViewInited = false;
-			_repliesRootViewInitScheduled = false;
-			_shownRepliesRootItem = nullptr;
+			resetRepliesRootView();
 		}
-	} else if (!_repliesRootView) {
+	} else if (!_repliesRootView && !_repliesRootDestroyed) {
 		setupRootView();
 	}
 	if (_topic) {

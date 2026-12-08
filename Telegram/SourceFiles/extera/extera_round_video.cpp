@@ -591,6 +591,7 @@ void ShowCropBox(
 						VoiceWaveform(),
 						result.duration,
 						true,
+						nullptr, // Already encoded.
 						action);
 				});
 			});

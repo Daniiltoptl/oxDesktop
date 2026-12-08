@@ -18,9 +18,7 @@ class PopupMenu;
 namespace Paint {
 class ArcsAnimation;
 } // namespace Paint
-} // namespace Ui
 
-namespace Ui {
 
 class MenuVolumeItem final : public Ui::Menu::ItemBase {
 public:
@@ -28,9 +26,6 @@ public:
 		not_null<Ui::Menu::Menu*> parent,
 		const style::Menu &st,
 		float64 volume);
-
-	not_null<QAction*> action() const override;
-	bool isEnabled() const override;
 
 	[[nodiscard]] rpl::producer<float64> changes() const;
 
@@ -51,7 +46,6 @@ private:
 	bool _muted = false;
 
 	const base::unique_qptr<Ui::MediaSlider> _slider;
-	const not_null<QAction*> _dummyAction;
 	const style::Menu &_st;
 	const style::CrossLineAnimation &_stCross;
 
@@ -65,7 +59,7 @@ private:
 };
 
 void AddVolumeAction(
-	not_null<PopupMenu*> menu,
+	not_null<Ui::PopupMenu*> menu,
 	float64 volume,
 	Fn<void(float64)> changed,
 	const style::Menu &st);

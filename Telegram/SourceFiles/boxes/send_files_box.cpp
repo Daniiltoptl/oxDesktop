@@ -28,66 +28,81 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "chat_helpers/message_field.h"
 #include "menu/menu_checked_action.h"
 #include "menu/menu_send.h"
+#include "base/call_delayed.h"
+#include "base/event_filter.h"
+#include "boxes/premium_limits_box.h"
+#include "boxes/premium_preview_box.h"
+#include "boxes/send_credits_box.h"
+#include "boxes/send_files_box_reply_header.h"
+#include "boxes/send_gif_with_caption_box.h"
 #include "chat_helpers/emoji_suggestions_widget.h"
 #include "chat_helpers/field_autocomplete.h"
+#include "chat_helpers/message_field.h"
 #include "chat_helpers/tabbed_panel.h"
 #include "chat_helpers/tabbed_selector.h"
-#include "editor/photo_editor_layer_widget.h"
-#include "editor/video/video_editor_layer.h"
-#include "history/history_drag_area.h"
-#include "history/view/controls/history_view_characters_limit.h"
-#include "history/view/controls/history_view_compose_ai_button.h"
-#include "history/view/history_view_schedule_box.h"
+#include "core/application.h"
+#include "core/click_handler_types.h"
+#include "core/core_settings.h"
 #include "core/mime_type.h"
 #include "core/shortcuts.h"
 #include "core/ui_integration.h"
-#include "base/event_filter.h"
-#include "base/call_delayed.h"
-#include "boxes/premium_limits_box.h"
-#include "boxes/premium_preview_box.h"
-#include "boxes/send_gif_with_caption_box.h"
-#include "boxes/send_credits_box.h"
-#include "boxes/send_files_box_reply_header.h"
-#include "ui/boxes/time_picker_box.h"
-#include "ui/effects/scroll_content_shadow.h"
-#include "ui/text/format_values.h"
-#include "ui/widgets/fields/number_input.h"
-#include "ui/widgets/checkbox.h"
-#include "ui/widgets/scroll_area.h"
-#include "ui/widgets/popup_menu.h"
-#include "ui/widgets/menu/menu_multiline_action.h"
-#include "ui/chat/attach/attach_album_preview.h"
-#include "ui/chat/attach/attach_single_file_preview.h"
-#include "ui/chat/attach/attach_single_media_preview.h"
-#include "ui/grouped_layout.h"
-#include "ui/text/text_utilities.h"
-#include "ui/toast/toast.h"
-#include "ui/controls/compose_ai_button_factory.h"
-#include "ui/controls/emoji_button.h"
-#include "ui/painter.h"
-#include "ui/vertical_list.h"
-#include "ui/ui_utility.h"
-#include "lottie/lottie_single_player.h"
 #include "data/components/ephemeral_messages.h"
+#include "data/stickers/data_custom_emoji.h"
+#include "data/stickers/data_stickers.h"
 #include "data/data_channel.h"
 #include "data/data_document.h"
 #include "data/data_media_types.h"
-#include "data/data_user.h"
 #include "data/data_peer_values.h" // Data::AmPremiumValue.
 #include "data/data_premium_limits.h"
-#include "data/stickers/data_stickers.h"
-#include "data/stickers/data_custom_emoji.h"
-#include "window/window_session_controller.h"
+#include "data/data_user.h"
+#include "editor/video/video_editor_layer.h"
+#include "editor/photo_editor_layer_widget.h"
+#include "history/view/controls/history_view_characters_limit.h"
+#include "history/view/controls/history_view_compose_ai_button.h"
+#include "history/view/history_view_schedule_box.h"
+#include "history/history_drag_area.h"
+#include "lang/lang_keys.h"
+#include "lottie/lottie_single_player.h"
+#include "main/main_app_config.h"
+#include "main/main_session.h"
+#include "main/main_session_settings.h"
+#include "mainwidget.h"
+#include "menu/menu_checked_action.h"
+#include "menu/menu_send.h"
+#include "mtproto/mtproto_config.h"
+#include "storage/localimageloader.h"
+#include "storage/localstorage.h"
+#include "storage/storage_folder_archive.h"
+#include "storage/storage_media_prepare.h"
+#include "ui/boxes/time_picker_box.h"
+#include "ui/chat/attach/attach_album_preview.h"
+#include "ui/chat/attach/attach_single_file_preview.h"
+#include "ui/chat/attach/attach_single_media_preview.h"
+#include "ui/controls/compose_ai_button_factory.h"
+#include "ui/controls/emoji_button.h"
+#include "ui/effects/scroll_content_shadow.h"
+#include "ui/text/format_values.h"
+#include "ui/text/text_utilities.h"
+#include "ui/toast/toast.h"
+#include "ui/widgets/fields/number_input.h"
+#include "ui/widgets/menu/menu_multiline_action.h"
+#include "ui/widgets/checkbox.h"
+#include "ui/widgets/popup_menu.h"
+#include "ui/widgets/scroll_area.h"
+#include "ui/grouped_layout.h"
+#include "ui/painter.h"
+#include "ui/ui_utility.h"
+#include "ui/vertical_list.h"
 #include "window/window_controller.h"
-#include "core/application.h"
-#include "core/core_settings.h"
+#include "window/window_session_controller.h"
+
 #include "styles/style_boxes.h"
 #include "styles/style_chat.h"
 #include "styles/style_chat_helpers.h"
 #include "styles/style_layers.h"
-#include "styles/style_settings.h"
 #include "styles/style_media_player.h"
 #include "styles/style_menu_icons.h"
+#include "styles/style_settings.h"
 
 #include <QtCore/QMimeData>
 
@@ -169,7 +184,11 @@ void RenameFileBox(
 		field->setFocusFast();
 	});
 	const auto save = [=] {
-		const auto newName = field->getLastText().trimmed();
+		auto newName = field->getLastText().trimmed();
+		if (!extension.isEmpty()
+			&& newName.endsWith(extension, Qt::CaseInsensitive)) {
+			newName.chop(extension.size());
+		}
 		if (newName.isEmpty()) {
 			field->showError();
 			return;
@@ -342,9 +361,12 @@ void EditPriceBox(
 			st::paidAmountAbout),
 		st::boxRowPadding + QMargins(0, st::sendMediaRowSkip, 0, 0));
 	about->setClickHandlerFilter([=](const auto &...) {
-		Core::App().iv().openWithIvPreferred(
+		HiddenUrlClickHandler::OpenTranslatedWithIv(
 			session,
-			tr::lng_paid_about_link_url(tr::now));
+			tr::lng_paid_about_link_url,
+			QVariant::fromValue(ClickHandlerContext{
+				.show = box->uiShow(),
+			}));
 		return false;
 	});
 
@@ -1628,11 +1650,14 @@ void SendFilesBox::generatePreviewFrom(int fromBlock) {
 	auto albumStart = -1;
 	for (auto i = fromItem, till = int(_list.files.size()); i != till; ++i) {
 		const auto type = _list.files[i].type;
+		// A video turned into a GIF leaves the album when it is sent.
+		const auto separate = _list.files[i].sendsVideoAsGif();
 		if (albumStart >= 0) {
 			const auto albumCount = (i - albumStart);
 			if ((type == Type::File)
 				|| (type == Type::None)
 				|| (type == Type::Music)
+				|| separate
 				|| (albumCount == Ui::MaxAlbumItems())) {
 				pushBlock(std::exchange(albumStart, -1), i);
 			} else {
@@ -1641,7 +1666,8 @@ void SendFilesBox::generatePreviewFrom(int fromBlock) {
 		}
 		if (type != Type::File
 			&& type != Type::Music
-			&& type != Type::None) {
+			&& type != Type::None
+			&& !separate) {
 			if (albumStart < 0) {
 				albumStart = i;
 			}
@@ -2234,8 +2260,13 @@ void SendFilesBox::refreshControls(bool initial) {
 }
 
 void SendFilesBox::setupSendWayControls() {
+	const auto onlyOne = (_limits & SendFilesAllow::OnlyOne);
 	const auto groupFilesFirst = _sendWay.current().groupFiles();
-	const auto asPhotosFirst = _sendWay.current().sendImagesAsPhotos();
+	const auto asPhotosFirst = (_list.hasSendImagesAsPhotosOption(onlyOne)
+			&& (_list.overrideSendImagesAsPhotos
+				== _sendWay.current().sendImagesAsPhotos()))
+		? Core::App().settings().sendFilesWay().sendImagesAsPhotos()
+		: _sendWay.current().sendImagesAsPhotos();
 	_groupFiles.create(
 		this,
 		tr::lng_send_grouped(tr::now),
@@ -2885,9 +2916,7 @@ void SendFilesBox::saveSendWaySettings(bool rememberAll) {
 	} else if (_groupFiles->isHidden()) {
 		way.setGroupFiles(oldWay.groupFiles());
 	}
-	if (rememberAll
-		&& (_list.overrideSendImagesAsPhotos == way.sendImagesAsPhotos()
-			|| _sendImagesAsPhotos->isHidden())) {
+	if (rememberAll && _sendImagesAsPhotos->isHidden()) {
 		way.setSendImagesAsPhotos(oldWay.sendImagesAsPhotos());
 	}
 	if (way != oldWay) {

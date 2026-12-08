@@ -8,13 +8,13 @@ Ru:
 - Установщики и сеть: AppImage и Linux-инсталлятор; Linux-пакет включает нужные OpenSSL-библиотеки, CI проверяет зависимости, а установщик — свободное место. Исправлено восстановление папки загрузок; деинсталлятор спрашивает перед удалением пользовательских данных. oxWsProxy на Rust пишет причины сбоев relay и повторяет неудачный запуск. ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases), [Прокси](tg://settings/proxy))
 - Звонки, медиа и сообщения: исправлены состояния звонков, захват звука при демонстрации экрана, загрузки и перемотка; защита скриншотов сохраняется в PiP, улучшено обновление клавиатуры ботов. ([Звонки](tg://settings/calls), [Чаты](tg://settings/extera/chats))
 - Кошелёк: при отказе TON Connect очищается неподтверждённая операция; проверенный TON-адрес можно скопировать из контекстного меню. ([Операции](https://github.com/telegramdesktop/tdesktop/commit/b7c7cee247532b463ca951a0829cb09346a38f62), [Копирование адреса](https://github.com/telegramdesktop/tdesktop/commit/a545b52a8b069decfb45cb22b2500c3343da8632))
-- Изменения Telegram Desktop: перенесены выбранные upstream-исправления OCR, Windows Per-Monitor V2, видео, чек-листов, экспорта и воспроизведения. ([Изменения TDesktop](https://github.com/telegramdesktop/tdesktop/compare/v7.4.7...v7.5.1))
+- Telegram Desktop 7.5.1: oxDesktop полностью синхронизирован с официальным tdesktop 7.5.1 (трёхсторонним слиянием от 7.3.3); собственные функции oxDesktop сохранены. ([Изменения TDesktop](https://github.com/telegramdesktop/tdesktop/compare/v7.3.3...v7.5.1))
+- Тихая отправка по умолчанию теперь использует встроенную настройку Telegram Desktop; при обновлении она один раз сбрасывается.
 - Сетевые ключи: временный ID дата-центра нормализуется перед созданием auth key, чтобы ключ создавался для реального DC. ([TDesktop fix](https://github.com/telegramdesktop/tdesktop/commit/263923de8815))
-
-- Исправлена компиляция окна запланированной отправки и OCR-перевода; FFmpeg обновлён до 8.1.4, а ключи кэшей Windows-библиотек и Linux Docker-образа учитывают входы сборки.
+- Исправлена компиляция окна запланированной отправки и OCR-перевода; FFmpeg 8.1 закреплён на сборке официального Telegram Desktop 7.5.1 с его патчами безопасности, а ключи кэшей Windows-библиотек и Linux Docker-образа учитывают входы сборки.
 
 En:
-- Fixed compilation of the scheduled-message window and OCR translation; updated FFmpeg to 8.1.4 and keyed the Windows library and Linux Docker image caches to build inputs.
+- Fixed compilation of the scheduled-message window and OCR translation; FFmpeg 8.1 now uses the official Telegram Desktop 7.5.1 pin with its security patches, and keyed the Windows library and Linux Docker image caches to build inputs.
 - Plugins: fixed settings actions and card controls; improved `.plugin`/`.elyx` dependency handling, package compatibility checks and premium emoji IDs in `.icons`. ([Plugins](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
 - Chats and badges: restored badge rendering; added separate control for quoting locally saved deleted-message text; chat-history export completes before confirming deletion for the other participant. ([Badges](tg://settings/extera/other?=badges), [Chats](tg://settings/extera/chats))
 - Chats: double-clicking a link no longer activates it twice; dragging and opening a link after revealing a spoiler still work.
@@ -22,7 +22,8 @@ En:
 - Installers and networking: AppImage and Linux installer; Linux packages include required OpenSSL libraries, CI audits dependencies and the installer checks free space. Fixed missing download-folder recovery; the uninstaller asks before removing user data. Rust oxWsProxy logs relay failures and retries failed process starts. ([Downloads](https://github.com/nanodevmc/oxDesktop/releases), [Proxy](tg://settings/proxy))
 - Calls, media and messages: fixed call states, screen-share audio capture, downloads and seeking; screenshot protection carries into PiP and bot keyboard updates are improved. ([Calls](tg://settings/calls), [Chats](tg://settings/extera/chats))
 - Wallet: rejected TON Connect handoffs now clear the pending transfer; validated TON addresses can be copied from their context menu. ([Transfer](https://github.com/telegramdesktop/tdesktop/commit/b7c7cee247532b463ca951a0829cb09346a38f62), [Address copy](https://github.com/telegramdesktop/tdesktop/commit/a545b52a8b069decfb45cb22b2500c3343da8632))
-- Telegram Desktop changes: selected upstream fixes for OCR, Windows Per-Monitor V2, video, checklists, message export and playback recovery. ([TDesktop changes](https://github.com/telegramdesktop/tdesktop/compare/v7.4.7...v7.5.1))
+- Telegram Desktop 7.5.1: oxDesktop is fully synced with official tdesktop 7.5.1 (three-way merge from 7.3.3); oxDesktop's own features are kept. ([TDesktop changes](https://github.com/telegramdesktop/tdesktop/compare/v7.3.3...v7.5.1))
+- Send-silently-by-default now uses Telegram Desktop's built-in setting; it resets once after updating.
 - Network keys: temporary data-center IDs are normalized before auth-key creation, so the key is created for the real DC. ([TDesktop fix](https://github.com/telegramdesktop/tdesktop/commit/263923de8815))
 
 7.4.4 (21.11.2026)

@@ -14,8 +14,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "history/history.h"
 #include "history/history_item_components.h"
 #include "main/main_session.h"
-#include "ui/cached_round_corners.h"
 #include "ui/chat/chat_style_radius.h"
+#include "ui/cached_round_corners.h"
 #include "ui/painter.h"
 #include "ui/round_rect.h"
 #include "ui/ui_utility.h"
@@ -218,6 +218,16 @@ BotKeyboard::BotKeyboard(
 	setGeometry(0, 0, _st->margin, st::botKbScroll.deltat);
 	_height = st::botKbScroll.deltat;
 	setMouseTracking(true);
+
+	_controller->session().data().itemRemoved(
+	) | rpl::filter([=](not_null<const HistoryItem*> item) {
+		return item->fullId() == _wasForMsgId;
+	}) | rpl::on_next([=] {
+		_maximizeSize = _singleUse = _forceReply = _persistent = false;
+		_placeholder = QString();
+		clearSelection();
+		_impl = nullptr;
+	}, lifetime());
 }
 
 void BotKeyboard::paintEvent(QPaintEvent *e) {
@@ -429,7 +439,7 @@ void BotKeyboard::updateStyle(int newWidth) {
 
 void BotKeyboard::clearSelection() {
 	if (_impl) {
-		if (ClickHandler::setActive(ClickHandlerPtr(), this)) {
+		if (ClickHandler::clearActive(this)) {
 			Ui::Tooltip::Hide();
 			setCursor(style::cur_default);
 		}

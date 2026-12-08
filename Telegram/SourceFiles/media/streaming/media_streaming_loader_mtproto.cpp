@@ -9,8 +9,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "apiwrap.h"
 #include "main/main_session.h"
-#include "storage/streamed_file_downloader.h"
 #include "storage/cache/storage_cache_types.h"
+#include "storage/streamed_file_downloader.h"
 
 namespace Media {
 namespace Streaming {
@@ -144,6 +144,7 @@ bool LoaderMtproto::readyToRequest() const {
 int64 LoaderMtproto::takeNextRequestOffset() {
 	const auto entry = _requested.take();
 	Assert(entry.has_value());
+
 	const auto offset = entry->value;
 	_sentPriorities[offset] = entry->priority;
 

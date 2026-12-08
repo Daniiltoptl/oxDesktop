@@ -10,6 +10,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "extera/extera_icon_pack.h"
 #include "ui/emoji_config.h"
 #include "data/data_chat_filters.h"
+#include "ui/emoji_config.h"
+
 #include "styles/style_filter_icons.h"
 
 namespace Ui {

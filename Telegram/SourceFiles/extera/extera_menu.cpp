@@ -58,14 +58,12 @@ public:
 		const QString &value);
 
 	bool isEnabled() const override;
-	not_null<QAction*> action() const override;
 
 protected:
 	int contentHeight() const override;
 	void paintEvent(QPaintEvent *e) override;
 
 private:
-	const not_null<QAction*> _dummyAction;
 	const style::Menu &_st;
 	const style::icon *_icon = nullptr;
 	const QString _title;
@@ -81,7 +79,6 @@ DetailAction::DetailAction(
 	const QString &title,
 	const QString &value)
 : ItemBase(parent, st)
-, _dummyAction(Ui::CreateChild<QAction>(parent.get()))
 , _st(st)
 , _icon(icon)
 , _title(title)
@@ -104,10 +101,6 @@ DetailAction::DetailAction(
 
 bool DetailAction::isEnabled() const {
 	return true;
-}
-
-not_null<QAction*> DetailAction::action() const {
-	return _dummyAction;
 }
 
 int DetailAction::contentHeight() const {
@@ -198,12 +191,11 @@ public:
 		Fn<void()> hideSubmenus);
 
 	void addButton(
-		not_null<QAction*> action,
+		not_null<Ui::Menu::ItemBase*> item,
 		const style::icon *icon,
 		const QString &label);
 
 	bool isEnabled() const override;
-	not_null<QAction*> action() const override;
 
 protected:
 	int contentHeight() const override;
@@ -214,12 +206,11 @@ private:
 	void updateHovered();
 	[[nodiscard]] int dividerHeight() const;
 
-	const not_null<QAction*> _dummyAction;
 	const style::Menu &_st;
 	const Fn<void()> _hide;
 	const Fn<void()> _hideSubmenus;
 	std::vector<not_null<Ui::AbstractButton*>> _buttons;
-	std::vector<not_null<QAction*>> _actions;
+	std::vector<QPointer<Ui::Menu::ItemBase>> _items;
 	int _hovered = -1;
 	int _pressed = -1;
 
@@ -231,7 +222,6 @@ QuickRow::QuickRow(
 	Fn<void()> hide,
 	Fn<void()> hideSubmenus)
 : ItemBase(parent, st)
-, _dummyAction(Ui::CreateChild<QAction>(parent.get()))
 , _st(st)
 , _hide(std::move(hide))
 , _hideSubmenus(std::move(hideSubmenus)) {
@@ -257,9 +247,14 @@ QuickRow::QuickRow(
 			const auto pressed = std::exchange(_pressed, -1);
 			_buttons[pressed]->update();
 			if (pressed == _hovered) {
-				const auto action = _actions[pressed];
+				// The original item stays collapsed in the menu, disabled so
+				// keyboard navigation skips it; enable it just to trigger.
+				const auto item = _items[pressed];
 				const auto weak = base::make_weak(this);
-				action->trigger();
+				if (item) {
+					item->setEnabled(true);
+					item->trigger();
+				}
 				if (weak) {
 					_hide();
 				}
@@ -293,10 +288,9 @@ void QuickRow::updateHovered() {
 }
 
 void QuickRow::addButton(
-		not_null<QAction*> action,
+		not_null<Ui::Menu::ItemBase*> item,
 		const style::icon *icon,
 		const QString &label) {
-	action->setParent(this);
 	const auto button = Ui::CreateChild<Ui::AbstractButton>(this);
 	const auto index = int(_buttons.size());
 	button->setAccessibleName(label);
@@ -314,7 +308,7 @@ void QuickRow::addButton(
 		icon->paintInCenter(p, button->rect());
 	}, button->lifetime());
 	_buttons.push_back(button);
-	_actions.push_back(action);
+	_items.push_back(item.get());
 	setMinWidth(int(_buttons.size()) * st::exteraQuickButtonWidth
 		+ 2 * st::exteraQuickPadding);
 	layout();
@@ -339,10 +333,6 @@ void QuickRow::layout() {
 
 bool QuickRow::isEnabled() const {
 	return false;
-}
-
-not_null<QAction*> QuickRow::action() const {
-	return _dummyAction;
 }
 
 int QuickRow::dividerHeight() const {
@@ -544,7 +534,6 @@ void AddMessageMenuActions(
 			tr::lng_extera_menu_details(tr::now),
 			[] {},
 			&st::menuIconInfo);
-		action->setMenu(Ui::CreateChild<QMenu>(menu->menu().get()));
 		FillDetails(
 			menu->ensureSubmenu(action, st::popupMenuWithIcons),
 			item);
@@ -620,7 +609,7 @@ void ApplyQuickActions(not_null<Ui::PopupMenu*> menu) {
 		',',
 		Qt::SkipEmptyParts);
 	struct Found {
-		QAction *action = nullptr;
+		not_null<Ui::Menu::ItemBase*> item;
 		const style::icon *icon = nullptr;
 		QString label;
 	};
@@ -633,17 +622,17 @@ void ApplyQuickActions(not_null<Ui::PopupMenu*> menu) {
 		if (entry == end(QuickEntries())) {
 			continue;
 		}
-		for (const auto &action : menu->actions()) {
-			if (action->isSeparator() || action->menu()) {
+		for (const auto &item : menu->items()) {
+			if (item->isSeparator() || item->hasSubmenu()) {
 				continue;
 			}
-			const auto text = action->text();
+			const auto text = item->text();
 			const auto matches = ranges::any_of(entry->labels, [&](
 					const tr::phrase<> &label) {
 				return text == label(tr::now);
 			});
 			if (matches) {
-				found.push_back({ action.get(), entry->icon, text });
+				found.push_back({ item.get(), entry->icon, text });
 				break;
 			}
 		}
@@ -673,20 +662,34 @@ void ApplyQuickActions(not_null<Ui::PopupMenu*> menu) {
 			}
 		});
 	for (const auto &entry : found) {
-		row->addButton(entry.action, entry.icon, entry.label);
+		row->addButton(entry.item, entry.icon, entry.label);
 	}
+	// lib_ui menus own their item widgets and expose no way to take a
+	// handler out of one, so matched items stay in the menu collapsed to
+	// zero height; the quick row triggers them.
+	const auto collapsed = [](not_null<Ui::Menu::ItemBase*> item) {
+		return item->property("oxdQuickCollapsed").toBool();
+	};
 	for (const auto &entry : found) {
-		const auto &actions = menu->actions();
-		const auto i = ranges::find_if(actions, [&](not_null<QAction*> a) {
-			return a.get() == entry.action;
-		});
-		if (i != end(actions)) {
-			menu->removeAction(int(i - begin(actions)));
-		}
+		const auto item = entry.item;
+		item->setProperty("oxdQuickCollapsed", true);
+		item->setEnabled(false);
+		item->setMinWidth(0);
+		item->heightValue() | rpl::filter([](int height) {
+			return height > 0;
+		}) | rpl::on_next([=] {
+			item->resize(item->width(), 0);
+		}, item->lifetime());
 	}
+	const auto &items = menu->items();
 	auto previousSeparator = true;
-	for (auto i = 0; i < int(menu->actions().size());) {
-		const auto separator = menu->actions()[i]->isSeparator();
+	for (auto i = 0; i < int(items.size());) {
+		const auto item = items[i].get();
+		if (collapsed(item)) {
+			++i;
+			continue;
+		}
+		const auto separator = item->isSeparator();
 		if (separator && previousSeparator) {
 			menu->removeAction(i);
 			continue;
@@ -694,13 +697,23 @@ void ApplyQuickActions(not_null<Ui::PopupMenu*> menu) {
 		previousSeparator = separator;
 		++i;
 	}
-	while (!menu->empty() && menu->actions().back()->isSeparator()) {
-		menu->removeAction(int(menu->actions().size()) - 1);
-	}
+	auto lastShown = -1;
 	auto lastSeparator = -1;
-	for (auto i = 0; i != int(menu->actions().size()); ++i) {
-		if (menu->actions()[i]->isSeparator()) {
+	for (auto i = 0; i != int(items.size()); ++i) {
+		if (collapsed(items[i].get())) {
+			continue;
+		} else if (items[i]->isSeparator()) {
 			lastSeparator = i;
+		}
+		lastShown = i;
+	}
+	if (lastShown >= 0 && lastShown == lastSeparator) {
+		menu->removeAction(lastShown);
+		lastSeparator = -1;
+		for (auto i = 0; i != int(items.size()); ++i) {
+			if (!collapsed(items[i].get()) && items[i]->isSeparator()) {
+				lastSeparator = i;
+			}
 		}
 	}
 	if (lastSeparator > 0) {

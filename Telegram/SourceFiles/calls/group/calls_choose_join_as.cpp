@@ -7,24 +7,25 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "calls/group/calls_choose_join_as.h"
 
+#include "apiwrap.h"
+#include "base/timer_rpl.h"
+#include "base/unixtime.h"
+#include "boxes/peer_list_box.h"
 #include "calls/group/calls_group_common.h"
 #include "calls/group/calls_group_menu.h"
-#include "data/data_peer.h"
-#include "data/data_user.h"
 #include "data/data_channel.h"
-#include "data/data_session.h"
 #include "data/data_group_call.h"
-#include "main/main_session.h"
-#include "main/main_account.h"
+#include "data/data_peer.h"
+#include "data/data_session.h"
+#include "data/data_user.h"
 #include "lang/lang_keys.h"
-#include "apiwrap.h"
-#include "ui/layers/generic_box.h"
+#include "main/main_account.h"
+#include "main/main_session.h"
 #include "ui/boxes/choose_date_time.h"
+#include "ui/layers/generic_box.h"
 #include "ui/text/text_utilities.h"
 #include "ui/toast/toast.h"
-#include "boxes/peer_list_box.h"
-#include "base/unixtime.h"
-#include "base/timer_rpl.h"
+
 #include "styles/style_boxes.h"
 #include "styles/style_calls.h"
 #include "styles/style_chat_helpers.h"
@@ -359,7 +360,39 @@ void ChooseJoinAsProcess::start(
 		_request = nullptr;
 	}, _request->lifetime);
 
-	requestList();
+	const auto call = peer->groupCall();
+	const auto joining = (context == Context::Join)
+		|| (context == Context::JoinWithConfirm);
+	if (joining && call && !call->loaded() && !call->rtmp()) {
+		requestCall(call);
+	} else {
+		requestList();
+	}
+}
+
+void ChooseJoinAsProcess::requestCall(not_null<Data::GroupCall*> call) {
+	const auto peer = _request->peer;
+	const auto id = call->id();
+	const auto limit = 5;
+	_request->id = peer->session().api().request(MTPphone_GetGroupCall(
+		call->input(),
+		MTP_int(limit)
+	)).done([=](const MTPphone_GroupCall &result) {
+		const auto guard = base::make_weak(&_request->guard);
+		const auto now = peer->groupCall();
+		if (now && now->id() == id && !now->loaded()) {
+			now->processFullCall(result);
+			if (!guard) {
+				return;
+			}
+		}
+		const auto ready = peer->groupCall();
+		if (ready && ready->id() == id && ready->loaded()) {
+			requestList();
+		} else {
+			_request = nullptr;
+		}
+	}).fail([=] { _request = nullptr; }).send();
 }
 
 void ChooseJoinAsProcess::requestList() {

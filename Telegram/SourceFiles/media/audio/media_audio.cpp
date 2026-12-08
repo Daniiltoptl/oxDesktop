@@ -7,21 +7,21 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "media/audio/media_audio.h"
 
-#include "media/audio/media_audio_ffmpeg_loader.h"
-#include "media/audio/media_child_ffmpeg_loader.h"
-#include "media/audio/media_audio_loaders.h"
-#include "media/audio/media_audio_track.h"
-#include "media/media_audio_waveform.h"
-#include "media/media_common.h"
-#include "media/streaming/media_streaming_utility.h"
-#include "webrtc/webrtc_environment.h"
+#include "core/application.h"
+#include "core/core_settings.h"
 #include "data/data_document.h"
 #include "data/data_file_origin.h"
 #include "data/data_session.h"
-#include "core/application.h"
-#include "core/core_settings.h"
 #include "main/main_session.h"
+#include "media/audio/media_audio_ffmpeg_loader.h"
+#include "media/audio/media_audio_loaders.h"
+#include "media/audio/media_audio_track.h"
+#include "media/audio/media_child_ffmpeg_loader.h"
+#include "media/streaming/media_streaming_utility.h"
+#include "media/media_audio_waveform.h"
+#include "media/media_common.h"
 #include "ui/chat/attach/attach_prepare.h"
+#include "webrtc/webrtc_environment.h"
 
 #include <al.h>
 #include <alc.h>
@@ -36,8 +36,8 @@ constexpr auto kSuppressRatioAll = 0.2;
 constexpr auto kSuppressRatioSong = 0.05;
 
 QMutex AudioMutex;
-ALCdevice *AudioDevice = nullptr;
-ALCcontext *AudioContext = nullptr;
+auto AudioDevice = (ALCdevice*)nullptr;
+auto AudioContext = (ALCcontext*)nullptr;
 auto AudioFrequency = Media::Player::kDefaultFrequency;
 Webrtc::DeviceResolvedId AudioDeviceLastUsedId{
 	.type = Webrtc::DeviceType::Playback
@@ -52,7 +52,7 @@ namespace Media {
 namespace Audio {
 namespace {
 
-Player::Mixer *MixerInstance = nullptr;
+auto MixerInstance = (Player::Mixer*)nullptr;
 
 // Thread: Any.
 bool ContextErrorHappened() {
@@ -152,8 +152,8 @@ void Start(not_null<Instance*> instance) {
 	qRegisterMetaType<AudioMsgId>();
 	qRegisterMetaType<VoiceWaveform>();
 
-	const auto loglevel = getenv("ALSOFT_LOGLEVEL");
-	LOG(("OpenAL Logging Level: %1").arg(loglevel ? loglevel : "(not set)"));
+	LOG(("OpenAL Logging Level: %1").arg(
+		qEnvironmentVariable("ALSOFT_LOGLEVEL", u"(not set)"_q)));
 
 	MixerInstance = new Player::Mixer(instance);
 }
@@ -1018,7 +1018,8 @@ void Mixer::stop(const AudioMsgId &audio, State state) {
 }
 
 void Mixer::stopAndClear() {
-	Track *current_audio = nullptr, *current_song = nullptr;
+	auto current_audio = (Track*)nullptr;
+	auto current_song = (Track*)nullptr;
 	{
 		QMutexLocker lock(&AudioMutex);
 		if ((current_audio = trackForType(AudioMsgId::Type::Voice))) {
@@ -1535,6 +1536,8 @@ public:
 		return 0;
 	}
 
+	[[nodiscard]] bool isOggOpus() const;
+
 	QString title() {
 		return _title;
 	}
@@ -1555,16 +1558,6 @@ public:
 		return _coverFormat;
 	}
 
-	[[nodiscard]] bool isOggOpus() const {
-		const auto params = fmtContext->streams[streamId]->codecpar;
-		const auto channels = params->ch_layout.nb_channels;
-		return (fmtContext->nb_streams == 1)
-			&& (std::strcmp(fmtContext->iformat->name, "ogg") == 0)
-			&& (params->codec_id == AV_CODEC_ID_OPUS)
-			&& (channels >= 1)
-			&& (channels <= 2);
-	}
-
 	ReadResult readMore() override {
 		DEBUG_LOG(("Audio Read Error: should not call this"));
 		return ReadError::Other;
@@ -1580,6 +1573,17 @@ private:
 	QByteArray _coverBytes, _coverFormat;
 
 };
+
+bool FFMpegAttributesReader::isOggOpus() const {
+	const auto params = fmtContext->streams[streamId]->codecpar;
+	const auto container = std::string_view(fmtContext->iformat->name);
+	const auto channels = params->ch_layout.nb_channels;
+	return (fmtContext->nb_streams == 1)
+		&& (container == "ogg")
+		&& (params->codec_id == AV_CODEC_ID_OPUS)
+		&& (channels >= 1)
+		&& (channels <= 2);
+}
 
 namespace Player {
 
@@ -1652,11 +1656,11 @@ public:
 			}
 			Assert(v::is<bytes::const_span>(result));
 			const auto pcm = v::get<bytes::const_span>(result);
+			Assert(!pcm.empty());
 			const auto remaining = countbytes - processed;
 			const auto length = int64(pcm.size());
 			const auto size = std::min(length, remaining);
 			const auto sampleBytes = pcm.subspan(0, size);
-			Assert(!sampleBytes.empty());
 			if (fmt == AL_FORMAT_MONO8 || fmt == AL_FORMAT_STEREO8) {
 				Media::Audio::IterateSamples<uchar>(sampleBytes, callback);
 			} else if (fmt == AL_FORMAT_MONO16 || fmt == AL_FORMAT_STEREO16) {

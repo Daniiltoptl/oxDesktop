@@ -25,6 +25,9 @@ while IFS= read -r -d '' FILE; do
 	} >> "$REPORT"
 	if printf '%s\n' "$OUTPUT" | grep -Eq 'not found|version .+ not found'; then
 		MISSING_COUNT=$((MISSING_COUNT + 1))
+		# Name the file and its unresolved libraries in the job log too.
+		printf 'UNRESOLVED %s:\n' "${FILE#"$APP_DIR"/}"
+		printf '%s\n' "$OUTPUT" | grep -E 'not found' | sed 's/^/  /'
 	fi
 done < <(find "$APP_DIR" -type f -print0)
 

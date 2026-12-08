@@ -41,6 +41,9 @@ jobs:
       SCCACHE_CACHE_SIZE: "8G"
       SCCACHE_DIRECT: "true"
       SCCACHE_IDLE_TIMEOUT: "0"
+      # Forks have no ci-cache release of their own; read-only fallback to
+      # the public prebuilt assets of the main repository.
+      CI_CACHE_UPSTREAM: nanodevmc/oxDesktop
     permissions:
       contents: write
       actions: write
@@ -164,6 +167,11 @@ jobs:
           $archive = "${{ steps.diff_check.outputs.libs_cache_archive }}"
           $archiveSource = 'release'
           $null = & gh release download ci-cache -R $env:GH_REPO --pattern "$archive.*" --dir . 2>&1
+          if (-not (Test-Path "$archive.complete") -and $env:GH_REPO -ne $env:CI_CACHE_UPSTREAM) {
+            Get-ChildItem -Filter "$archive.*" -File | Remove-Item -Force
+            $null = & gh release download ci-cache -R $env:CI_CACHE_UPSTREAM --pattern "$archive.*" --dir . 2>&1
+            if (Test-Path "$archive.complete") { $archiveSource = 'upstream-release' }
+          }
           $global:LASTEXITCODE = 0
           if (-not ((Test-Path "$archive.001") -and (Test-Path "$archive.complete")) -and
               "${{ steps.diff_check.outputs.libs_cache_key }}" -eq '0b12a1b55e96-374422e02d47-52636e86eaa4-ada205bf82f6-7ceca3019b47-3fcd4ae699e2') {
@@ -185,7 +193,7 @@ jobs:
             7z x "$archive.001" -y | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "Failed to extract ThirdParty cache" }
             Get-ChildItem -Filter "$archive.*" -File | Remove-Item -Force
-            $qtDir = Join-Path $env:GITHUB_WORKSPACE 'Libraries\win64\Qt-6.11.2'
+            $qtDir = Join-Path $env:GITHUB_WORKSPACE 'Libraries\win64\Qt-6.12.0'
             if (Test-Path $qtDir) {
               Get-ChildItem -Path "$qtDir\lib\cmake" -Filter "*Targets*.cmake" -Recurse | ForEach-Object {
                 $content = Get-Content $_.FullName -Raw
@@ -365,6 +373,9 @@ jobs:
         run: |
           $archive = 'oxDesktop-Cargo-win64-v1.7z'
           $download = & gh release download ci-cache -R $env:GH_REPO --pattern $archive --dir . 2>&1
+          if (-not (Test-Path $archive) -and $env:GH_REPO -ne $env:CI_CACHE_UPSTREAM) {
+            $download = & gh release download ci-cache -R $env:CI_CACHE_UPSTREAM --pattern $archive --dir . 2>&1
+          }
           if ($LASTEXITCODE -eq 0 -and (Test-Path $archive)) {
             7z x $archive -y | Out-Null
             if ($LASTEXITCODE -eq 0 -and (Test-Path '.cargo\registry')) {
@@ -472,7 +483,8 @@ jobs:
             -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
             -DCMAKE_POLICY_CMP0141=NEW
           cd /d "%GITHUB_WORKSPACE%\tdesktop\out"
-          cmake --build . --config Release --target Telegram --parallel || exit /b 1
+          rem -k 0: report every failing translation unit in one run; the step still fails.
+          cmake --build . --config Release --target Telegram --parallel -- -k 0 || exit /b 1
 
       - name: Report sccache statistics and flush
         if: always() && steps.diff_check.outputs.skip_cpp_build != 'true' && steps.sccache.outcome == 'success'

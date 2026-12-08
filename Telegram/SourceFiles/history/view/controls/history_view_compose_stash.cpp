@@ -42,16 +42,11 @@ void FillStashMenu(
 		std::move(remove),
 		&st::menuIconDelete);
 	if (type != Type::Disabled && type != Type::Reminder) {
-		const auto silentByDefault = Core::App().settings().sendSilentByDefault();
-		const auto silent = type == Type::SilentOnly || !silentByDefault;
-		menu->addAction(
-			silent
-				? tr::lng_send_silent_message(tr::now)
-				: tr::lng_context_send_message(tr::now),
-			[=] { send(Api::SendOptions{ .silent = silent }); },
-			silent
-				? &st::defaultComposeIcons.menuMute
-				: &st::menuIconSend);
+		SendMenu::AddAlternateSendAction(
+			menu,
+			st::defaultComposeIcons,
+			details.silentByDefault,
+			send);
 	}
 	if (type == Type::Scheduled
 		|| type == Type::ScheduledToUser

@@ -37,6 +37,9 @@ jobs:
 
     env:
       IMAGE_TAG: oxdesktop:centos_env
+      # Forks have no ci-cache release of their own; read-only fallback to
+      # the public prebuilt assets of the main repository.
+      CI_CACHE_UPSTREAM: nanodevmc/oxDesktop
 
     steps:
       - name: Clone
@@ -140,7 +143,8 @@ jobs:
         run: |
           command -v zstd >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y zstd; }
           ARCHIVE="${DOCKER_CACHE_ARCHIVE:-oxDesktop-centos-env-cache-key-missing.tar.zst}"
-          if gh release download ci-cache -R "$GH_REPO" -p "$ARCHIVE" 2>/dev/null; then
+          if gh release download ci-cache -R "$GH_REPO" -p "$ARCHIVE" 2>/dev/null \
+            || { [ "$GH_REPO" != "$CI_CACHE_UPSTREAM" ] && gh release download ci-cache -R "$CI_CACHE_UPSTREAM" -p "$ARCHIVE" 2>/dev/null; }; then
             echo "Found prebuilt Docker environment in release! Loading..."
             zstd -d -c "$ARCHIVE" | docker load
             rm -f "$ARCHIVE"
@@ -221,6 +225,7 @@ jobs:
             -e CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_ctime,include_file_mtime \
             -e CCACHE_COMPRESSLEVEL=5 \
             -e CCACHE_BASEDIR=/usr/src/tdesktop \
+            -e KEEP_GOING=1 \
             "$IMAGE_TAG" \
             bash -c '/usr/src/tdesktop/Telegram/build/docker/centos_env/build.sh \
               -D CMAKE_CONFIGURATION_TYPES=Release \
@@ -331,9 +336,13 @@ jobs:
                   chmod +x "$PKG/oxWsProxy"
                 fi
                 cp -L /usr/lib64/libpython3.11.so.1.0 "$PKG/lib/"
-                # Keep the Python runtime's OpenSSL SONAMEs beside the app so
+                # Keep the OpenSSL SONAMEs of the Python runtime beside the app so
                 # tarball, AppImage and the custom installer share one runtime.
-                for lib in libcrypto.so.1.1 libssl.so.1.1; do
+                # Python extension modules also need these EL8 SONAMEs, which
+                # newer distributions ship under other versions or not at all.
+                for lib in libcrypto.so.1.1 libssl.so.1.1 libffi.so.6 \
+                    libreadline.so.7 libtirpc.so.3 libnsl.so.2 \
+                    libgdbm.so.6 libgdbm_compat.so.4 libmpdec.so.3; do
                   if [ -e "/usr/lib64/$lib" ]; then
                     cp -L "/usr/lib64/$lib" "$PKG/lib/$lib"
                   fi
@@ -345,8 +354,8 @@ jobs:
                 ln -sf lib "$PKG/python311/lib64"
                 mkdir -p "$PKG/python/extera"
                 cp -r Telegram/SourceFiles/extera/python/. "$PKG/python/extera/"
-            # Developer regression scripts are not part of the user package.
-            rm -rf "$PKG/python/extera/tests"
+                # Developer regression scripts are not part of the user package.
+                rm -rf "$PKG/python/extera/tests"
                 if [ -d ocr_runtime ]; then
                   cp -r ocr_runtime "$PKG/ocr"
                   chmod +x "$PKG/ocr/RapidOcrOnnx" || true
@@ -396,7 +405,8 @@ jobs:
         run: |
           set -euo pipefail
           CACHE_ARCHIVE="oxDesktop-Cargo-installer-linux-x64-v1.tar.gz"
-          if gh release download ci-cache -R "$GH_REPO" -p "$CACHE_ARCHIVE" --dir . 2>/dev/null; then
+          if gh release download ci-cache -R "$GH_REPO" -p "$CACHE_ARCHIVE" --dir . 2>/dev/null \
+            || { [ "$GH_REPO" != "$CI_CACHE_UPSTREAM" ] && gh release download ci-cache -R "$CI_CACHE_UPSTREAM" -p "$CACHE_ARCHIVE" --dir . 2>/dev/null; }; then
             CACHE_DIR=$(mktemp -d)
             if tar -xzf "$CACHE_ARCHIVE" -C "$CACHE_DIR"; then
               mkdir -p .cargo tools/ox_installer/target
