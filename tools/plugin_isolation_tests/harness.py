@@ -64,6 +64,18 @@ def _last_exit():
 
 isolation_launcher.subprocess.Popen = _popen_with_stderr
 
+_real_decode = isolation_launcher.protocol.decode_frame
+
+
+def _decode_and_show(data):
+    message = _real_decode(data)
+    if message.get("kind") not in ("ready", "idle", "exit"):
+        print("WORKER FRAME:", str(message)[:2000], flush=True)
+    return message
+
+
+isolation_launcher.protocol.decode_frame = _decode_and_show
+
 CAPS = ("host.log", "settings.get", "settings.set")
 HOME = os.path.expanduser("~")
 SECRET = os.path.join(HOME, "oxd_isolation_secret.txt")
