@@ -2,3 +2,8 @@ files:
   - source: /Telegram/Resources/langs/oxdesktop_en.strings
     translation: /Telegram/Resources/langs/oxdesktop_%two_letters_code%.strings
     skip_untranslated_strings: true
+  # User-visible strings of the plugin (Python) runtime; English is the
+  # per-key fallback in oxd_i18n.py, so untranslated keys are skipped.
+  - source: /Telegram/SourceFiles/extera/python/langs/oxdesktop_python_en.strings
+    translation: /Telegram/SourceFiles/extera/python/langs/oxdesktop_python_%two_letters_code%.strings
+    skip_untranslated_strings: true

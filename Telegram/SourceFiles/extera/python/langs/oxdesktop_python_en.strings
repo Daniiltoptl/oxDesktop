@@ -1,0 +1,35 @@
+/* oxDesktop Python runtime strings (English source) */
+/* Placeholders in {braces} are filled by Python str.format(). */
+"ox_py_sandbox_net_title" = "Internet Access";
+"ox_py_sandbox_net_text" = "Plugin \"{name}\" requests a connection to {target}.";
+"ox_py_sandbox_net_always" = "Always Allow";
+"ox_py_sandbox_net_once" = "Allow Once";
+"ox_py_sandbox_deny" = "Deny";
+"ox_py_sandbox_path_title" = "File Access";
+"ox_py_sandbox_path_text" = "Plugin \"{name}\" requests access to the folder {target}. The permission is granted at your own risk: the plugin will access all files in this folder.";
+"ox_py_sandbox_path_allow" = "Allow at My Own Risk";
+"ox_py_sandbox_hard" = "Plugin \"{name}\" tried to open protected files. Access blocked.";
+"ox_py_sandbox_process" = "Plugin \"{name}\" tried to start a program. Launch blocked.";
+"ox_py_sandbox_native" = "Plugin \"{name}\" tried to access the system directly. Action blocked.";
+"ox_py_sandbox_denied_net" = "Plugin \"{name}\" is not allowed to connect to {target}.";
+"ox_py_sandbox_security_file_read" = "Access to sensitive path '{path}' is denied.";
+"ox_py_sandbox_security_file_delete" = "Deletion of sensitive path '{path}' is denied.";
+"ox_py_sandbox_security_shell" = "Shell execution is denied for plugins.";
+"ox_py_sandbox_security_shell_pipe" = "Shell pipe execution is denied for plugins.";
+"ox_py_sandbox_security_process" = "Subprocess execution is denied for plugins.";
+"ox_py_sandbox_security_database" = "Access to sensitive database '{path}' is denied.";
+"ox_py_sandbox_security_dpapi" = "DPAPI CryptUnprotectData is denied for plugins.";
+"ox_py_sandbox_security_path" = "Access to protected path '{path}' is blocked.";
+"ox_py_sandbox_security_path_denied" = "Access to '{path}' is not allowed.";
+"ox_py_sandbox_security_network" = "Connection to {target} is not allowed.";
+"ox_py_sandbox_security_import" = "Module {name} is not available to plugins.";
+"ox_py_sandbox_security_native" = "Native system access is blocked.";
+"ox_py_sandbox_security_launch" = "Starting programs is blocked.";
+"ox_py_sandbox_security_internal" = "{name} is not available to plugins.";
+"ox_py_sandbox_security_listen" = "Listening on the network is blocked.";
+"ox_py_library_required" = "Requires the library plugin {title}: install it from the plugins channel.";
+"ox_py_missing_module" = "Could not import Python module \"{module}\". If it is an external library, its PyPI package is: {package}.";
+"ox_py_isolation_unsupported" = "Unsupported plugin isolation mode: {mode}";
+"ox_py_worker_exited" = "The isolated plugin process has exited.";
+"ox_py_requirements_failed" = "Could not install the plugin's requirements: {problems}";
+"ox_py_worker_still_stopping" = "The previous plugin process is still shutting down. Try installing again.";
