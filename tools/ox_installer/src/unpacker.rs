@@ -189,6 +189,24 @@ pub fn start_installation(options: InstallOptions, cancel_flag: Arc<AtomicBool>)
     });
 }
 
+/// Turn `\\?\C:\dir` into `C:\dir` and `\\?\UNC\server\share` into
+/// `\\server\share`; other paths are returned unchanged.
+pub fn without_verbatim_prefix(path: &Path) -> PathBuf {
+    let text = path.to_string_lossy();
+    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        PathBuf::from(format!(r"\\{rest}"))
+    } else if let Some(rest) = text.strip_prefix(r"\\?\") {
+        let bytes = rest.as_bytes();
+        if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+            PathBuf::from(rest)
+        } else {
+            path.to_path_buf()
+        }
+    } else {
+        path.to_path_buf()
+    }
+}
+
 pub fn run_install(options: &InstallOptions, cancel_flag: &AtomicBool) -> Result<(), InstallError> {
     if PAYLOAD_ZIP.is_empty() {
         return Err(InstallError::Failed);
@@ -240,7 +258,11 @@ pub fn run_install(options: &InstallOptions, cancel_flag: &AtomicBool) -> Result
                 .map(|n| n.to_string_lossy().to_lowercase())
                 == Some("oxdesktop.exe".to_string())
             {
-                main_exe_path = Some(out_path.clone());
+                // out_path is under the canonical root, which on Windows is a
+                // verbatim \\?\C:\... path. Shell links and the uninstall
+                // registry entry must get the ordinary form: Explorer treats a
+                // \\?\ target as broken and greys out its Target field.
+                main_exe_path = Some(without_verbatim_prefix(&out_path));
             }
         }
 
