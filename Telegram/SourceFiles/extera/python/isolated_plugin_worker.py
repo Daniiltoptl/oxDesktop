@@ -400,6 +400,13 @@ def main(argv=None):
         })
         return 0
     except BaseException:
+        # stderr is outside the IPC stream (the broker discards it in
+        # production), so failures before the log transport exists, such as
+        # a rejected OS boundary, stay diagnosable.
+        try:
+            traceback.print_exc(limit=12, file=sys.__stderr__)
+        except BaseException:
+            pass
         # A trace is sent through the explicit log capability. Never write
         # arbitrary plugin output into the IPC stream.
         try:
