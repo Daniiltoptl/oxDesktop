@@ -39,12 +39,27 @@ import subprocess  # noqa: E402
 _real_popen = subprocess.Popen
 
 
+_PROCESSES = []
+
+
 def _popen_with_stderr(*args, **kwargs):
     if kwargs.get("stderr") is subprocess.DEVNULL:
         kwargs["stderr"] = None
     if args and isinstance(args[0], list):
         print("WORKER CMD:", " ".join(args[0]), flush=True)
-    return _real_popen(*args, **kwargs)
+    process = _real_popen(*args, **kwargs)
+    _PROCESSES.append(process)
+    return process
+
+
+def _last_exit():
+    if not _PROCESSES:
+        return "no process"
+    process = _PROCESSES[-1]
+    try:
+        return "exit=%r" % process.wait(timeout=5)
+    except Exception as error:
+        return "exit=? (%s)" % error
 
 
 isolation_launcher.subprocess.Popen = _popen_with_stderr
@@ -127,7 +142,8 @@ def run_plugin(plugin_root, name, source):
         worker = isolation_launcher.start_worker(path, plugin_root, "oxd.test." + name, CAPS)
     except Exception as start_error:
         return {"name": name, "logs": logs, "exit": None,
-                "error": "start: %s: %s" % (type(start_error).__name__, start_error),
+                "error": "start: %s: %s [%s]" % (
+                    type(start_error).__name__, start_error, _last_exit()),
                 "seconds": round(time.monotonic() - started, 2)}
     try:
         while True:
