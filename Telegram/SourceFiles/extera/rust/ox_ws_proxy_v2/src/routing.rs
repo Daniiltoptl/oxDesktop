@@ -2,7 +2,7 @@ use crate::logging::Logger;
 use crate::tls::{connect_direct_ws, connect_fronted_ws, ProxyError, WsStream};
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::net::TcpStream;
@@ -12,6 +12,34 @@ use tokio_rustls::TlsConnector;
 
 pub const WHITE_SNI_LIST: &[&str] = &["vk.com", "mail.ru", "ya.ru", "yandex.ru", "ok.ru"];
 static CF_POOL_CURSOR: AtomicUsize = AtomicUsize::new(0);
+
+/// Plain TCP to DC IPs only starts after this head start for the WebSocket
+/// routes. A TCP connect needs no TLS/WS handshake, so it used to win every
+/// race even where DPI lets the SYN through and then resets the session.
+const DIRECT_TCP_DELAY: Duration = Duration::from_millis(3000);
+/// After a direct TCP session ends without a single byte from Telegram,
+/// skip that route for a while instead of handing it every new connection.
+const DIRECT_TCP_COOLDOWN: Duration = Duration::from_secs(600);
+static DIRECT_TCP_BLOCKED_UNTIL: AtomicU64 = AtomicU64::new(0);
+
+fn now_millis() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|value| value.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// Called by the relay when a direct TCP backend closed with nothing received.
+pub fn mark_direct_tcp_dead() {
+    DIRECT_TCP_BLOCKED_UNTIL.store(
+        now_millis() + DIRECT_TCP_COOLDOWN.as_millis() as u64,
+        Ordering::Relaxed,
+    );
+}
+
+fn direct_tcp_allowed() -> bool {
+    now_millis() >= DIRECT_TCP_BLOCKED_UNTIL.load(Ordering::Relaxed)
+}
 
 pub enum BackendStream {
     WebSocket(WsStream),
@@ -282,12 +310,17 @@ pub async fn race_backend_connection(
         }
     }
 
-    for ip in ips.iter().copied() {
+    let tcp_ips: &[&str] = if direct_tcp_allowed() { ips } else { &[] };
+    if tcp_ips.is_empty() && !ips.is_empty() {
+        record_error(&errors, "direct-tcp", "skipped: recently reset with no data");
+    }
+    for ip in tcp_ips.iter().copied() {
         for port in [443_u16, 80, 5222] {
             let address = format!("{ip}:{port}");
             let tx = tx.clone();
             let errors = errors.clone();
             tasks.push(tokio::spawn(async move {
+                tokio::time::sleep(DIRECT_TCP_DELAY).await;
                 match tokio::time::timeout(
                     Duration::from_millis(4500),
                     TcpStream::connect(&address),

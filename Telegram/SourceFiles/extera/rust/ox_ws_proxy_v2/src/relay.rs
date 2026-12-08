@@ -1,6 +1,6 @@
 use crate::logging::Logger;
 use crate::protocol::{generate_relay_handshake, ClientHandshake, MsgSplitter};
-use crate::routing::{BackendConn, BackendStream};
+use crate::routing::{mark_direct_tcp_dead, BackendConn, BackendStream};
 use crate::tls::WsStream;
 use ctr::cipher::StreamCipher;
 use futures_util::{SinkExt, StreamExt};
@@ -40,7 +40,11 @@ pub async fn relay(
             let (mut tcp_read, mut tcp_write) = tcp.into_split();
             let upload_logger = logger.clone();
             let download_logger = logger.clone();
-            let (up, down) = tokio::select! {
+            // Count both directions even though only one side finishes the select.
+            let up_counter = Arc::new(std::sync::atomic::AtomicU64::new(0));
+            let down_counter = Arc::new(std::sync::atomic::AtomicU64::new(0));
+            let (up_seen, down_seen) = (up_counter.clone(), down_counter.clone());
+            tokio::select! {
                 up = async {
                     let mut transferred = 0u64;
                     let mut buf = vec![0u8; 64 * 1024];
@@ -50,6 +54,7 @@ pub async fn relay(
                         Ok(n) => n
                     };
                         transferred += n as u64;
+                        up_seen.store(transferred, std::sync::atomic::Ordering::Relaxed);
                         let mut clear = buf[..n].to_vec(); handshake.decrypt_from_client.apply_keystream(&mut clear);
                         to_server.apply_keystream(&mut clear); if let Err(error) = tcp_write.write_all(&clear).await {
                             upload_logger.warn(format!("[{peer}] client-to-backend write failed: {error}")).await;
@@ -57,7 +62,7 @@ pub async fn relay(
                         }
                     }
                     transferred
-                } => (up, 0),
+                } => { let _ = up; },
                 down = async {
                     let mut transferred = 0u64;
                     let mut buf = vec![0u8; 64 * 1024];
@@ -67,6 +72,7 @@ pub async fn relay(
                         Ok(n) => n
                     };
                         transferred += n as u64;
+                        down_seen.store(transferred, std::sync::atomic::Ordering::Relaxed);
                         let mut clear = buf[..n].to_vec(); from_server.apply_keystream(&mut clear);
                         handshake.encrypt_to_client.apply_keystream(&mut clear); if let Err(error) = client_write.write_all(&clear).await {
                             download_logger.warn(format!("[{peer}] backend-to-client write failed: {error}")).await;
@@ -74,10 +80,17 @@ pub async fn relay(
                         }
                     }
                     transferred
-                } => (0, down),
+                } => { let _ = down; },
             };
-            up_bytes = up;
-            down_bytes = down;
+            up_bytes = up_counter.load(std::sync::atomic::Ordering::Relaxed);
+            down_bytes = down_counter.load(std::sync::atomic::Ordering::Relaxed);
+            if down_bytes == 0 {
+                logger.warn(format!(
+                    "[{peer}] {} closed without any reply; direct TCP paused for 10 minutes",
+                    backend.description
+                )).await;
+                mark_direct_tcp_dead();
+            }
         }
         BackendStream::WebSocket(ws) => {
             ws_relay(
