@@ -44,6 +44,9 @@ jobs:
       # Forks have no ci-cache release of their own; read-only fallback to
       # the public prebuilt assets of the main repository.
       CI_CACHE_UPSTREAM: nanodevmc/oxDesktop
+      # Optional, set in repository variables: trusted repositories whose
+      # ci-cache release may supply prebuilt ThirdParty archives.
+      CI_CACHE_FALLBACK_REPOS: ${{ vars.CI_CACHE_FALLBACK_REPOS }}
     permissions:
       contents: write
       actions: write
@@ -165,12 +168,31 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           $archive = "${{ steps.diff_check.outputs.libs_cache_archive }}"
-          $archiveSource = 'release'
-          $null = & gh release download ci-cache -R $env:GH_REPO --pattern "$archive.*" --dir . 2>&1
-          if (-not (Test-Path "$archive.complete") -and $env:GH_REPO -ne $env:CI_CACHE_UPSTREAM) {
+          Write-Host "ThirdParty cache key: ${{ steps.diff_check.outputs.libs_cache_key }}"
+          # Own release first, then (in forks) the upstream release, then any
+          # repositories the owner trusts via the CI_CACHE_FALLBACK_REPOS
+          # variable (comma-separated owner/name). Their archives are prebuilt
+          # binaries, so only list repositories you trust.
+          $sources = @($env:GH_REPO)
+          if ($env:GH_REPO -ne $env:CI_CACHE_UPSTREAM) { $sources += $env:CI_CACHE_UPSTREAM }
+          $sources += @("$env:CI_CACHE_FALLBACK_REPOS".Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+          $sources = @($sources | Select-Object -Unique)
+          $archiveSource = $null
+          foreach ($source in $sources) {
             Get-ChildItem -Filter "$archive.*" -File | Remove-Item -Force
-            $null = & gh release download ci-cache -R $env:CI_CACHE_UPSTREAM --pattern "$archive.*" --dir . 2>&1
-            if (Test-Path "$archive.complete") { $archiveSource = 'upstream-release' }
+            $null = & gh release download ci-cache -R $source --pattern "$archive.*" --dir . 2>&1
+            if (Test-Path "$archive.complete") {
+              $archiveSource = if ($source -eq $env:GH_REPO) { 'release' } else { "release:$source" }
+              Write-Host "Found ThirdParty cache in $source."
+              break
+            }
+            Write-Host "No ThirdParty cache for this key in $source."
+          }
+          if (-not $archiveSource) {
+            $archiveSource = 'release'
+            $known = @(& gh release view ci-cache -R $env:GH_REPO --json assets --jq '.assets[].name | select(endswith(".complete")) | select(startswith("oxDesktop-ThirdParty-win64-"))' 2>$null)
+            Write-Host "ThirdParty archives in ${env:GH_REPO}: $(if ($known) { $known -join ', ' } else { 'none' })"
+            Write-Host 'The key changes when Telegram/build/prepare, ThirdParty, lib_webrtc or cmake change; this run rebuilds and publishes it.'
           }
           $global:LASTEXITCODE = 0
           if (-not ((Test-Path "$archive.001") -and (Test-Path "$archive.complete")) -and
