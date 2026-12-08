@@ -19,8 +19,7 @@ fi
 # bypassing and overwriting their cache entries.
 bad=0
 while IFS= read -r -d '' object; do
-	if [ "$(head -c 4 "$object" | od -An -tx1 | tr -d ' 
-')" != "7f454c46" ]; then
+	if [ "$(head -c 4 "$object" | od -An -tx1 | tr -d ' \n')" != "7f454c46" ]; then
 		echo "Removing damaged object: $object"
 		rm -f "$object"
 		bad=$((bad + 1))
