@@ -8,9 +8,9 @@
 Неофициальный клиент Telegram для Windows и Linux. Основан на Telegram Desktop, часть идей взята из exteraGram и AyuGram.</p>
 
 <p align="center">
-  <a href="https://github.com/nanodevmc/oxDesktop/releases/latest"><img src="https://img.shields.io/github/v/release/nanodevmc/oxDesktop?style=for-the-badge&label=%D1%80%D0%B5%D0%BB%D0%B8%D0%B7&color=6750A4&labelColor=21005D" alt="Последний релиз"></a>
-  <a href="https://t.me/oxDesktop"><img src="https://img.shields.io/badge/Telegram-%D1%81%D0%BE%D0%BE%D0%B1%D1%89%D0%B5%D1%81%D1%82%D0%B2%D0%BE-7D5260?style=for-the-badge&logo=telegram&logoColor=white&labelColor=31111D" alt="Сообщество в Telegram"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-GPL--3.0-625B71?style=for-the-badge&labelColor=1D192B" alt="Лицензия GPL-3.0"></a>
+  <a href="https://github.com/nanodevmc/oxDesktop/releases/latest"><img src="https://img.shields.io/github/v/release/nanodevmc/oxDesktop?style=for-the-badge&label=%D1%80%D0%B5%D0%BB%D0%B8%D0%B7&color=DA3018&labelColor=9E1F0E" alt="Последний релиз"></a>
+  <a href="https://t.me/oxDesktop"><img src="https://img.shields.io/badge/Telegram-%D1%81%D0%BE%D0%BE%D0%B1%D1%89%D0%B5%D1%81%D1%82%D0%B2%D0%BE-2E70A5?style=for-the-badge&logo=telegram&logoColor=white&labelColor=182533" alt="Сообщество в Telegram"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-GPL--3.0-25272E?style=for-the-badge&labelColor=141517" alt="Лицензия GPL-3.0"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> · <strong>Русский</strong> · <a href="https://github.com/nanodevmc/oxDesktop/releases/latest">Скачать</a> · <a href="https://t.me/oxDesktop_Cl">Новости релизов</a></p>

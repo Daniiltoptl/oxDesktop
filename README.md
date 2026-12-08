@@ -8,9 +8,9 @@
 An unofficial Telegram client for Windows and Linux. It is built on Telegram Desktop, with ideas from exteraGram and AyuGram.</p>
 
 <p align="center">
-  <a href="https://github.com/nanodevmc/oxDesktop/releases/latest"><img src="https://img.shields.io/github/v/release/nanodevmc/oxDesktop?style=for-the-badge&label=release&color=6750A4&labelColor=21005D" alt="Latest release"></a>
-  <a href="https://t.me/oxDesktop"><img src="https://img.shields.io/badge/Telegram-community-7D5260?style=for-the-badge&logo=telegram&logoColor=white&labelColor=31111D" alt="Telegram community"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-625B71?style=for-the-badge&labelColor=1D192B" alt="GPL-3.0 license"></a>
+  <a href="https://github.com/nanodevmc/oxDesktop/releases/latest"><img src="https://img.shields.io/github/v/release/nanodevmc/oxDesktop?style=for-the-badge&label=release&color=DA3018&labelColor=9E1F0E" alt="Latest release"></a>
+  <a href="https://t.me/oxDesktop"><img src="https://img.shields.io/badge/Telegram-community-2E70A5?style=for-the-badge&logo=telegram&logoColor=white&labelColor=182533" alt="Telegram community"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-25272E?style=for-the-badge&labelColor=141517" alt="GPL-3.0 license"></a>
 </p>
 
 <p align="center"><strong>English</strong> · <a href="README.ru.md">Русский</a> · <a href="https://github.com/nanodevmc/oxDesktop/releases/latest">Download</a> · <a href="https://t.me/oxDesktop_Cl">Release news</a></p>
