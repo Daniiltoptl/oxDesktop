@@ -1,0 +1,110 @@
+name: Plugin isolation runtime checks
+
+# Negative-access and lifecycle checks for the isolated plugin worker, run on
+# disposable GitHub runners against client packages from an existing build.
+# The worker's host-side Python comes from this checkout and is overlaid onto
+# the package, so Python fixes can be re-checked without a full client build.
+
+on:
+  # Pushing the test branch runs against the builds listed in targets.json.
+  push:
+    branches: [ci/isolation-runtime]
+  workflow_dispatch:
+    inputs:
+      linux_run_id:
+        description: 'Run id of a successful "Linux build" (empty = skip Linux)'
+        required: false
+      windows_run_id:
+        description: 'Run id of a successful "Windows build" (empty = skip Windows)'
+        required: false
+      source_repo:
+        description: 'Repository that owns the build runs'
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  targets:
+    runs-on: ubuntu-latest
+    outputs:
+      linux: ${{ steps.t.outputs.linux }}
+      windows: ${{ steps.t.outputs.windows }}
+      repo: ${{ steps.t.outputs.repo }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: t
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "linux=${{ inputs.linux_run_id }}" >> "$GITHUB_OUTPUT"
+            echo "windows=${{ inputs.windows_run_id }}" >> "$GITHUB_OUTPUT"
+            echo "repo=${{ inputs.source_repo || github.repository }}" >> "$GITHUB_OUTPUT"
+          else
+            f=tools/plugin_isolation_tests/targets.json
+            echo "linux=$(jq -r '.linux // ""' $f)" >> "$GITHUB_OUTPUT"
+            echo "windows=$(jq -r '.windows // ""' $f)" >> "$GITHUB_OUTPUT"
+            echo "repo=$(jq -r '.repo // ""' $f)" >> "$GITHUB_OUTPUT"
+          fi
+
+  linux:
+    needs: targets
+    if: needs.targets.outputs.linux != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download client package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "${{ needs.targets.outputs.linux }}" -R "${{ needs.targets.outputs.repo }}" -n oxDesktop-linux-x64 -D pkg
+          mkdir app && tar -C app -xzf pkg/*.tar.gz
+          ls -la app/oxDesktop
+          # Overlay the checkout's worker/broker sources onto the package.
+          cp -r Telegram/SourceFiles/extera/python/. app/oxDesktop/python/extera/
+          rm -rf app/oxDesktop/python/extera/tests
+      - name: Prepare unprivileged sandbox prerequisites
+        run: |
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install -y bubblewrap
+          # Ubuntu 24.04 restricts unprivileged user namespaces via AppArmor.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bwrap --version
+          id
+      - name: Run isolation probes (unprivileged)
+        run: python tools/plugin_isolation_tests/harness.py app/oxDesktop Telegram/SourceFiles/extera/python
+
+  windows:
+    needs: targets
+    if: needs.targets.outputs.windows != ''
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download client package
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "${{ needs.targets.outputs.windows }}" -R "${{ needs.targets.outputs.repo }}" -n oxDesktop-windows-portable -D pkg
+          $zip = Get-ChildItem pkg -Filter *.zip | Select-Object -First 1
+          Expand-Archive $zip.FullName -DestinationPath app
+          Get-ChildItem app | Select-Object Name
+          Copy-Item Telegram/SourceFiles/extera/python/* app/python/extera/ -Recurse -Force
+          Remove-Item app/python/extera/tests -Recurse -Force -ErrorAction SilentlyContinue
+      - name: Run isolation probes
+        shell: pwsh
+        run: |
+          whoami /groups | Select-String -Pattern 'Mandatory Label|Administrators'
+          python tools/plugin_isolation_tests/harness.py app Telegram/SourceFiles/extera/python
