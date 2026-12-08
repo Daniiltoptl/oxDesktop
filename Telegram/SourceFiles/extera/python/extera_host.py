@@ -17,6 +17,8 @@ import traceback
 import uuid
 
 import legacy_plugin_api
+# Loads every plugin-runtime string file now, before plugin guards start.
+import oxd_i18n
 legacy_plugin_api.install()
 
 import _extera
@@ -695,7 +697,7 @@ def _activate(record):
         _activate_isolated_worker(record)
         return
     if isolation:
-        record.error = "Unsupported plugin isolation mode: " + str(isolation)
+        record.error = _text("ox_py_isolation_unsupported", mode=str(isolation))
         _set_enabled_state(record.id, False)
         return
     try:
@@ -912,7 +914,7 @@ def _worker_finished(record, worker, failure, clean_exit, stop):
         elif is_enabled(record.id):
             record.error = "OXD_PLUGIN_SAFE_MODE"
     elif clean_exit:
-        record.error = "Isolated plugin worker exited."
+        record.error = _text("ox_py_worker_exited")
         _set_enabled_state(record.id, False)
     try:
         _extera.plugins_changed()
@@ -923,22 +925,12 @@ def _worker_finished(record, worker, failure, clean_exit, stop):
 _LIBRARIES = {"zwylib": "ZwyLib", "cactuslib": "CactusLib", "plugins_manager": "Plugins Manager"}
 
 
+def _text(key, **kwargs):
+    return oxd_i18n.tr(key, **kwargs)
+
+
 def _library_text(name):
-    try:
-        import oxd_java
-        language = oxd_java.language().lower()
-    except Exception:
-        language = "en"
-    title = _LIBRARIES.get(name, name)
-    if language.startswith("ru"):
-        return "\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044f \u043f\u043b\u0430\u0433\u0438\u043d-\u0431\u0438\u0431\u043b\u0438\u043e\u0442\u0435\u043a\u0430 %s: \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u0438\u0442\u0435 \u0435\u0451 \u0438\u0437 \u043a\u0430\u043d\u0430\u043b\u0430 \u043f\u043b\u0430\u0433\u0438\u043d\u043e\u0432." % title
-    if language.startswith("es"):
-        return "Se necesita la biblioteca del plugin %s: inst\u00e1lala desde el canal de plugins." % title
-    if language.startswith("be"):
-        return "\u041f\u0430\u0442\u0440\u0430\u0431\u0443\u0435\u0446\u0446\u0430 \u0431\u0456\u0431\u043b\u0456\u044f\u0442\u044d\u043a\u0430-\u043f\u043b\u0430\u0433\u0456\u043d %s: \u0443\u0441\u0442\u0430\u043b\u044e\u0439\u0446\u0435 \u044f\u0435 \u0437 \u043a\u0430\u043d\u0430\u043b\u0430 \u043f\u043b\u0430\u0433\u0456\u043d\u0430\u045e." % title
-    if language.startswith("uk"):
-        return "\u041f\u043e\u0442\u0440\u0456\u0431\u043d\u0430 \u043f\u043b\u0430\u0433\u0456\u043d-\u0431\u0456\u0431\u043b\u0456\u043e\u0442\u0435\u043a\u0430 %s: \u0432\u0441\u0442\u0430\u043d\u043e\u0432\u0456\u0442\u044c \u0457\u0457 \u0437 \u043a\u0430\u043d\u0430\u043b\u0443 \u043f\u043b\u0430\u0433\u0456\u043d\u0456\u0432." % title
-    return "Requires the library plugin %s: install it from the plugins channel." % title
+    return oxd_i18n.tr("ox_py_library_required", title=_LIBRARIES.get(name, name))
 
 
 def _missing_module_text(name):
@@ -946,25 +938,11 @@ def _missing_module_text(name):
     if not module:
         return ""
     try:
-        import oxd_java
-        language = oxd_java.language().lower().replace("_", "-").split("-", 1)[0]
-    except Exception:
-        language = "en"
-    try:
         from package_names import distribution_for_import
         distribution = distribution_for_import(module)
     except Exception:
         distribution = module
-    messages = {
-        "ru": "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0438\u043c\u043f\u043e\u0440\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c Python-\u043c\u043e\u0434\u0443\u043b\u044c \u00ab%s\u00bb. \u0415\u0441\u043b\u0438 \u044d\u0442\u043e \u0432\u043d\u0435\u0448\u043d\u044f\u044f \u0431\u0438\u0431\u043b\u0438\u043e\u0442\u0435\u043a\u0430, \u0435\u0451 PyPI-\u043f\u0430\u043a\u0435\u0442: %s." % (module, distribution),
-        "es": "No se pudo importar el m\u00f3dulo de Python \u00ab%s\u00bb. Si es una biblioteca externa, su paquete de PyPI es: %s." % (module, distribution),
-        "uk": "\u041d\u0435 \u0432\u0434\u0430\u043b\u043e\u0441\u044f \u0456\u043c\u043f\u043e\u0440\u0442\u0443\u0432\u0430\u0442\u0438 Python-\u043c\u043e\u0434\u0443\u043b\u044c \u00ab%s\u00bb. \u042f\u043a\u0449\u043e \u0446\u0435 \u0437\u043e\u0432\u043d\u0456\u0448\u043d\u044f \u0431\u0456\u0431\u043b\u0456\u043e\u0442\u0435\u043a\u0430, \u0457\u0457 PyPI-\u043f\u0430\u043a\u0435\u0442: %s." % (module, distribution),
-        "be": "\u041d\u0435 \u0430\u0442\u0440\u044b\u043c\u0430\u043b\u0430\u0441\u044f \u0456\u043c\u043f\u0430\u0440\u0442\u0430\u0432\u0430\u0446\u044c Python-\u043c\u043e\u0434\u0443\u043b\u044c \u00ab%s\u00bb. \u041a\u0430\u043b\u0456 \u0433\u044d\u0442\u0430 \u0437\u043d\u0435\u0448\u043d\u044f\u044f \u0431\u0456\u0431\u043b\u0456\u044f\u0442\u044d\u043a\u0430, \u044f\u0435 PyPI-\u043f\u0430\u043a\u0435\u0442: %s." % (module, distribution),
-    }
-    return messages.get(
-        language,
-        'Could not import Python module "%s". If it is an external library, its PyPI package is: %s.'
-        % (module, distribution))
+    return oxd_i18n.tr("ox_py_missing_module", module=module, package=distribution)
 
 
 def _set_language(args):
@@ -992,7 +970,8 @@ def _install_requirements(record, requirements):
             if problems:
                 for problem in problems:
                     log(f"plugin {record.id} requirement failed: {problem}")
-                record.error = "Requirements installation failed: " + "; ".join(problems)
+                record.error = _text(
+                    "ox_py_requirements_failed", problems="; ".join(problems))
                 try:
                     _extera.plugins_changed()
                 except Exception:
@@ -1607,7 +1586,7 @@ def _install(args):
         if old.worker_thread is not None:
             _set_enabled_state(old.id, False)
         if _deactivate(old):
-            old.error = "Plugin worker is still shutting down; retry installation."
+            old.error = _text("ox_py_worker_still_stopping")
             try:
                 _extera.plugins_changed()
             except Exception:
