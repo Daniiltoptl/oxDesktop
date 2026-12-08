@@ -8,7 +8,7 @@ name: Plugin isolation runtime checks
 on:
   # Pushing the test branch runs against the builds listed in targets.json.
   push:
-    branches: [ci/isolation-runtime]
+    branches: ['ci/isolation-runtime**']
   workflow_dispatch:
     inputs:
       linux_run_id:

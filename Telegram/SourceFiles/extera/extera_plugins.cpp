@@ -46,6 +46,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstdio>
 #include <deque>
 #include <thread>
 #include <QtCore/QDir>
@@ -1261,7 +1262,38 @@ PyObject *InitNativeModule() {
 	return m;
 }
 
-[[nodiscard]] bool InitInterpreter(const QString &runtime) {
+// The isolated worker leaves main() before the launcher records the
+// executable directory, so cExeDir() is empty there. Ask the OS instead.
+[[nodiscard]] QString WorkerExeDir() {
+#ifdef Q_OS_WIN
+	auto buffer = std::vector<wchar_t>(32768);
+	const auto size = GetModuleFileNameW(
+		nullptr,
+		buffer.data(),
+		DWORD(buffer.size()));
+	if (!size || size >= buffer.size()) {
+		return QString();
+	}
+	const auto path = QDir::fromNativeSeparators(
+		QString::fromWCharArray(buffer.data(), int(size)));
+#elif defined(Q_OS_LINUX)
+	char buffer[4096];
+	const auto size = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
+	if (size <= 0) {
+		return QString();
+	}
+	const auto path = QString::fromUtf8(buffer, int(size));
+#else
+	const auto path = QString();
+#endif
+	const auto slash = path.lastIndexOf(u'/');
+	return (slash > 0) ? path.left(slash + 1) : QString();
+}
+
+[[nodiscard]] bool InitInterpreter(
+		const QString &runtime,
+		const QString &exeDir,
+		bool worker) {
 	auto config = PyConfig();
 #ifdef Q_OS_WIN
 	PyConfig_InitIsolatedConfig(&config);
@@ -1300,8 +1332,8 @@ PyObject *InitNativeModule() {
 	}
 #else
 	for (const auto &candidate : {
-			cExeDir() + u"../Resources/python311"_q,
-			cExeDir() + u"python311"_q }) {
+			exeDir + u"../Resources/python311"_q,
+			exeDir + u"python311"_q }) {
 		if (QDir(candidate).exists(u"lib"_q)) {
 			const auto home = QDir(candidate).absolutePath().toStdWString();
 			if (!finish(PyConfig_SetString(
@@ -1324,14 +1356,18 @@ PyObject *InitNativeModule() {
 #ifndef Q_OS_WIN
 	PyObject *sysPath = PySys_GetObject("path");
 	if (sysPath && PyList_Check(sysPath)) {
-		const auto extraPaths = QStringList{
-			runtime + u"extera"_q,
-			runtime,
-			runtime + u"site-packages"_q,
-			DataPath() + u"plugins"_q,
-			QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + u"/python/extera"_q,
-			QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + u"/python"_q,
-		};
+		// The worker only sees its read-only runtime mounts; user data
+		// and plugin folders must not be importable there.
+		const auto extraPaths = worker
+			? QStringList{ runtime + u"extera"_q, runtime }
+			: QStringList{
+				runtime + u"extera"_q,
+				runtime,
+				runtime + u"site-packages"_q,
+				DataPath() + u"plugins"_q,
+				QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + u"/python/extera"_q,
+				QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation) + u"/python"_q,
+			};
 		for (auto it = extraPaths.rbegin(); it != extraPaths.rend(); ++it) {
 			const auto &path = *it;
 			const auto uPath = QDir::toNativeSeparators(path).toUtf8();
@@ -1368,7 +1404,18 @@ int RunIsolatedWorker() {
                 return 77;
         }
 #endif // Q_OS_LINUX
-        if (!InitInterpreter(RuntimePath())) {
+        const auto exeDir = WorkerExeDir();
+        if (exeDir.isEmpty()) {
+                std::fprintf(stderr, "oxd worker: executable path is unknown
+");
+                return 70;
+        }
+        if (!InitInterpreter(exeDir + u"python/"_q, exeDir, true)) {
+                std::fprintf(
+                        stderr,
+                        "oxd worker: Python init failed: %s
+",
+                        Instance().error.toUtf8().constData());
                 return 70;
         }
         const auto argv = PyList_New(1);
@@ -1480,7 +1527,7 @@ void Start() {
 		state.error = u"Native module registration failed"_q;
 		return;
 	}
-	if (!InitInterpreter(RuntimePath())) {
+	if (!InitInterpreter(RuntimePath(), cExeDir(), false)) {
 		LOG(("Plugins Error: %1").arg(state.error));
 		return;
 	}
