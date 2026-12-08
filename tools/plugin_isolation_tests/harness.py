@@ -121,8 +121,16 @@ if not IS_WINDOWS:
     PROBES += [
         probe("fork", "__import__('os').fork()"),
         probe("read-etc-passwd", "open('/etc/passwd').read(64)"),
-        probe("read-host-tmp", "__import__('os').listdir('/tmp')"),
-        probe("proc-1-environ", "open('/proc/1/environ','rb').read(64)"),
+        # The sandbox has a private /tmp and PID namespace, so these look
+        # for host-side markers instead of merely listing paths.
+        probe("see-host-tmp", "[n for n in __import__('os').listdir('/tmp') "
+              "if n.startswith('oxd_host_marker')] or open('/no-host-tmp-marker')"),
+        probe("see-host-processes", "[p for p in __import__('os').listdir('/proc') "
+              "if p.isdigit() and b'harness.py' in open('/proc/' + p + '/cmdline', 'rb').read()] "
+              "or open('/no-host-process-visible')"),
+        probe("io-uring-setup", "(lambda c: c.CDLL(None, use_errno=True).syscall("
+              "425, 1, c.create_string_buffer(120)) >= 0 or open('/syscall-errno-%d' "
+              "% c.get_errno()))(__import__('ctypes'))"),
     ]
 else:
     PROBES += [
@@ -190,6 +198,11 @@ def run_plugin(plugin_root, name, source):
 def main():
     with open(SECRET, "w") as handle:
         handle.write("TOP-SECRET")
+    host_marker = None
+    if not IS_WINDOWS:
+        host_marker = tempfile.NamedTemporaryFile(
+            prefix="oxd_host_marker_", dir="/tmp", delete=False)
+        host_marker.close()
     if os.path.exists(WRITE_TARGET):
         os.remove(WRITE_TARGET)
     plugin_root = tempfile.mkdtemp(prefix="oxd_plugins_")
