@@ -78,7 +78,9 @@ jobs:
           bwrap --version
           id
       - name: Run isolation probes (unprivileged)
-        run: python tools/plugin_isolation_tests/harness.py app/oxDesktop Telegram/SourceFiles/extera/python
+        run: |
+          ldd app/oxDesktop/oxDesktop-bin | grep -i "not found" || echo "ldd: all libraries resolved"
+          python tools/plugin_isolation_tests/harness.py app/oxDesktop Telegram/SourceFiles/extera/python
 
   windows:
     needs: targets

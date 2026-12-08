@@ -32,6 +32,22 @@ sys.executable = EXE
 os.sys.executable = EXE
 
 import isolation_launcher  # noqa: E402
+import subprocess  # noqa: E402
+
+# Diagnostics only: surface the sandbox's stderr in the CI log instead of
+# the production DEVNULL, so start-up failures (bwrap, loader) are visible.
+_real_popen = subprocess.Popen
+
+
+def _popen_with_stderr(*args, **kwargs):
+    if kwargs.get("stderr") is subprocess.DEVNULL:
+        kwargs["stderr"] = None
+    if args and isinstance(args[0], list):
+        print("WORKER CMD:", " ".join(args[0]), flush=True)
+    return _real_popen(*args, **kwargs)
+
+
+isolation_launcher.subprocess.Popen = _popen_with_stderr
 
 CAPS = ("host.log", "settings.get", "settings.set")
 HOME = os.path.expanduser("~")
