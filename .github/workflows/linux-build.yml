@@ -225,6 +225,7 @@ jobs:
             -e CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_ctime,include_file_mtime \
             -e CCACHE_COMPRESSLEVEL=5 \
             -e CCACHE_BASEDIR=/usr/src/tdesktop \
+            -e KEEP_GOING=1 \
             "$IMAGE_TAG" \
             bash -c '/usr/src/tdesktop/Telegram/build/docker/centos_env/build.sh \
               -D CMAKE_CONFIGURATION_TYPES=Release \

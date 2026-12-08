@@ -17,8 +17,6 @@ namespace Api {
 namespace {
 
 constexpr auto kSendTimeout = crl::time(5000);
-constexpr auto kMaxWait = crl::time(3600 * 1000);
-constexpr auto kMaxPerRequest = 100;
 
 // The server refuses a call over its flood limit whole: at most 100 reads a
 // call, the rest wait for the next one.

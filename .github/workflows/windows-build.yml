@@ -483,7 +483,8 @@ jobs:
             -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
             -DCMAKE_POLICY_CMP0141=NEW
           cd /d "%GITHUB_WORKSPACE%\tdesktop\out"
-          cmake --build . --config Release --target Telegram --parallel || exit /b 1
+          rem -k 0: report every failing translation unit in one run; the step still fails.
+          cmake --build . --config Release --target Telegram --parallel -- -k 0 || exit /b 1
 
       - name: Report sccache statistics and flush
         if: always() && steps.diff_check.outputs.skip_cpp_build != 'true' && steps.sccache.outcome == 'success'
