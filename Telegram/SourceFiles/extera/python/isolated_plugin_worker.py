@@ -279,8 +279,11 @@ def _verify_os_boundary():
             "/runtime", "/runtime/lib", "/runtime/python", "/runtime/python311",
             "/runtime/oxd-plugin-worker", "/plugin/main.py",
         }
-        if set(mounts) - allowed_mounts:
-            raise PermissionError("worker exposes an unapproved mount")
+        unapproved = set(mounts) - allowed_mounts
+        if unapproved:
+            raise PermissionError(
+                "worker exposes an unapproved mount: %s"
+                % ", ".join(sorted(unapproved)[:16]))
         required_mounts = {
             "/", "/proc", "/dev", "/tmp", "/runtime/oxd-plugin-worker",
             "/runtime/python", "/plugin/main.py", "/runtime/python311",
