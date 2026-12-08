@@ -406,6 +406,8 @@ def _app_runtime_path(app_dir, relative, *, required=False):
 
 def _linux_command(plugin_fd, app_executable, app_dir, runtime_dir,
                    python_home, app_lib, bwrap):
+    # Bind the broker's own namespace handles; see start_worker().
+    host_ns_dir = "/proc/%d/ns" % os.getpid()
     args = [
         bwrap,
         "--die-with-parent",
@@ -438,10 +440,10 @@ def _linux_command(plugin_fd, app_executable, app_dir, runtime_dir,
         # bwrap creates a missing destination node with the source type, so
         # bind each host namespace handle directly without a writable
         # placeholder mount underneath it.
-        "--ro-bind", "/proc/1/ns/net", "/host-netns",
-        "--ro-bind", "/proc/1/ns/pid", "/host-pidns",
-        "--ro-bind", "/proc/1/ns/mnt", "/host-mntns",
-        "--ro-bind", "/proc/1/ns/user", "/host-userns",
+        "--ro-bind", host_ns_dir + "/net", "/host-netns",
+        "--ro-bind", host_ns_dir + "/pid", "/host-pidns",
+        "--ro-bind", host_ns_dir + "/mnt", "/host-mntns",
+        "--ro-bind", host_ns_dir + "/user", "/host-userns",
         "--clearenv",
         "--setenv", "PATH", "/usr/bin:/bin",
         "--setenv", "HOME", "/tmp",
@@ -563,10 +565,14 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
     if (not executable or not os.path.isfile(executable)
             or not os.path.isdir(os.path.join(python_home, "lib"))):
         raise IsolationUnavailable("packaged worker runtime is incomplete")
-    if not os.path.isdir("/proc/1/ns"):
+    # Compare the worker against the broker's own (host) namespaces. PID 1's
+    # handles are owned by root and unreadable to the unprivileged client, so
+    # requiring them made the worker unusable on every normal desktop.
+    host_ns_dir = "/proc/%d/ns" % os.getpid()
+    if not os.path.isdir(host_ns_dir):
         raise IsolationUnavailable("host namespace handles are unavailable")
     for namespace in _HOST_NAMESPACES:
-        if not os.path.exists("/proc/1/ns/" + namespace):
+        if not os.path.exists(host_ns_dir + "/" + namespace):
             raise IsolationUnavailable("host %s namespace handle is unavailable" % namespace)
 
     snapshot = _read_plugin_snapshot(plugin_path, plugin_root)
