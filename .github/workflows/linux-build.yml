@@ -257,7 +257,9 @@ jobs:
           fi
 
       - name: Save Compiler cache (ccache)
-        if: always() && steps.diff_check.outputs.skip_cpp_build != 'true' && steps.check_ccache.outputs.should_save == 'true'
+        # Not after a cancelled run: a compiler killed mid-write can leave a
+        # damaged cache entry that later links as a non-ELF object.
+        if: ${{ !cancelled() && steps.diff_check.outputs.skip_cpp_build != 'true' && steps.check_ccache.outputs.should_save == 'true' }}
         uses: actions/cache/save@v4
         with:
           path: .ccache
