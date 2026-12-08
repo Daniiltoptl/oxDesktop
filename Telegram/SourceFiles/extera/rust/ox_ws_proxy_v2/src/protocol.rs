@@ -80,11 +80,15 @@ pub fn parse_client_handshake(
         return Err(HandshakeError::InvalidSecretLength);
     }
 
+    // Both directions derive their keys from the bytes exactly as received.
+    // Keep a copy: the buffer below is decrypted in place to read the tag.
+    let raw = handshake;
+
     let mut dec_hasher = Sha256::new();
-    dec_hasher.update(&handshake[SKIP_LEN..SKIP_LEN + KEY_LEN]);
+    dec_hasher.update(&raw[SKIP_LEN..SKIP_LEN + KEY_LEN]);
     dec_hasher.update(secret);
     let dec_key = dec_hasher.finalize();
-    let dec_iv = handshake[SKIP_LEN + KEY_LEN..SKIP_LEN + KEY_LEN + IV_LEN].to_vec();
+    let dec_iv = raw[SKIP_LEN + KEY_LEN..SKIP_LEN + KEY_LEN + IV_LEN].to_vec();
     let mut handshake_decryptor = Aes256Ctr::new_from_slices(&dec_key, &dec_iv)
         .expect("SHA-256 key and 16-byte IV have valid lengths");
     handshake_decryptor.apply_keystream(&mut handshake);
@@ -98,7 +102,7 @@ pub fn parse_client_handshake(
         .expect("SHA-256 key and 16-byte IV have valid lengths");
     decrypt_from_client.apply_keystream(&mut [0_u8; HANDSHAKE_LEN]);
 
-    let mut enc_key_iv = handshake[SKIP_LEN..SKIP_LEN + KEY_LEN + IV_LEN].to_vec();
+    let mut enc_key_iv = raw[SKIP_LEN..SKIP_LEN + KEY_LEN + IV_LEN].to_vec();
     enc_key_iv.reverse();
     let mut enc_hasher = Sha256::new();
     enc_hasher.update(&enc_key_iv[..KEY_LEN]);
@@ -471,6 +475,80 @@ mod tests {
         assert!(matches!(
             parse_client_handshake([0_u8; HANDSHAKE_LEN], &[0_u8; 15]),
             Err(HandshakeError::InvalidSecretLength)
+        ));
+    }
+
+    /// Build the 64-byte obfuscated prefix exactly like tdesktop's
+    /// TcpConnection::prepareConnectionStartPrefix and return it together with
+    /// the client's own send/receive ciphers.
+    fn tdesktop_client_prefix(
+        secret: &[u8; 16],
+        tag: [u8; 4],
+        dc: i16,
+    ) -> ([u8; HANDSHAKE_LEN], Aes256Ctr, Aes256Ctr) {
+        let mut nonce = [0_u8; HANDSHAKE_LEN];
+        for (i, byte) in nonce.iter_mut().enumerate() {
+            *byte = (i as u8).wrapping_mul(37).wrapping_add(11);
+        }
+        let key = |source: &[u8]| -> Vec<u8> {
+            let mut hasher = Sha256::new();
+            hasher.update(source);
+            hasher.update(secret);
+            hasher.finalize().to_vec()
+        };
+        let mut send = Aes256Ctr::new_from_slices(
+            &key(&nonce[SKIP_LEN..SKIP_LEN + KEY_LEN]),
+            &nonce[SKIP_LEN + KEY_LEN..SKIP_LEN + KEY_LEN + IV_LEN],
+        )
+        .unwrap();
+        let mut reversed = nonce[SKIP_LEN..SKIP_LEN + KEY_LEN + IV_LEN].to_vec();
+        reversed.reverse();
+        let receive =
+            Aes256Ctr::new_from_slices(&key(&reversed[..KEY_LEN]), &reversed[KEY_LEN..]).unwrap();
+
+        nonce[56..60].copy_from_slice(&tag);
+        nonce[60..62].copy_from_slice(&dc.to_le_bytes());
+        let mut encrypted = nonce;
+        send.apply_keystream(&mut encrypted);
+        let mut prefix = nonce;
+        prefix[56..].copy_from_slice(&encrypted[56..]);
+        (prefix, send, receive)
+    }
+
+    #[test]
+    fn real_tdesktop_handshake_is_accepted_in_both_directions() {
+        let secret = [0x5a_u8; 16];
+        for (tag, transport, dc) in [
+            (PROTO_TAG_SECURE, Transport::PaddedIntermediate, 2_i16),
+            (PROTO_TAG_INTERMEDIATE, Transport::Intermediate, -4_i16),
+            (PROTO_TAG_ABRIDGED, Transport::Abridged, 5_i16),
+        ] {
+            let (prefix, mut client_send, mut client_receive) =
+                tdesktop_client_prefix(&secret, tag, dc);
+            let mut parsed = parse_client_handshake(prefix, &secret).expect("accepted");
+            assert_eq!(parsed.transport, transport);
+            assert_eq!(parsed.dc_index, dc);
+
+            // Client -> proxy: the stream continues right after the prefix.
+            let mut upload = *b"client payload!!";
+            client_send.apply_keystream(&mut upload);
+            parsed.decrypt_from_client.apply_keystream(&mut upload);
+            assert_eq!(&upload, b"client payload!!");
+
+            // Proxy -> client: must be readable with the client's receive key.
+            let mut download = *b"server response!";
+            parsed.encrypt_to_client.apply_keystream(&mut download);
+            client_receive.apply_keystream(&mut download);
+            assert_eq!(&download, b"server response!");
+        }
+    }
+
+    #[test]
+    fn wrong_secret_reports_unsupported_transport() {
+        let (prefix, _, _) = tdesktop_client_prefix(&[1_u8; 16], PROTO_TAG_SECURE, 2);
+        assert!(matches!(
+            parse_client_handshake(prefix, &[2_u8; 16]),
+            Err(HandshakeError::UnsupportedTransport(_))
         ));
     }
 

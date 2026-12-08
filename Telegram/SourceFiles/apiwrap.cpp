@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "apiwrap.h"
+#include "extera/extera_bot_account.h"
 #include "extera/extera_ghost.h"
 #include "extera/extera_emoji.h"
 #include "extera/extera_plugins.h"
@@ -1010,6 +1011,9 @@ void ApiWrap::requestMoreDialogs(Data::Folder *folder) {
 		return;
 	} else if (_dialogsLoadBlockedByDate.current()) {
 		return;
+	} else if (Extera::BotAccount::Is(_session)) {
+		requestBotDialogs(folder);
+		return;
 	}
 
 	const auto firstLoad = !state->offsetDate;
@@ -1078,6 +1082,35 @@ void ApiWrap::requestMoreDialogs(Data::Folder *folder) {
 	if (!folder) {
 		refreshDialogsLoadBlocked();
 	}
+}
+
+void ApiWrap::requestBotDialogs(Data::Folder *folder) {
+	// Bots cannot call messages.getDialogs: the chat list is rebuilt from
+	// the chats this bot session has seen (extera/extera_bot_account.h).
+	const auto state = dialogsLoadState(folder);
+	if (folder) {
+		state->listReceived = state->pinnedReceived = true;
+		dialogsLoadFinish(folder); // may kill 'state'.
+		return;
+	}
+	state->requestId = -1; // Marks the local load as in flight.
+	Extera::BotAccount::LoadDialogs(_session, crl::guard(_session, [=](
+			Extera::BotAccount::Dialogs result) {
+		_session->data().processUsers(MTP_vector<MTPUser>(result.users));
+		_session->data().processChats(MTP_vector<MTPChat>(result.chats));
+		_session->data().applyDialogs(
+			nullptr,
+			result.messages,
+			result.dialogs,
+			int(result.dialogs.size()));
+		if (const auto state = dialogsLoadState(nullptr)) {
+			state->requestId = 0;
+			state->listReceived = state->pinnedReceived = true;
+			dialogsLoadFinish(nullptr); // may kill 'state'.
+		}
+		refreshDialogsLoadBlocked();
+		_session->data().chatsListChanged(nullptr);
+	}));
 }
 
 void ApiWrap::refreshDialogsLoadBlocked() {

@@ -420,6 +420,10 @@
 "lng_oxd_auto_update_install" = "Скачивать и устанавливать";
 "lng_oxd_auto_update_download" = "Скачивать и уведомлять для подтверждения установки";
 "lng_oxd_auto_update_off" = "Выключено";
+"lng_oxd_bot_login_link" = "Войти как бот";
+"lng_oxd_bot_login_desc" = "Введите токен от @BotFather. Вы будете переписываться от имени бота с теми, кто ему пишет. Чаты появляются, когда собеседник пишет боту; историю до входа бот не видит.";
+"lng_oxd_bot_login_token" = "Токен бота";
+"lng_oxd_bot_login_invalid" = "Неверный токен бота.";
 "lng_oxd_badge_title" = "Бейдж oxDesktop";
 "lng_oxd_badge_notice" = "Значок сообщества oxDesktop. Отображается только в oxDesktop и не является верификацией Telegram.";
 "lng_extera_badge_notice" = "Значок сообщества exteraGram. Отображается в совместимых клиентах и не является верификацией Telegram.";

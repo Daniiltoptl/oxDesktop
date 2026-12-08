@@ -9914,6 +9914,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_oxd_auto_update_install" = "Download and Install";
 "lng_oxd_auto_update_download" = "Download and notify to confirm install";
 "lng_oxd_auto_update_off" = "Off";
+"lng_oxd_bot_login_link" = "Log in as a bot";
+"lng_oxd_bot_login_desc" = "Enter the token from @BotFather. You will chat as the bot with people who write to it. Chats appear once someone writes to the bot; bots can't see earlier history.";
+"lng_oxd_bot_login_token" = "Bot token";
+"lng_oxd_bot_login_invalid" = "This bot token is invalid.";
 "lng_oxd_donate" = "Support the Project";
 "lng_oxd_donate_ton" = "TON";
 "lng_oxd_donate_usdt" = "USDT TRC20";

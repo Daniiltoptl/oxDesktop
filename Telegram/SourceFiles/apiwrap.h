@@ -562,6 +562,7 @@ private:
 		const QVector<MTPDialog> &dialogs,
 		const QVector<MTPMessage> &messages);
 	void requestMoreDialogs(Data::Folder *folder);
+	void requestBotDialogs(Data::Folder *folder);
 	mtpRequestId sendPinnedDialogsRequest(
 		Data::Folder *folder,
 		Fn<void()> finish);
