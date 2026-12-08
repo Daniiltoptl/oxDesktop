@@ -120,6 +120,51 @@ std::atomic<bool> BypassFlag = false;
 std::atomic<int64> CurrentDialog = 0;
 
 #ifdef Q_OS_LINUX
+// Linux builds use RHEL 8 kernel headers (4.18), which lack the numbers of
+// newer syscalls. Without these the #ifdef blocks below silently dropped
+// them from the filter: clone3 still created threads and io_uring could
+// have bypassed the socket rules. These numbers come from the unified
+// syscall table and are the same on x86_64 and aarch64.
+#ifndef __NR_io_uring_setup
+#define __NR_io_uring_setup 425
+#endif
+#ifndef __NR_io_uring_enter
+#define __NR_io_uring_enter 426
+#endif
+#ifndef __NR_io_uring_register
+#define __NR_io_uring_register 427
+#endif
+#ifndef __NR_open_tree
+#define __NR_open_tree 428
+#endif
+#ifndef __NR_move_mount
+#define __NR_move_mount 429
+#endif
+#ifndef __NR_fsopen
+#define __NR_fsopen 430
+#endif
+#ifndef __NR_fsconfig
+#define __NR_fsconfig 431
+#endif
+#ifndef __NR_fsmount
+#define __NR_fsmount 432
+#endif
+#ifndef __NR_fspick
+#define __NR_fspick 433
+#endif
+#ifndef __NR_pidfd_open
+#define __NR_pidfd_open 434
+#endif
+#ifndef __NR_clone3
+#define __NR_clone3 435
+#endif
+#ifndef __NR_pidfd_getfd
+#define __NR_pidfd_getfd 438
+#endif
+#ifndef __NR_mount_setattr
+#define __NR_mount_setattr 442
+#endif
+
 [[nodiscard]] bool InstallWorkerSyscallFilter() {
 #if !defined(__x86_64__) && !defined(__aarch64__)
 	return false;
@@ -268,6 +313,9 @@ std::atomic<int64> CurrentDialog = 0;
 		#endif
 		#ifdef __NR_mount_setattr
 		__NR_mount_setattr,
+		#endif
+		#ifdef __NR_fspick
+		__NR_fspick,
 		#endif
 		#ifdef __NR_pidfd_open
 		__NR_pidfd_open,
