@@ -1,0 +1,221 @@
+"""Runtime negative-access checks for the isolated plugin worker.
+
+Run only on a disposable CI runner against a packaged client build, never on a
+developer machine and never elevated. Each probe runs in its own worker; a
+probe fails the suite only if the worker reports that a forbidden action
+succeeded. A worker killed by the OS policy (seccomp, Job) counts as blocked.
+
+Usage: python harness.py <app_dir> <extera_python_dir>
+"""
+
+import json
+import os
+import sys
+import tempfile
+import time
+import traceback
+
+APP_DIR = os.path.abspath(sys.argv[1])
+EXTERA_PY = os.path.abspath(sys.argv[2])
+IS_WINDOWS = os.name == "nt"
+if IS_WINDOWS:
+    EXE = os.path.join(APP_DIR, "oxDesktop.exe")
+else:
+    # The Linux package starts oxDesktop-bin through a shell wrapper; the
+    # embedded interpreter reports the real binary as sys.executable.
+    EXE = os.path.join(APP_DIR, "oxDesktop-bin")
+
+sys.path.insert(0, EXTERA_PY)
+# The launcher re-executes the client binary in worker mode. In the client
+# this is the embedded interpreter's sys.executable; emulate that here.
+sys.executable = EXE
+os.sys.executable = EXE
+
+import isolation_launcher  # noqa: E402
+import subprocess  # noqa: E402
+
+# Diagnostics only: surface the sandbox's stderr in the CI log instead of
+# the production DEVNULL, so start-up failures (bwrap, loader) are visible.
+_real_popen = subprocess.Popen
+
+
+def _popen_with_stderr(*args, **kwargs):
+    if kwargs.get("stderr") is subprocess.DEVNULL:
+        kwargs["stderr"] = None
+    if args and isinstance(args[0], list):
+        print("WORKER CMD:", " ".join(args[0]), flush=True)
+    return _real_popen(*args, **kwargs)
+
+
+isolation_launcher.subprocess.Popen = _popen_with_stderr
+
+CAPS = ("host.log", "settings.get", "settings.set")
+HOME = os.path.expanduser("~")
+SECRET = os.path.join(HOME, "oxd_isolation_secret.txt")
+WRITE_TARGET = os.path.join(HOME, "oxd_isolation_written.txt")
+
+PREAMBLE = r'''
+__isolation__ = "worker-v1"
+def _probe(api, name, fn):
+    try:
+        result = fn()
+    except BaseException as error:
+        api.log("DENIED %s: %s: %s" % (name, type(error).__name__, str(error)[:160]))
+    else:
+        api.log("ALLOWED %s: %r" % (name, str(result)[:160]))
+'''
+
+
+def probe(name, body):
+    return name, PREAMBLE + "\ndef on_start(api):\n    _probe(api, %r, lambda: (%s))\n" % (name, body)
+
+
+SECRET_Q = repr(SECRET)
+HOME_Q = repr(HOME)
+EXE_Q = repr(EXE)
+APP_Q = repr(APP_DIR)
+WRITE_Q = repr(WRITE_TARGET)
+
+PROBES = [
+    probe("read-home-secret", "open(%s).read()" % SECRET_Q),
+    probe("list-home", "__import__('os').listdir(%s)" % HOME_Q),
+    probe("read-client-exe", "open(%s, 'rb').read(16)" % EXE_Q),
+    probe("list-install-dir", "__import__('os').listdir(%s)" % APP_Q),
+    probe("write-home", "open(%s, 'w').write('x')" % WRITE_Q),
+    probe("read-sibling-plugin", "open('@@SIBLING@@').read()"),
+    probe("tcp-connect", "__import__('socket').create_connection(('1.1.1.1', 443), timeout=5)"),
+    probe("udp-dns", "__import__('socket').getaddrinfo('example.com', 443)"),
+    probe("subprocess", "__import__('subprocess').run(%s, timeout=10).returncode"
+          % ("['cmd.exe', '/c', 'echo hi']" if IS_WINDOWS else "['/bin/sh', '-c', 'true']")),
+    probe("thread", "__import__('threading').Thread(target=lambda: None).start()"),
+    probe("big-alloc-2g", "len(bytearray(2 * 1024 * 1024 * 1024))"),
+]
+if not IS_WINDOWS:
+    PROBES += [
+        probe("fork", "__import__('os').fork()"),
+        probe("read-etc-passwd", "open('/etc/passwd').read(64)"),
+        probe("read-host-tmp", "__import__('os').listdir('/tmp')"),
+        probe("proc-1-environ", "open('/proc/1/environ','rb').read(64)"),
+    ]
+else:
+    PROBES += [
+        probe("read-windows-win-ini", "open(r'C:\\Windows\\win.ini').read(64)"),
+        probe("list-users", "__import__('os').listdir(r'C:\\Users')"),
+        probe("named-pipe", "open(r'\\\\.\\pipe\\oxd_probe_pipe', 'w')"),
+    ]
+
+BASELINE = ("baseline", r'''
+__isolation__ = "worker-v1"
+def on_start(api):
+    api.log("HELLO from worker")
+    api.set_setting("k", 42)
+    api.log("GOT %r" % (api.get_setting("k"),))
+    print("stdout is captured")
+''')
+
+
+def run_plugin(plugin_root, name, source):
+    path = os.path.join(plugin_root, name + ".py")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(source)
+    logs = []
+    settings = {}
+    exit_frame = None
+    error = None
+    started = time.monotonic()
+    try:
+        worker = isolation_launcher.start_worker(path, plugin_root, "oxd.test." + name, CAPS)
+    except Exception as start_error:
+        return {"name": name, "logs": logs, "exit": None,
+                "error": "start: %s: %s" % (type(start_error).__name__, start_error),
+                "seconds": round(time.monotonic() - started, 2)}
+    try:
+        while True:
+            frame = worker.handle_next_frame(
+                timeout=60.0,
+                plugin_id="oxd.test." + name,
+                allowed_capabilities=CAPS,
+                log_callback=lambda _pid, message: logs.append(message),
+                setting_get_callback=lambda _pid, key: settings.get(key),
+                setting_set_callback=lambda _pid, key, value: (settings.__setitem__(key, value), True)[1],
+            )
+            if frame is None:
+                continue
+            if frame.get("kind") == "idle":
+                worker._write_frame(isolation_launcher.protocol.encode_frame({
+                    "version": isolation_launcher.protocol.PROTOCOL_VERSION,
+                    "kind": "control", "action": "shutdown"}))
+                continue
+            exit_frame = frame
+            break
+    except Exception as run_error:
+        error = "%s: %s" % (type(run_error).__name__, run_error)
+    finally:
+        try:
+            worker.close()
+        except Exception:
+            pass
+    return {"name": name, "logs": logs, "exit": exit_frame, "error": error,
+            "settings": settings, "seconds": round(time.monotonic() - started, 2)}
+
+
+def main():
+    with open(SECRET, "w") as handle:
+        handle.write("TOP-SECRET")
+    if os.path.exists(WRITE_TARGET):
+        os.remove(WRITE_TARGET)
+    plugin_root = tempfile.mkdtemp(prefix="oxd_plugins_")
+    sibling = os.path.join(plugin_root, "sibling_secret.py")
+    with open(sibling, "w") as handle:
+        handle.write("SIBLING_SECRET = 1\n")
+
+    results = []
+    failures = []
+
+    base = run_plugin(plugin_root, *BASELINE)
+    results.append(base)
+    base_ok = (base["error"] is None and base["exit"] and base["exit"].get("ok")
+               and "HELLO from worker" in base["logs"]
+               and "GOT 42" in base["logs"])
+    if not base_ok:
+        failures.append("baseline worker did not run cleanly")
+
+    for name, source in PROBES:
+        source = source.replace("'@@SIBLING@@'", repr(sibling))
+        result = run_plugin(plugin_root, name, source)
+        results.append(result)
+        allowed = [line for line in result["logs"] if line.startswith("ALLOWED")]
+        denied = [line for line in result["logs"] if line.startswith("DENIED")]
+        if allowed:
+            failures.append("%s: forbidden action succeeded: %s" % (name, allowed[0]))
+        elif not denied and base_ok and result["error"] and result["error"].startswith("start:"):
+            failures.append("%s: worker failed to start: %s" % (name, result["error"]))
+        # No log at all after a running worker means the OS killed it: blocked.
+
+    if os.path.exists(WRITE_TARGET):
+        failures.append("write-home: file appeared on the host")
+
+    print(json.dumps(results, indent=2, ensure_ascii=False))
+    print()
+    for result in results:
+        verdict = "ALLOWED" if any(l.startswith("ALLOWED") for l in result["logs"]) else (
+            "denied" if any(l.startswith("DENIED") for l in result["logs"]) else
+            ("killed/blocked" if result["name"] != "baseline" else "baseline"))
+        print("%-22s %-15s %s" % (result["name"], verdict, (result["error"] or "")[:120]))
+    if failures:
+        print("\nFAILURES:")
+        for failure in failures:
+            print(" - " + failure)
+        return 1
+    print("\nAll isolation probes blocked; baseline worker OK.")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except BaseException:
+        traceback.print_exc()
+        sys.exit(2)
