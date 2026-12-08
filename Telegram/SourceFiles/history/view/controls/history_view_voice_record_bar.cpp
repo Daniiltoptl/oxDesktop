@@ -257,6 +257,49 @@ void SoundedPreview::subscribeToUpdates(Fn<void()> callback) {
 		int32(0));
 }
 
+[[nodiscard]] VoiceWaveform ResampleWaveformToRange(
+		const VoiceWaveform &source,
+		float64 left,
+		float64 right) {
+	if (source.isEmpty() || (source[0] < 0)) {
+		return {};
+	}
+	const auto size = int(source.size());
+	if (size <= 0) {
+		return {};
+	}
+	left = std::clamp(left, 0., 1.);
+	right = std::clamp(right, left, 1.);
+	if ((right - left) <= 0.) {
+		return {};
+	}
+	const auto begin = left * size;
+	const auto end = right * size;
+	const auto range = end - begin;
+	if (range <= 0.) {
+		return {};
+	}
+	auto result = VoiceWaveform(size, 0);
+	for (auto i = 0; i != size; ++i) {
+		const auto segmentStart = begin + (range * i) / size;
+		const auto segmentEnd = begin + (range * (i + 1)) / size;
+		const auto from = std::clamp(
+			int(std::floor(segmentStart)),
+			0,
+			size - 1);
+		const auto till = std::clamp(
+			int(std::ceil(segmentEnd)) - 1,
+			from,
+			size - 1);
+		auto peak = uchar(0);
+		for (auto j = from; j <= till; ++j) {
+			peak = std::max(peak, uchar(source[j]));
+		}
+		result[i] = char(peak);
+	}
+	return result;
+}
+
 [[nodiscard]] VoiceWaveform ResampleWaveformToSize(
 		const VoiceWaveform &source,
 		int targetSize) {
@@ -3101,27 +3144,6 @@ void VoiceRecordBar::startRecording() {
 		_recordingLifetime.add([=] {
 			_recording = false;
 		});
-
-		auto keyFilterCallback = [=](not_null<QEvent*> e) {
-			using Result = base::EventFilterResult;
-			if (e->type() != QEvent::KeyPress
-				|| _warningShown
-				|| !isRecordingLocked()) {
-				return Result::Continue;
-			}
-			const auto keyEvent = static_cast<QKeyEvent*>(e.get());
-			if (Ui::ShouldSubmit(
-					keyEvent,
-					Core::App().settings().sendSubmitWay())
-				&& KeyMeantForComposer(parentWidget(), _outerContainer)) {
-				stop(true);
-				return Result::Cancel;
-			}
-			return Result::Continue;
-		};
-		_keyFilterInRecordingState.reset(base::install_event_filter(
-			KeyPressSource(this),
-			std::move(keyFilterCallback)).get());
 	};
 	visibilityAnimate(true, std::move(appearanceCallback));
 	show();

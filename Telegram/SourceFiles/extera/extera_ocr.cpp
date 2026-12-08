@@ -702,11 +702,9 @@ void PaintSurfaceCard(not_null<Ui::RpWidget*> widget, float64 radius = kCardRadi
 
 } // namespace
 
-void AttachNewBadge(not_null<Ui::Menu::Menu*> menu, QAction *action) {
-	if (!action) {
-		return;
-	}
-	const auto item = menu->itemForAction(action);
+void AttachNewBadge(
+		not_null<Ui::Menu::Menu*> menu,
+		Ui::Menu::ItemBase *item) {
 	if (!item) {
 		return;
 	}
@@ -716,7 +714,7 @@ void AttachNewBadge(not_null<Ui::Menu::Menu*> menu, QAction *action) {
 		item,
 		tr::lng_bot_side_menu_new());
 	const auto badgeWidth = std::max(badge->width(), 36);
-	const auto textWidth = st.itemStyle.font->width(action->text());
+	const auto textWidth = st.itemStyle.font->width(item->text());
 	const auto neededWidth = std::clamp(
 		st.itemPadding.left()
 			+ textWidth

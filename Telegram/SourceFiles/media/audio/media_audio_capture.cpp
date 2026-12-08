@@ -17,7 +17,6 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <al.h>
 #include <alc.h>
 
-#include <array>
 #include <numeric>
 
 namespace Media {
@@ -227,6 +226,7 @@ struct Instance::Inner::Private {
 	const AVCodec *codec = nullptr;
 	AVCodecContext *codecContext = nullptr;
 	int channels = 0;
+	bool opened = false;
 	bool processing = false;
 
 	int srcSamples = 0;
@@ -383,6 +383,7 @@ bool Instance::Inner::initializeFFmpeg() {
 	}
 	d->fmtContext->pb = d->ioContext;
 	d->fmtContext->flags |= AVFMT_FLAG_CUSTOM_IO;
+	d->opened = true;
 
 	// Add audio stream
 	d->codec = avcodec_find_encoder(fmt->audio_codec);
@@ -662,31 +663,6 @@ void Instance::Inner::process() {
 		_timer.cancel();
 		return;
 	}
-	if (_paused) {
-		if (_externalProcessing) {
-			return;
-		}
-		ALint samples = 0;
-		alcGetIntegerv(d->device, ALC_CAPTURE_SAMPLES, 1, &samples);
-		if (ErrorHappened(d->device)) {
-			fail();
-			return;
-		}
-		auto discarded = std::array<short, 1024>();
-		while (samples > 0) {
-			const auto count = std::min(
-				ALint(discarded.size()),
-				samples);
-			alcCaptureSamples(d->device, discarded.data(), count);
-			if (ErrorHappened(d->device)) {
-				fail();
-				return;
-			}
-			samples -= count;
-		}
-		return;
-	}
-
 	ALint samples;
 	alcGetIntegerv(d->device, ALC_CAPTURE_SAMPLES, 1, &samples);
 	if (ErrorHappened(d->device)) {
