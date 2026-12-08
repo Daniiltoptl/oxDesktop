@@ -342,7 +342,7 @@ jobs:
                 # newer distributions ship under other versions or not at all.
                 for lib in libcrypto.so.1.1 libssl.so.1.1 libffi.so.6 \
                     libreadline.so.7 libtirpc.so.3 libnsl.so.2 \
-                    libgdbm.so.6 libgdbm_compat.so.4; do
+                    libgdbm.so.6 libgdbm_compat.so.4 libmpdec.so.3; do
                   if [ -e "/usr/lib64/$lib" ]; then
                     cp -L "/usr/lib64/$lib" "$PKG/lib/$lib"
                   fi
