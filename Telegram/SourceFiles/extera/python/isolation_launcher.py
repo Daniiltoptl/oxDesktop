@@ -490,7 +490,18 @@ def _start_windows_worker(plugin_path, plugin_root, plugin_id, capabilities, can
         while raw_ready is None and time.monotonic() < ready_deadline:
             if cancel_event is not None and cancel_event.is_set():
                 raise IsolationUnavailable("plugin worker startup was cancelled")
-            raw_ready = worker._read_frame(min(0.1, ready_deadline - time.monotonic()))
+            try:
+                raw_ready = worker._read_frame(min(0.1, ready_deadline - time.monotonic()))
+            except IsolationUnavailable:
+                exit_code = process.poll()
+                settle = time.monotonic() + 1.0
+                while exit_code is None and time.monotonic() < settle:
+                    time.sleep(0.05)
+                    exit_code = process.poll()
+                if exit_code is None:
+                    raise
+                raise IsolationUnavailable(
+                    "plugin worker exited during startup (code 0x%08X)" % (exit_code & 0xFFFFFFFF))
         if raw_ready is None:
             exit_code = process.poll()
             if exit_code is not None:

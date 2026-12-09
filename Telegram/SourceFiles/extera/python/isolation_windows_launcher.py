@@ -233,6 +233,10 @@ def _apis():
     advapi32.OpenProcessToken.argtypes = (
         wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE))
     advapi32.OpenProcessToken.restype = wintypes.BOOL
+    advapi32.GetTokenInformation.argtypes = (
+        wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+        ctypes.POINTER(wintypes.DWORD))
+    advapi32.GetTokenInformation.restype = wintypes.BOOL
     advapi32.CreateRestrictedToken.argtypes = (
         wintypes.HANDLE, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
         wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p,
@@ -424,6 +428,38 @@ def read_plugin_snapshot(path, plugin_root, limit):
         kernel32.CloseHandle(root_handle)
 
 
+def _current_user_sid_string(kernel32, advapi32):
+    token = wintypes.HANDLE()
+    if not advapi32.OpenProcessToken(
+        kernel32.GetCurrentProcess(), 0x0008, ctypes.byref(token)
+    ):
+        raise _win_error("OpenProcessToken(query)")
+    try:
+        needed = wintypes.DWORD()
+        advapi32.GetTokenInformation(token, 1, None, 0, ctypes.byref(needed))
+        if not 0 < needed.value <= 4096:
+            raise WindowsIsolationUnavailable("token user size cannot be verified")
+        buffer = ctypes.create_string_buffer(needed.value)
+        if not advapi32.GetTokenInformation(
+            token, 1, buffer, needed.value, ctypes.byref(needed)
+        ):
+            raise _win_error("GetTokenInformation(TokenUser)")
+        # TOKEN_USER starts with SID_AND_ATTRIBUTES { PSID Sid; DWORD Attributes; }
+        sid = ctypes.cast(buffer, ctypes.POINTER(ctypes.c_void_p)).contents.value
+        text = wintypes.LPWSTR()
+        if not advapi32.ConvertSidToStringSidW(sid, ctypes.byref(text)):
+            raise _win_error("ConvertSidToStringSidW(user)")
+        try:
+            value = text.value
+        finally:
+            kernel32.LocalFree(text)
+        if not value or not value.startswith("S-1-"):
+            raise WindowsIsolationUnavailable("token user SID is invalid")
+        return value
+    finally:
+        kernel32.CloseHandle(token)
+
+
 def _stage_runtime(app_exe, plugin_source, appcontainer_sid, kernel32, advapi32):
     app_exe = os.path.realpath(app_exe)
     app_dir = os.path.dirname(app_exe)
@@ -496,9 +532,14 @@ def _stage_runtime(app_exe, plugin_source, appcontainer_sid, kernel32, advapi32)
         ):
             raise _win_error("ConvertSidToStringSidW")
         descriptor = ctypes.c_void_p()
+        # The worker runs with a LUA token in which Administrators is
+        # deny-only, and files created by an elevated client are owned by
+        # Administrators, so OWNER RIGHTS alone would not cover it. Grant the
+        # user's own SID read/execute explicitly.
+        user_sid = _current_user_sid_string(kernel32, advapi32)
         sddl = (
             "D:P(A;OICI;GA;;;SY)(A;OICI;GA;;;BA)(A;OICI;GA;;;OW)"
-            "(A;OICI;GRGX;;;%s)" % app_sid_string.value
+            "(A;OICI;GRGX;;;%s)(A;OICI;GRGX;;;%s)" % (user_sid, app_sid_string.value)
         )
         try:
             if not advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW(
