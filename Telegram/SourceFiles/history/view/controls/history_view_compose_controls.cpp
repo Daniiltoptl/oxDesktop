@@ -158,6 +158,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_adaptive.h"
 #include "window/window_columns.h"
 #include "window/window_peer_menu.h"
+#include "window/section_widget.h"
 #include "window/window_session_controller.h"
 #include "mainwindow.h"
 #include "mainwidget.h"
@@ -5985,9 +5986,63 @@ void ComposeControls::paintBackground(QPainter &p, QRect full, QRect clip) {
 		&& Extera::Bool(u"material_design"_q)
 		&& Extera::Bool(u"ox_md3_chats"_q, true);
 	if (materialChat) {
-		// HistoryWidget::drawField paints the single clipped composer capsule
-		// behind this child. Painting another translucent copy here stacked the
-		// alpha and made the wallpaper disappear under the input controls.
+		// Sections built on ComposeControls (replies, topics, scheduled and
+		// so on) have no HistoryWidget::drawField behind them, so paint the
+		// same translucent MD3 capsule here: blurred wallpaper, tinted fill,
+		// accent wash and outline.
+		const auto glow = Extera::Bool(u"ox_md3_glow"_q, true);
+		const auto margin = style::ConvertScale(8);
+		const auto vertical = style::ConvertScale(3);
+		const auto surface = QRectF(full).adjusted(
+			margin,
+			vertical,
+			-margin,
+			-vertical);
+		if (surface.width() <= 0. || surface.height() <= 0.) {
+			return;
+		}
+		const auto radius = std::min(
+			surface.height() / 2.,
+			double(style::ConvertScale(28)));
+		auto hq = PainterHighQualityEnabler(p);
+		p.setClipRect(clip);
+		p.setPen(Qt::NoPen);
+
+		auto shape = QPainterPath();
+		shape.addRoundedRect(surface, radius, radius);
+		p.save();
+		p.setClipPath(shape, Qt::IntersectClip);
+		Window::SectionWidget::PaintBlurredBackdrop(
+			p,
+			_regularWindow,
+			_wrap.get(),
+			surface.toAlignedRect());
+		p.restore();
+
+		auto fill = st::historyComposeAreaBg->c;
+		fill.setAlpha(glow ? 164 : 176);
+		p.setBrush(fill);
+		p.drawRoundedRect(surface, radius, radius);
+
+		auto highlight = st::windowBgActive->c;
+		highlight.setAlpha(glow ? 22 : 12);
+		auto wash = QLinearGradient(surface.topLeft(), surface.bottomLeft());
+		wash.setColorAt(0., highlight);
+		highlight.setAlpha(0);
+		wash.setColorAt(1., highlight);
+		p.setBrush(wash);
+		p.drawRoundedRect(
+			surface.adjusted(1., 1., -1., -1.),
+			std::max(0., radius - 1.),
+			std::max(0., radius - 1.));
+
+		auto outline = glow
+			? st::windowBgActive->c
+			: st::historyComposeIconFg->c;
+		outline.setAlpha(glow ? 58 : 36);
+		p.setBrush(Qt::NoBrush);
+		p.setPen(QPen(outline, 1.));
+		p.drawRoundedRect(surface, radius, radius);
 		return;
 	}
 	if (_backgroundRect) {

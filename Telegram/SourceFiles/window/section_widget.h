@@ -276,6 +276,17 @@ public:
 		QRect clip,
 		bool paused = false);
 
+	// Paints the blurred chat wallpaper behind a translucent surface drawn
+	// by `widget` (a top bar, pinned bar or composer) into `target`, given
+	// in `widget` coordinates. Uses the same cache area and origin as the
+	// section's own PaintBackground(), so the wallpaper lines up and the
+	// theme does not re-cache the background for a second size.
+	static void PaintBlurredBackdrop(
+		QPainter &p,
+		not_null<SessionController*> controller,
+		not_null<QWidget*> widget,
+		QRect target);
+
 protected:
 	void paintEvent(QPaintEvent *e) override;
 
