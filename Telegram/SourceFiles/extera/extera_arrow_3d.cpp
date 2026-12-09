@@ -1,6 +1,7 @@
 #include "extera/extera_arrow_3d.h"
 
 #include "logs.h"
+#include "settings.h"
 #include "core/application.h"
 #include "core/core_settings.h"
 #include "ui/gl/gl_detection.h"
@@ -306,8 +307,16 @@ void Arrow3DWidget::updatePaletteColors() {
 	setNightMode(bg.lightnessF() < 0.5);
 }
 
+QString Arrow3DWidget::GlGuardPath() {
+	return cWorkingDir() + u"tdata/arrow3d_gl_guard"_q;
+}
+
 bool Arrow3DWidget::OpenGLAllowed() {
-	if (Ui::GL::LastCrashCheckFailed()) {
+	// Read once per process: the marker is ours to write after this.
+	static const auto previousLaunchFaulted = QFile::exists(GlGuardPath());
+	if (previousLaunchFaulted) {
+		return false;
+	} else if (Ui::GL::LastCrashCheckFailed()) {
 		return false;
 	}
 	return !Core::IsAppLaunched() || !Core::App().settings().disableOpenGL();
@@ -599,7 +608,22 @@ void Arrow3DWidget::drawScene() {
 
 void Arrow3DWidget::paintEvent(QPaintEvent *) {
 	auto painter = QPainter(this);
-	if (ensureGl() && renderFrame()) {
+	const auto guarded = !_glProven && OpenGLAllowed() && !_glFailed;
+	if (guarded) {
+		// A driver fault during the first GL frame kills the process before
+		// any fallback can run. Leave a marker for that window: if it is
+		// still there on the next launch, the 3D arrow stays disabled.
+		auto marker = QFile(GlGuardPath());
+		if (marker.open(QIODevice::WriteOnly)) {
+			marker.close();
+		}
+	}
+	const auto rendered = ensureGl() && renderFrame();
+	if (guarded) {
+		QFile::remove(GlGuardPath());
+	}
+	_glProven = true;
+	if (rendered) {
 		painter.drawImage(rect(), _frame);
 		return;
 	}

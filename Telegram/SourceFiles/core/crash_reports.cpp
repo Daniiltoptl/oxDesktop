@@ -62,6 +62,7 @@ using AnnotationRefs = std::map<std::string, const QString*>;
 Annotations ProcessAnnotations;
 AnnotationRefs ProcessAnnotationRefs;
 QString ReportPath;
+bool KeepMarker = false;
 
 #ifdef TDESKTOP_DISABLE_CRASH_REPORTS
 // In marker-only builds, Finish() may run on startup paths that never called
@@ -529,6 +530,10 @@ Status Restart() {
 #endif // else for !TDESKTOP_DISABLE_CRASH_REPORTS
 }
 
+void KeepMarkerOnFinish() {
+	KeepMarker = true;
+}
+
 void Finish() {
 #ifndef TDESKTOP_DISABLE_CRASH_REPORTS
 	FinishCatching();
@@ -537,15 +542,19 @@ void Finish() {
 		fclose(ReportFile);
 		ReportFile = nullptr;
 
+		if (!KeepMarker) {
 #ifdef Q_OS_WIN
-		_wunlink(ReportPathNative().c_str());
+			_wunlink(ReportPathNative().c_str());
 #else // Q_OS_WIN
-		unlink(ReportPath.toUtf8().constData());
+			unlink(ReportPath.toUtf8().constData());
 #endif // else for Q_OS_WIN
+		}
 	}
 #else // !TDESKTOP_DISABLE_CRASH_REPORTS
 	if (ReportMarkerOwned) {
-		QFile::remove(ReportPath);
+		if (!KeepMarker) {
+			QFile::remove(ReportPath);
+		}
 		ReportMarkerOwned = false;
 	}
 #endif // !TDESKTOP_DISABLE_CRASH_REPORTS

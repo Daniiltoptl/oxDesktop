@@ -35,6 +35,9 @@ using StartResult = std::variant<Status, QByteArray>;
 StartResult Start();
 Status Restart(); // can be only CantOpen or Started
 void Finish();
+// The next Finish() leaves the working marker, so the next launch reports
+// an abnormal exit even though this process is shutting down normally.
+void KeepMarkerOnFinish();
 
 void SetAnnotation(const std::string &key, const QString &value);
 inline void ClearAnnotation(const std::string &key) {
