@@ -725,6 +725,13 @@ def launch(app_exe, plugin_source):
             "SystemRoot": system_root,
             "WINDIR": system_root,
             "PYTHONDONTWRITEBYTECODE": "1",
+            # CreateProcessW rewrites these to the AppContainer's private
+            # Packages\<sid>\AC folders and fails with ERROR_ENVVAR_NOT_FOUND
+            # (203) when they are absent. Seed them with the private stage so
+            # no host profile path is ever placed in the block.
+            "LOCALAPPDATA": stage,
+            "TEMP": stage,
+            "TMP": stage,
         }
         env = "\0".join(
             "%s=%s" % (key, environment[key])
