@@ -1,5 +1,5 @@
 use crate::logging::Logger;
-use crate::tls::{connect_direct_ws, connect_fronted_ws, ProxyError, WsStream};
+use crate::tls::{connect_direct_ws, connect_fronted_ws, WsStream};
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
@@ -148,6 +148,10 @@ pub fn candidate_hosts(dc: u8, media: bool) -> Vec<String> {
     names.iter().map(|name| (*name).to_string()).collect()
 }
 
+pub fn cf_relay_host(dc: u8, domain: &str) -> String {
+    format!("kws{dc}.{domain}")
+}
+
 pub fn decode_cf_domains() -> Vec<String> {
     const ENCODED: &[&str] = &[
         "virkgj.com",
@@ -281,19 +285,24 @@ pub async fn race_backend_connection(
         }
     }
 
-    if !cf_domains.is_empty() && !ips.is_empty() {
+    if !cf_domains.is_empty() {
         let start = CF_POOL_CURSOR.fetch_add(1, Ordering::Relaxed) % cf_domains.len();
         for (index, domain) in cf_domains.iter().enumerate() {
-            let domain = domain.clone();
-            let ip = ips[index % ips.len()].to_string();
-            let url = format!("wss://{domain}/apiws?dst={ip}&dc={dc}");
+            // The relay workers live on kws{dc}.<domain>; the bare domains
+            // have no DNS records, and a query string is rejected with 414.
+            let domain = cf_relay_host(dc, domain);
             let tx = tx.clone();
             let errors = errors.clone();
             let delay = (index + start) as u64 * 40;
             tasks.push(tokio::spawn(async move {
                 tokio::time::sleep(Duration::from_millis(delay)).await;
-                match tokio::time::timeout(Duration::from_millis(6500), connect_direct_ws_url(&url))
-                    .await
+                // Same request as direct WSS: the relay answers 404 without
+                // the "binary" subprotocol header.
+                match tokio::time::timeout(
+                    Duration::from_millis(6500),
+                    connect_direct_ws(&domain, "/apiws"),
+                )
+                .await
                 {
                     Ok(Ok(stream)) => {
                         let _ = tx
@@ -377,7 +386,19 @@ pub async fn race_backend_connection(
     None
 }
 
-async fn connect_direct_ws_url(url: &str) -> Result<WsStream, ProxyError> {
-    let (stream, _) = tokio_tungstenite::connect_async(url).await?;
-    Ok(stream)
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cf_relay_uses_dc_subdomain() {
+        assert_eq!(cf_relay_host(2, "example.co.uk"), "kws2.example.co.uk");
+    }
+
+    #[test]
+    fn cf_pool_decodes_to_co_uk() {
+        let domains = decode_cf_domains();
+        assert!(!domains.is_empty());
+        assert!(domains.iter().all(|d| d.ends_with(".co.uk")));
+    }
 }
