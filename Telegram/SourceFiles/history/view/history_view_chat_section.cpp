@@ -4929,7 +4929,11 @@ void ChatWidget::paintEvent(QPaintEvent *e) {
 		return;
 	}
 
-	const auto aboveHeight = _topBar->height();
+	// The MD3 top bar is a translucent floating capsule: the wallpaper has
+	// to be painted under it too, or its rounded corners show black.
+	const auto translucentTop = Extera::Bool(u"material_design"_q)
+		&& Extera::Bool(u"ox_md3_chats"_q, true);
+	const auto aboveHeight = translucentTop ? 0 : _topBar->height();
 	const auto bg = e->rect().intersected(
 		QRect(0, aboveHeight, width(), height() - aboveHeight));
 	SectionWidget::PaintBackground(controller(), _theme.get(), this, bg);

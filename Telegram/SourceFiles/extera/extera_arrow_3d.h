@@ -83,6 +83,7 @@ private:
 	};
 
 	[[nodiscard]] static bool OpenGLAllowed();
+	[[nodiscard]] static QString GlGuardPath();
 	[[nodiscard]] bool ensureGl();
 	[[nodiscard]] bool initGlResources();
 	[[nodiscard]] bool renderFrame();
@@ -125,6 +126,7 @@ private:
 
 	bool _glInitialized = false;
 	bool _glFailed = false;
+	bool _glProven = false;
 
 	int _supporterNumber = 0;
 	QString _engravingText;

@@ -306,6 +306,12 @@ void Sandbox::launchApplication() {
 
 		_application = std::make_unique<Application>();
 
+		// The client quits only through Core::Quit(). Qt's automatic quit on
+		// the last closed window fires when a native window is recreated
+		// (for example when a widget switches the window to RHI), and that
+		// silently ended the whole client.
+		setQuitOnLastWindowClosed(false);
+
 		// Ideally this should go to constructor.
 		// But we want to catch all native events and Application installs
 		// its own filter that can filter out some of them. So we install
@@ -888,6 +894,11 @@ MTP::ProxyData Sandbox::sandboxProxy() const {
 void Sandbox::closeApplication() {
 	if (CurrentLaunchState() == LaunchState::QuitProcessed) {
 		return;
+	} else if (CurrentLaunchState() == LaunchState::Running && _application) {
+		// Nobody asked to quit, yet the event loop is going away. Keep the
+		// working marker so the next launch shows the crash notice.
+		LOG(("Sandbox Error: event loop finished without a quit request."));
+		CrashReports::KeepMarkerOnFinish();
 	}
 	SetLaunchState(LaunchState::QuitProcessed);
 
