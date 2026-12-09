@@ -50,7 +50,9 @@ OS_LEVEL_PLUGIN_ISOLATION_ENABLED = False
 # pass on the packaged client (tools/plugin_isolation_tests, see
 # PLUGIN_ISOLATION_STATUS.md). Applies only to opt-in "worker-v1" plugins.
 LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED = True
-WINDOWS_PLUGIN_WORKER_RUNTIME_VERIFIED = False
+# Windows: the same checks pass for the AppContainer + Job worker started
+# from a non-elevated LUA token (see PLUGIN_ISOLATION_STATUS.md).
+WINDOWS_PLUGIN_WORKER_RUNTIME_VERIFIED = True
 PLUGIN_WORKER_SETTINGS_LIMIT = 256 * 1024
 
 

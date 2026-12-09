@@ -37,9 +37,8 @@ manager activation gated independently on both platforms. Only a standalone
 The manager brokers only the three protocol capabilities above and tears down
 the worker on disable/reload/safe mode. It does not pass `_extera`, client
 objects, generic method dispatch, plugin UI, event hooks, or arbitrary paths
-through IPC. The Linux gate is enabled after its runtime checks passed; the
-Windows gate stays false until its own runtime checks pass. Environment
-variables cannot enable either gate. This is not reported as full isolation support. macOS fails
+through IPC. Both platform gates are enabled after their runtime checks
+passed on packaged builds. Environment variables cannot enable a gate. This is not reported as full isolation support. macOS fails
 closed. The worker script must not be started directly; it does not
 provide containment itself.
 
@@ -57,8 +56,8 @@ marked enabled.
 On Linux, the C++ worker syscall filter denies all `clone`/thread creation
 because this protocol does not multiplex background callers. The Windows
 AppContainer/Job path does not currently prohibit creating threads; its
-one-process Job limit is not a thread limit, so thread-flood resistance still
-needs runtime validation. A plugin that needs to keep running, register
+one-process Job limit is not a thread limit. Thread floods are bounded by the
+1 GiB Job memory limit, the 180-second lifetime and kill-on-close. A plugin that needs to keep running, register
 callbacks, construct UI, access files/network, or call any client API beyond
 logging/settings is unsupported and must fail closed.
 The host broker's settings callbacks use the plugin settings store's lock and
@@ -68,16 +67,16 @@ settings. Lifecycle callbacks carry a per-run stop-event identity so a late
 worker cannot overwrite a restarted plugin's state, and process teardown is
 owned by one broker thread after cancellation, avoiding competing IPC readers
 or duplicate shutdown commands. The worker process close itself is idempotent
-under the IPC lock. Runtime activation is gated in source per platform: on for Linux
-(checks passed), off for Windows until its checks pass; an environment
-variable cannot enable an unverified worker.
+under the IPC lock. Runtime activation is gated in source per platform and is on for Linux
+and Windows after their runtime checks passed; an environment variable
+cannot enable an unverified worker.
 
 ## Platform implementation status
 
 | Platform | Implemented pieces | Missing before support can be enabled |
 | --- | --- | --- |
 | Linux x86_64/aarch64 | The manager has a source-level bwrap launcher and versioned JSONL broker for `host.log` and plugin-scoped `settings.get/set`; strict frame/schema validation; safe source snapshot via a sealed anonymous memfd after component-by-component `openat`/`O_NOFOLLOW` checks from filesystem root through the approved plugin root, with the final entrypoint opened nonblocking before regular-file validation and rejected unless singly linked; standalone source is size-checked before metadata parsing; unshared user/PID/mount/network namespaces; bounded tmpfs root and `/tmp`; read-only runtime/system mounts and the single plugin source file; worker-side namespace/mount verification; C++ seccomp blocking network sockets, process/thread creation, exec, namespace/mount changes, io_uring and process inspection; CPU, address-space, file-size and descriptor limits; sanitized environment and bounded startup/runtime/IPC teardown. Runtime checks pass on the packaged client (see "Linux runtime results"), so the Linux worker gate is enabled for opt-in `worker-v1` plugins. Other architectures fail closed. bwrap, user namespaces and proc namespace handles must be available. Only standalone `.py` plugins without external requirements and with synchronous `on_start(api)` are implemented. The host cannot broker UI, client actions, hooks, event callbacks, legacy Java APIs, or background threads. |
-| Windows | A source launcher creates an AppContainer profile without optional capabilities, copies the client EXE, same-directory DLLs, and Python runtime to a private per-run directory, writes one plugin snapshot beside the staged worker, applies a protected DACL granting that unique AppContainer SID read/execute, and starts `CreateProcessW` suspended with `STARTUPINFOEX` security-capabilities and an explicit anonymous-pipe handle list. The child environment is allowlisted and `SystemRoot`/`WINDIR`/`PATH` system directories come from Win32 OS path APIs rather than inherited environment values; Python bytecode writes are disabled. It assigns a Job Object with kill-on-close, active-process limit 1, and 1 GiB process-memory limit before resume. The supervisor uses bounded pipe queues and kills only its owned Job/process. Worker code verifies AppContainer, non-elevated/restricted token, optional-capability list with a fail-closed size query, active-process and memory Job policy, and resolves the staged plugin beside itself; source snapshots reject hard-linked files. | Source launcher is not run or runtime-validated on Windows; manager gate remains false. Negative checks must confirm the staged process cannot access the user profile, client install, arbitrary files, or network, and that ACL/path traversal failures abort startup. The launcher fails closed if native APIs, staging, DACL setup, process creation, or Job assignment fails. IPC uses anonymous inherited handles restricted by the process attribute handle list instead of a named-pipe endpoint; no external endpoint is exposed. Windows/macOS remain unsupported until validation and failure-path checks pass. |
+| Windows | A source launcher creates an AppContainer profile without optional capabilities, copies the client EXE, same-directory DLLs, and Python runtime to a private per-run directory, writes one plugin snapshot beside the staged worker, applies a protected DACL granting that unique AppContainer SID read/execute, and starts `CreateProcessW` suspended with `STARTUPINFOEX` security-capabilities and an explicit anonymous-pipe handle list. The child environment is allowlisted and `SystemRoot`/`WINDIR`/`PATH` system directories come from Win32 OS path APIs rather than inherited environment values; Python bytecode writes are disabled. It assigns a Job Object with kill-on-close, active-process limit 1, and 1 GiB process-memory limit before resume. The supervisor uses bounded pipe queues and kills only its owned Job/process. Worker code verifies AppContainer, non-elevated/restricted token, optional-capability list with a fail-closed size query, active-process and memory Job policy, and resolves the staged plugin beside itself; source snapshots reject hard-linked files. | Runtime checks pass on the packaged client (see "Windows runtime results"); the manager gate is enabled. Negative checks must confirm the staged process cannot access the user profile, client install, arbitrary files, or network, and that ACL/path traversal failures abort startup. The launcher fails closed if native APIs, staging, DACL setup, process creation, or Job assignment fails. IPC uses anonymous inherited handles restricted by the process attribute handle list instead of a named-pipe endpoint; no external endpoint is exposed. Windows/macOS remain unsupported until validation and failure-path checks pass. |
 | macOS | None. | No equivalent OS profile and worker verifier. Remains gated. |
 
 The Linux and Windows launchers and manager broker are source-only in this
@@ -153,8 +152,7 @@ deadline (previously only checked between frames) and SDK-bypassing requests
 Not yet exercised at runtime: root execution, missing bwrap/user
 namespaces/memfd seals, the 256 KiB total-settings cap and Qt-thread behaviour
 in the real manager, and rapid disable/re-enable/safe mode/client exit in the
-running client. `LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED` is enabled; ordinary
-plugins still run in-process and the global `OS_LEVEL_*` flags stay false.
+running client. `LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED` is enabled.
 
 ## Linux runtime check plan (original list)
 
@@ -190,7 +188,40 @@ environment with bubblewrap available, using a separate test-only checkout or
 harness; do not switch on the shipped manager gate. These checks are a
 prerequisite for any support claim.
 
-## Windows runtime checks still required (not run)
+## Windows runtime results (packaged client, GitHub-hosted Windows runner)
+
+The same harness runs against the packaged `oxDesktop-windows-portable`
+build. The runner account is an administrator with UAC off, the worst case
+for token inheritance.
+
+- **Denied:** reading `%USERPROFILE%`, a host secret file, Documents,
+  `%APPDATA%`, the client EXE and install directory, a sibling plugin and
+  `C:\Users`; writing to the profile, `C:\Windows\Temp`, `C:\ProgramData` and
+  `HKCU\Software`; TCP, DNS, named pipes, subprocesses and a 2 GiB allocation
+  (Job memory limit). Baseline log/settings round trip works.
+- **Fail-closed inputs, hostile IPC and lifecycle:** same results as Linux
+  (oversized/hard-linked/symlinked/out-of-root sources refused; forged,
+  duplicate-key, NaN and oversized frames close the worker; request limit;
+  `on_start` exception; startup deadline; process gone after close).
+- **Allowed by the OS model, not an escape:** reading system directories such
+  as `C:\Windows\win.ini` (ALL APPLICATION PACKAGES, needed to load system
+  DLLs) and creating threads (no Job thread-count limit; bounded as above).
+
+Fixed while running these: 8.3 short TEMP paths rejected as reparse points;
+missing `LOCALAPPDATA`/`TEMP`/`TMP` in the AppContainer environment (error
+203); the worker EXE path split only on `/`; a raw-int handle filter; an
+elevated token inherited by the AppContainer (the worker now starts via
+CreateProcessAsUserW from a DISABLE_MAX_PRIVILEGE | LUA_TOKEN restricted
+token); stage ACLs that did not grant that token read/execute.
+
+Not yet exercised at runtime: rapid disable/re-enable/safe mode/client exit in
+the running client, orphaned-stage cleanup after a failed launch, and the
+256 KiB total-settings cap in the real manager.
+`WINDOWS_PLUGIN_WORKER_RUNTIME_VERIFIED` is enabled. On both platforms
+ordinary plugins still run in-process and the global `OS_LEVEL_*` flags stay
+false: only opt-in `worker-v1` plugins are isolated.
+
+## Windows runtime check plan (original list)
 
 1. **Token and filesystem:** confirm the process has an AppContainer SID,
    non-elevated restricted token, zero optional capabilities, and only the
