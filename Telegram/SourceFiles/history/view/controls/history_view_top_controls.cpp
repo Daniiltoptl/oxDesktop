@@ -45,6 +45,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/chat/requests_bar.h"
 #include "ui/chat/sponsored_message_bar.h"
 #include "ui/chat/chat_theme.h"
+#include "window/section_widget.h"
 #include "ui/wrap/slide_wrap.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/elastic_scroll.h"
@@ -88,24 +89,11 @@ rpl::producer<Ui::MessageBarContent> RootViewContent(
 Ui::PinnedBar::BackdropPainter PinnedBarBackdrop(
 		not_null<Window::SessionController*> controller) {
 	return [=](QPainter &p, not_null<QWidget*> widget, QRect target) {
-		const auto content = controller->content();
-		const auto fillSize = QSize(content->width(), content->height());
-		const auto &state = controller->currentChatTheme()
-			->backgroundState(fillSize);
-		const auto &background = (state.now.area == fillSize
-			&& !state.now.pixmap.isNull()) ? state.now : state.was;
-		if (background.area != fillSize || background.pixmap.isNull()) {
-			return;
-		}
-		const auto sourceOrigin = widget->mapTo(content, target.topLeft());
-		const auto source = QRect(sourceOrigin, target.size())
-			.translated(0, -content->backgroundFromY())
-			.translated(-background.x, -background.y);
-		Ui::PaintBlurredChatBackground(
+		Window::SectionWidget::PaintBlurredBackdrop(
 			p,
-			background,
-			target,
-			source);
+			controller,
+			widget,
+			target);
 	};
 }
 

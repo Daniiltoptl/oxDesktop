@@ -59,6 +59,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/effects/radial_animation.h"
 #include "ui/boxes/report_box_graphics.h" // Ui::ReportReason
 #include "ui/chat/chat_theme.h"
+#include "window/section_widget.h"
 #include "ui/text/text.h"
 #include "ui/text/text_options.h"
 #include "ui/widgets/fields/input_field.h"
@@ -632,30 +633,16 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
 			double(style::ConvertScale(22)));
 		p.setRenderHint(QPainter::Antialiasing);
 		if (_activeChat.key) {
-			const auto content = _controller->content();
-			const auto fillSize = QSize(content->width(), content->height());
-			const auto &state = _controller->currentChatTheme()->backgroundState(
-				fillSize);
-			const auto &background = (state.now.area == fillSize
-				&& !state.now.pixmap.isNull()) ? state.now : state.was;
-			if (background.area == fillSize && !background.pixmap.isNull()) {
-				p.save();
-				QPainterPath clip;
-				clip.addRoundedRect(surface, radius, radius);
-				p.setClipPath(clip);
-				const auto sourceOrigin = mapTo(
-					content,
-					surface.topLeft().toPoint());
-				const auto source = QRect(sourceOrigin, surface.size().toSize())
-					.translated(0, -content->backgroundFromY())
-					.translated(-background.x, -background.y);
-				Ui::PaintBlurredChatBackground(
-					p,
-					background,
-					surface.toAlignedRect(),
-					source);
-				p.restore();
-			}
+			p.save();
+			QPainterPath clip;
+			clip.addRoundedRect(surface, radius, radius);
+			p.setClipPath(clip);
+			Window::SectionWidget::PaintBlurredBackdrop(
+				p,
+				_controller,
+				this,
+				surface.toAlignedRect());
+			p.restore();
 		}
 		p.setPen(Qt::NoPen);
 		auto background = st::topBarBg->c;

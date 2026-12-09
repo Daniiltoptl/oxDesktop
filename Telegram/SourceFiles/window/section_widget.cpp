@@ -373,6 +373,59 @@ void SectionWidget::PaintBackground(
 		controller->isGifPausedAtLeastFor(GifPauseReason::Any));
 }
 
+void SectionWidget::PaintBlurredBackdrop(
+		QPainter &p,
+		not_null<SessionController*> controller,
+		not_null<QWidget*> widget,
+		QRect target) {
+	if (target.isEmpty()) {
+		return;
+	}
+	const auto theme = controller->currentChatTheme();
+	const auto &data = theme->background();
+	if (data.colorForFill) {
+		p.fillRect(target, *data.colorForFill);
+		return;
+	}
+	// The wallpaper is painted by the section widget that owns the bar:
+	// HistoryWidget or a SectionWidget. Its width, not the whole main
+	// widget's, is the cache area the theme keeps for this chat.
+	auto section = static_cast<QWidget*>(nullptr);
+	for (auto w = widget.get(); w; w = w->parentWidget()) {
+		if (dynamic_cast<AbstractSectionWidget*>(w)) {
+			section = w;
+			break;
+		}
+	}
+	if (!section) {
+		return;
+	}
+	const auto content = controller->content();
+	const auto fill = QSize(section->width(), content->height());
+	if (fill.isEmpty()) {
+		return;
+	}
+	const auto &state = theme->backgroundState(fill);
+	const auto &cache = !state.now.pixmap.isNull() ? state.now : state.was;
+	if (cache.pixmap.isNull()
+		|| cache.area.isEmpty()
+		|| cache.waitingForNegativePattern) {
+		return;
+	}
+	const auto origin = widget->mapTo(section, target.topLeft())
+		- QPoint(0, content->backgroundFromY());
+	// While the theme re-caches for a new size, the old cache is drawn
+	// scaled to the fill area; sample it the same way.
+	const auto sx = cache.area.width() / float64(fill.width());
+	const auto sy = cache.area.height() / float64(fill.height());
+	const auto source = QRect(
+		int(std::floor(origin.x() * sx)) - cache.x,
+		int(std::floor(origin.y() * sy)) - cache.y,
+		std::max(1, int(std::ceil(target.width() * sx))),
+		std::max(1, int(std::ceil(target.height() * sy))));
+	Ui::PaintBlurredChatBackground(p, cache, target, source);
+}
+
 void SectionWidget::PaintBackground(
 		not_null<Ui::ChatTheme*> theme,
 		not_null<QWidget*> widget,

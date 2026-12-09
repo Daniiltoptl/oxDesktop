@@ -10419,24 +10419,11 @@ void HistoryWidget::checkPinnedBarState() {
 			QPainter &p,
 			not_null<QWidget*> widget,
 			QRect target) {
-		const auto content = controller()->content();
-		const auto fillSize = QSize(content->width(), content->height());
-		const auto &state = controller()->currentChatTheme()
-			->backgroundState(fillSize);
-		const auto &background = (state.now.area == fillSize
-			&& !state.now.pixmap.isNull()) ? state.now : state.was;
-		if (background.area != fillSize || background.pixmap.isNull()) {
-			return;
-		}
-		const auto sourceOrigin = widget->mapTo(content, target.topLeft());
-		const auto source = QRect(sourceOrigin, target.size())
-			.translated(0, -content->backgroundFromY())
-			.translated(-background.x, -background.y);
-		Ui::PaintBlurredChatBackground(
+		Window::SectionWidget::PaintBlurredBackdrop(
 			p,
-			background,
-			target,
-			source);
+			controller(),
+			widget,
+			target);
 	});
 	auto pinnedRefreshed = Info::Profile::SharedMediaCountValue(
 		_peer,
@@ -12154,35 +12141,16 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 					radius + 1.,
 					radius + 1.);
 
-				const auto theme = controller()->currentChatTheme();
-				const auto fillSize = QSize(
-					width(),
-					controller()->content()->height());
-				const auto &backgroundState = theme->backgroundState(fillSize);
-				const auto &background =
-					(backgroundState.now.area == fillSize
-						&& !backgroundState.now.pixmap.isNull())
-					? backgroundState.now
-					: backgroundState.was;
-				if (background.area == fillSize
-					&& !background.pixmap.isNull()) {
-					const auto target = surface.toAlignedRect();
-					const auto sourceOrigin = mapTo(
-						controller()->content(),
-						target.topLeft());
-					const auto source = QRect(sourceOrigin, target.size())
-						.translated(0,
-							-controller()->content()->backgroundFromY())
-						.translated(-background.x, -background.y);
+				{
 					auto shape = QPainterPath();
 					shape.addRoundedRect(surface, radius, radius);
 					p.save();
 					p.setClipPath(shape);
-					Ui::PaintBlurredChatBackground(
+					Window::SectionWidget::PaintBlurredBackdrop(
 						p,
-						background,
-						target,
-						source);
+						controller(),
+						this,
+						surface.toAlignedRect());
 					p.restore();
 				}
 
@@ -12242,35 +12210,16 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 					radius + 2.,
 					radius + 2.);
 
-				const auto theme = controller()->currentChatTheme();
-				const auto fillSize = QSize(
-					width(),
-					controller()->content()->height());
-				const auto &backgroundState = theme->backgroundState(fillSize);
-				const auto &background =
-					(backgroundState.now.area == fillSize
-						&& !backgroundState.now.pixmap.isNull())
-					? backgroundState.now
-					: backgroundState.was;
-				if (background.area == fillSize
-					&& !background.pixmap.isNull()) {
-					const auto target = surface.toAlignedRect();
-					const auto sourceOrigin = mapTo(
-						controller()->content(),
-						target.topLeft());
-					const auto source = QRect(sourceOrigin, target.size())
-						.translated(0,
-							-controller()->content()->backgroundFromY())
-						.translated(-background.x, -background.y);
-					p.save();
+				{
 					auto shape = QPainterPath();
 					shape.addRoundedRect(surface, radius, radius);
+					p.save();
 					p.setClipPath(shape);
-					Ui::PaintBlurredChatBackground(
+					Window::SectionWidget::PaintBlurredBackdrop(
 						p,
-						background,
-						target,
-						source);
+						controller(),
+						this,
+						surface.toAlignedRect());
 					p.restore();
 				}
 
