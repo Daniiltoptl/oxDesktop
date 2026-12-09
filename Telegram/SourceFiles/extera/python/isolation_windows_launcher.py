@@ -168,6 +168,9 @@ def _apis():
         (advapi32, "ConvertStringSecurityDescriptorToSecurityDescriptorW"),
         (advapi32, "GetSecurityDescriptorDacl"),
         (advapi32, "SetNamedSecurityInfoW"),
+        (advapi32, "OpenProcessToken"),
+        (advapi32, "CreateRestrictedToken"),
+        (advapi32, "CreateProcessAsUserW"),
     )
     if any(not hasattr(dll, name) for dll, name in required):
         raise WindowsIsolationUnavailable("required AppContainer/Job APIs are unavailable")
@@ -225,6 +228,21 @@ def _apis():
         wintypes.BOOL, wintypes.DWORD, ctypes.c_void_p, wintypes.LPCWSTR,
         ctypes.c_void_p, ctypes.POINTER(_ProcessInformation))
     kernel32.CreateProcessW.restype = wintypes.BOOL
+    kernel32.GetCurrentProcess.argtypes = ()
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    advapi32.OpenProcessToken.argtypes = (
+        wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE))
+    advapi32.OpenProcessToken.restype = wintypes.BOOL
+    advapi32.CreateRestrictedToken.argtypes = (
+        wintypes.HANDLE, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+        wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p,
+        ctypes.POINTER(wintypes.HANDLE))
+    advapi32.CreateRestrictedToken.restype = wintypes.BOOL
+    advapi32.CreateProcessAsUserW.argtypes = (
+        wintypes.HANDLE, wintypes.LPCWSTR, wintypes.LPWSTR, ctypes.c_void_p,
+        ctypes.c_void_p, wintypes.BOOL, wintypes.DWORD, ctypes.c_void_p,
+        wintypes.LPCWSTR, ctypes.c_void_p, ctypes.POINTER(_ProcessInformation))
+    advapi32.CreateProcessAsUserW.restype = wintypes.BOOL
     kernel32.GetWindowsDirectoryW.argtypes = (wintypes.LPWSTR, wintypes.UINT)
     kernel32.GetWindowsDirectoryW.restype = wintypes.UINT
     kernel32.GetSystemDirectoryW.argtypes = (wintypes.LPWSTR, wintypes.UINT)
@@ -648,6 +666,7 @@ def launch(app_exe, plugin_source):
     pipe_handles = []
     stdin = None
     stdout = None
+    worker_token = wintypes.HANDLE()
     try:
         stage, staged_exe = _stage_runtime(
             app_exe, plugin_source, sid, kernel32, advapi32)
@@ -742,14 +761,32 @@ def launch(app_exe, plugin_source):
             "%s=%s" % (key, environment[key])
             for key in sorted(environment, key=str.casefold)
         ) + "\0\0"
-        if not kernel32.CreateProcessW(
-            staged_exe, command, None, None, True,
+        # Derive a non-elevated LUA token from our own: if the client runs as
+        # administrator (or UAC is off), the AppContainer must still not
+        # inherit an elevated token. A restricted version of the caller's
+        # token needs no SeAssignPrimaryTokenPrivilege.
+        own_token = wintypes.HANDLE()
+        if not advapi32.OpenProcessToken(
+            kernel32.GetCurrentProcess(), 0x0001 | 0x0002 | 0x0008,
+            ctypes.byref(own_token)
+        ):
+            raise _win_error("OpenProcessToken")
+        try:
+            if not advapi32.CreateRestrictedToken(
+                own_token, 0x1 | 0x4,  # DISABLE_MAX_PRIVILEGE | LUA_TOKEN
+                0, None, 0, None, 0, None, ctypes.byref(worker_token)
+            ):
+                raise _win_error("CreateRestrictedToken")
+        finally:
+            kernel32.CloseHandle(own_token)
+        if not advapi32.CreateProcessAsUserW(
+            worker_token, staged_exe, command, None, None, True,
             _CREATE_SUSPENDED | _CREATE_UNICODE_ENVIRONMENT
             | _EXTENDED_STARTUPINFO_PRESENT | _CREATE_NO_WINDOW,
             ctypes.create_unicode_buffer(env), stage,
             ctypes.byref(startup), ctypes.byref(process_info)
         ):
-            raise _win_error("CreateProcessW(AppContainer)")
+            raise _win_error("CreateProcessAsUserW(AppContainer)")
         if not kernel32.AssignProcessToJobObject(job, process_info.hProcess):
             raise _win_error("AssignProcessToJobObject")
         if kernel32.ResumeThread(process_info.hThread) == 0xFFFFFFFF:
@@ -822,6 +859,8 @@ def launch(app_exe, plugin_source):
             shutil.rmtree(stage, ignore_errors=True)
         raise
     finally:
+        if worker_token:
+            kernel32.CloseHandle(worker_token)
         if attribute_list:
             kernel32.DeleteProcThreadAttributeList(attribute_list)
         for handle in pipe_handles:
