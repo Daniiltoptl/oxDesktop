@@ -4,7 +4,7 @@ import re
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else 'changelog.txt'
     dst = sys.argv[2] if len(sys.argv) > 2 else 'release_notes.md'
-    
+
     try:
         with open(src, 'r', encoding='utf-8') as f:
             lines = f.readlines()
@@ -12,7 +12,7 @@ def main():
         with open(dst, 'w', encoding='utf-8') as f:
             f.write("oxDesktop Release\n")
         return
-        
+
     out = []
     ver_count = 0
     for line in lines:
@@ -23,11 +23,11 @@ def main():
                 break
         if ver_count >= 1:
             out.append(line)
-            
+
     content = "".join(out).strip()
     if not content:
         content = "oxDesktop Release"
-        
+
     with open(dst, 'w', encoding='utf-8') as f:
         f.write(content + "\n")
 

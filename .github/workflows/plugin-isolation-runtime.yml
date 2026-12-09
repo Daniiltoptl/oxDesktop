@@ -8,7 +8,7 @@ name: Plugin isolation runtime checks
 on:
   # Pushing the test branch runs against the builds listed in targets.json.
   push:
-    branches: [ci/isolation-runtime]
+    branches: ['ci/isolation-runtime**']
   workflow_dispatch:
     inputs:
       linux_run_id:
@@ -37,14 +37,18 @@ jobs:
       - id: t
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "linux=${{ inputs.linux_run_id }}" >> "$GITHUB_OUTPUT"
-            echo "windows=${{ inputs.windows_run_id }}" >> "$GITHUB_OUTPUT"
-            echo "repo=${{ inputs.source_repo || github.repository }}" >> "$GITHUB_OUTPUT"
+            {
+              echo "linux=${{ inputs.linux_run_id }}"
+              echo "windows=${{ inputs.windows_run_id }}"
+              echo "repo=${{ inputs.source_repo || github.repository }}"
+            } >> "$GITHUB_OUTPUT"
           else
             f=tools/plugin_isolation_tests/targets.json
-            echo "linux=$(jq -r '.linux // ""' $f)" >> "$GITHUB_OUTPUT"
-            echo "windows=$(jq -r '.windows // ""' $f)" >> "$GITHUB_OUTPUT"
-            echo "repo=$(jq -r '.repo // ""' $f)" >> "$GITHUB_OUTPUT"
+            {
+              echo "linux=$(jq -r '.linux // ""' "$f")"
+              echo "windows=$(jq -r '.windows // ""' "$f")"
+              echo "repo=$(jq -r '.repo // ""' "$f")"
+            } >> "$GITHUB_OUTPUT"
           fi
 
   linux:
@@ -80,6 +84,8 @@ jobs:
       - name: Run isolation probes (unprivileged)
         run: |
           ldd app/oxDesktop/oxDesktop-bin | grep -i "not found" || echo "ldd: all libraries resolved"
+          echo "--- worker mode outside the sandbox (expected to refuse) ---"
+          set +e; echo "" | timeout 20 app/oxDesktop/oxDesktop-bin --oxd-isolated-plugin-worker; echo "direct exit=$?"; set -e
           python tools/plugin_isolation_tests/harness.py app/oxDesktop Telegram/SourceFiles/extera/python
 
   windows:

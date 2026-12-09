@@ -12,7 +12,7 @@ def main():
 
     assets_dir = sys.argv[1]
     version = sys.argv[2]
-    
+
     files_hashes = {}
     lines = []
 

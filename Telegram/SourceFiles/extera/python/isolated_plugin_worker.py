@@ -274,13 +274,22 @@ def _verify_os_boundary():
                 super_options = fields[separator + 3].split(",") if len(fields) > separator + 3 else []
                 mounts[mountpoint] = (
                     fields[5].split(","), fields[separator + 1], super_options)
-        allowed_mounts = {
+        # bubblewrap's --dev binds these standard device nodes and a private
+        # devpts. /dev/tty has no controlling terminal under --new-session.
+        dev_mounts = {
+            "/dev/null", "/dev/zero", "/dev/full", "/dev/random",
+            "/dev/urandom", "/dev/tty", "/dev/pts",
+        }
+        allowed_mounts = dev_mounts | {
             "/", "/proc", "/dev", "/tmp", "/usr", "/lib", "/lib64", "/bin",
             "/runtime", "/runtime/lib", "/runtime/python", "/runtime/python311",
             "/runtime/oxd-plugin-worker", "/plugin/main.py",
         }
-        if set(mounts) - allowed_mounts:
-            raise PermissionError("worker exposes an unapproved mount")
+        unapproved = set(mounts) - allowed_mounts
+        if unapproved:
+            raise PermissionError(
+                "worker exposes an unapproved mount: %s"
+                % ", ".join(sorted(unapproved)[:16]))
         required_mounts = {
             "/", "/proc", "/dev", "/tmp", "/runtime/oxd-plugin-worker",
             "/runtime/python", "/plugin/main.py", "/runtime/python311",
@@ -291,7 +300,7 @@ def _verify_os_boundary():
             raise PermissionError("plugin entry point is not mounted read-only")
         if mounts.get("/runtime/oxd-plugin-worker", ([], "", []))[0].count("ro") != 1:
             raise PermissionError("worker executable is not mounted read-only")
-        immutable_mounts = allowed_mounts - {"/proc", "/dev", "/tmp"}
+        immutable_mounts = allowed_mounts - dev_mounts - {"/proc", "/dev", "/tmp"}
         if any("ro" not in mounts[path][0] for path in immutable_mounts if path in mounts):
             raise PermissionError("worker runtime or namespace mount is writable")
         if mounts.get("/", ([], "", []))[1] != "tmpfs" or mounts.get("/tmp", ([], "", []))[1] != "tmpfs":
@@ -299,7 +308,7 @@ def _verify_os_boundary():
         if "ro" not in mounts["/"][0]:
             raise PermissionError("worker root filesystem is writable")
         for path, (options, _, _) in mounts.items():
-            if "rw" in options and path not in ("/tmp", "/dev", "/proc"):
+            if "rw" in options and path not in dev_mounts | {"/tmp", "/dev", "/proc"}:
                 raise PermissionError("worker has an unapproved writable mount")
         for path, limit in (("/", 256 * 1024 * 1024), ("/tmp", 64 * 1024 * 1024)):
             size_options = [option for option in mounts[path][2] if option.startswith("size=")]
@@ -400,6 +409,13 @@ def main(argv=None):
         })
         return 0
     except BaseException:
+        # stderr is outside the IPC stream (the broker discards it in
+        # production), so failures before the log transport exists, such as
+        # a rejected OS boundary, stay diagnosable.
+        try:
+            traceback.print_exc(limit=12, file=sys.__stderr__)
+        except BaseException:
+            pass
         # A trace is sent through the explicit log capability. Never write
         # arbitrary plugin output into the IPC stream.
         try:

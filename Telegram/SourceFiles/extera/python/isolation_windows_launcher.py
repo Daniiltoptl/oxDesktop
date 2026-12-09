@@ -168,6 +168,9 @@ def _apis():
         (advapi32, "ConvertStringSecurityDescriptorToSecurityDescriptorW"),
         (advapi32, "GetSecurityDescriptorDacl"),
         (advapi32, "SetNamedSecurityInfoW"),
+        (advapi32, "OpenProcessToken"),
+        (advapi32, "CreateRestrictedToken"),
+        (advapi32, "CreateProcessAsUserW"),
     )
     if any(not hasattr(dll, name) for dll, name in required):
         raise WindowsIsolationUnavailable("required AppContainer/Job APIs are unavailable")
@@ -208,6 +211,9 @@ def _apis():
     kernel32.GetFinalPathNameByHandleW.argtypes = (
         wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD)
     kernel32.GetFinalPathNameByHandleW.restype = wintypes.DWORD
+    kernel32.GetLongPathNameW.argtypes = (
+        wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD)
+    kernel32.GetLongPathNameW.restype = wintypes.DWORD
     kernel32.CreateJobObjectW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR)
     kernel32.CreateJobObjectW.restype = wintypes.HANDLE
     kernel32.SetInformationJobObject.argtypes = (
@@ -222,6 +228,25 @@ def _apis():
         wintypes.BOOL, wintypes.DWORD, ctypes.c_void_p, wintypes.LPCWSTR,
         ctypes.c_void_p, ctypes.POINTER(_ProcessInformation))
     kernel32.CreateProcessW.restype = wintypes.BOOL
+    kernel32.GetCurrentProcess.argtypes = ()
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    advapi32.OpenProcessToken.argtypes = (
+        wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE))
+    advapi32.OpenProcessToken.restype = wintypes.BOOL
+    advapi32.GetTokenInformation.argtypes = (
+        wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+        ctypes.POINTER(wintypes.DWORD))
+    advapi32.GetTokenInformation.restype = wintypes.BOOL
+    advapi32.CreateRestrictedToken.argtypes = (
+        wintypes.HANDLE, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p,
+        wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p,
+        ctypes.POINTER(wintypes.HANDLE))
+    advapi32.CreateRestrictedToken.restype = wintypes.BOOL
+    advapi32.CreateProcessAsUserW.argtypes = (
+        wintypes.HANDLE, wintypes.LPCWSTR, wintypes.LPWSTR, ctypes.c_void_p,
+        ctypes.c_void_p, wintypes.BOOL, wintypes.DWORD, ctypes.c_void_p,
+        wintypes.LPCWSTR, ctypes.c_void_p, ctypes.POINTER(_ProcessInformation))
+    advapi32.CreateProcessAsUserW.restype = wintypes.BOOL
     kernel32.GetWindowsDirectoryW.argtypes = (wintypes.LPWSTR, wintypes.UINT)
     kernel32.GetWindowsDirectoryW.restype = wintypes.UINT
     kernel32.GetSystemDirectoryW.argtypes = (wintypes.LPWSTR, wintypes.UINT)
@@ -293,6 +318,35 @@ def _scan_tree(kernel32, root):
                 if len(entries) > _MAX_STAGED_FILES:
                     raise WindowsIsolationUnavailable("private worker runtime has too many entries")
     return entries
+
+
+def _long_path(kernel32, path):
+    """Expand 8.3 short components (e.g. C:\\Users\\RUNNER~1) without resolving links."""
+    size = 512
+    while size <= 32768:
+        buffer = ctypes.create_unicode_buffer(size)
+        length = kernel32.GetLongPathNameW(path, buffer, size)
+        if not length:
+            raise _win_error("GetLongPathNameW")
+        if length < size:
+            return buffer.value
+        size = length + 1
+    raise WindowsIsolationUnavailable("worker stage path exceeds Windows path limits")
+
+
+def _reject_reparse_ancestors(kernel32, path):
+    current = os.path.abspath(path)
+    while True:
+        _reject_reparse(kernel32, current)
+        parent = os.path.dirname(current)
+        if parent == current:
+            return
+        current = parent
+
+
+def _handle_value(handle):
+    """HANDLE objects and raw ints (ctypes restype HANDLE returns int) alike."""
+    return getattr(handle, "value", handle)
 
 
 def _final_path(kernel32, handle):
@@ -374,6 +428,38 @@ def read_plugin_snapshot(path, plugin_root, limit):
         kernel32.CloseHandle(root_handle)
 
 
+def _current_user_sid_string(kernel32, advapi32):
+    token = wintypes.HANDLE()
+    if not advapi32.OpenProcessToken(
+        kernel32.GetCurrentProcess(), 0x0008, ctypes.byref(token)
+    ):
+        raise _win_error("OpenProcessToken(query)")
+    try:
+        needed = wintypes.DWORD()
+        advapi32.GetTokenInformation(token, 1, None, 0, ctypes.byref(needed))
+        if not 0 < needed.value <= 4096:
+            raise WindowsIsolationUnavailable("token user size cannot be verified")
+        buffer = ctypes.create_string_buffer(needed.value)
+        if not advapi32.GetTokenInformation(
+            token, 1, buffer, needed.value, ctypes.byref(needed)
+        ):
+            raise _win_error("GetTokenInformation(TokenUser)")
+        # TOKEN_USER starts with SID_AND_ATTRIBUTES { PSID Sid; DWORD Attributes; }
+        sid = ctypes.cast(buffer, ctypes.POINTER(ctypes.c_void_p)).contents.value
+        text = wintypes.LPWSTR()
+        if not advapi32.ConvertSidToStringSidW(sid, ctypes.byref(text)):
+            raise _win_error("ConvertSidToStringSidW(user)")
+        try:
+            value = text.value
+        finally:
+            kernel32.LocalFree(text)
+        if not value or not value.startswith("S-1-"):
+            raise WindowsIsolationUnavailable("token user SID is invalid")
+        return value
+    finally:
+        kernel32.CloseHandle(token)
+
+
 def _stage_runtime(app_exe, plugin_source, appcontainer_sid, kernel32, advapi32):
     app_exe = os.path.realpath(app_exe)
     app_dir = os.path.dirname(app_exe)
@@ -407,8 +493,14 @@ def _stage_runtime(app_exe, plugin_source, appcontainer_sid, kernel32, advapi32)
     # Stage only the worker executable, its same-directory DLLs, and Python.
     stage = tempfile.mkdtemp(prefix="oxd-worker-")
     try:
-        if os.path.normcase(os.path.realpath(stage)) != os.path.normcase(os.path.abspath(stage)):
+        # TEMP often contains 8.3 short names (C:\Users\RUNNER~1, profile names
+        # with spaces); expand them before comparing with the resolved path so
+        # only real junctions/symlinks are rejected.
+        long_stage = _long_path(kernel32, os.path.abspath(stage))
+        if os.path.normcase(os.path.realpath(stage)) != os.path.normcase(long_stage):
             raise WindowsIsolationUnavailable("worker stage path traverses a reparse point")
+        _reject_reparse_ancestors(kernel32, long_stage)
+        stage = long_stage
         staged_exe = os.path.join(stage, os.path.basename(app_exe))
         shutil.copy2(app_exe, staged_exe, follow_symlinks=False)
         for name in os.listdir(app_dir):
@@ -440,9 +532,14 @@ def _stage_runtime(app_exe, plugin_source, appcontainer_sid, kernel32, advapi32)
         ):
             raise _win_error("ConvertSidToStringSidW")
         descriptor = ctypes.c_void_p()
+        # The worker runs with a LUA token in which Administrators is
+        # deny-only, and files created by an elevated client are owned by
+        # Administrators, so OWNER RIGHTS alone would not cover it. Grant the
+        # user's own SID read/execute explicitly.
+        user_sid = _current_user_sid_string(kernel32, advapi32)
         sddl = (
             "D:P(A;OICI;GA;;;SY)(A;OICI;GA;;;BA)(A;OICI;GA;;;OW)"
-            "(A;OICI;GRGX;;;%s)" % app_sid_string.value
+            "(A;OICI;GRGX;;;%s)(A;OICI;GRGX;;;%s)" % (user_sid, app_sid_string.value)
         )
         try:
             if not advapi32.ConvertStringSecurityDescriptorToSecurityDescriptorW(
@@ -610,6 +707,7 @@ def launch(app_exe, plugin_source):
     pipe_handles = []
     stdin = None
     stdout = None
+    worker_token = wintypes.HANDLE()
     try:
         stage, staged_exe = _stage_runtime(
             app_exe, plugin_source, sid, kernel32, advapi32)
@@ -692,19 +790,44 @@ def launch(app_exe, plugin_source):
             "SystemRoot": system_root,
             "WINDIR": system_root,
             "PYTHONDONTWRITEBYTECODE": "1",
+            # CreateProcessW rewrites these to the AppContainer's private
+            # Packages\<sid>\AC folders and fails with ERROR_ENVVAR_NOT_FOUND
+            # (203) when they are absent. Seed them with the private stage so
+            # no host profile path is ever placed in the block.
+            "LOCALAPPDATA": stage,
+            "TEMP": stage,
+            "TMP": stage,
         }
         env = "\0".join(
             "%s=%s" % (key, environment[key])
             for key in sorted(environment, key=str.casefold)
         ) + "\0\0"
-        if not kernel32.CreateProcessW(
-            staged_exe, command, None, None, True,
+        # Derive a non-elevated LUA token from our own: if the client runs as
+        # administrator (or UAC is off), the AppContainer must still not
+        # inherit an elevated token. A restricted version of the caller's
+        # token needs no SeAssignPrimaryTokenPrivilege.
+        own_token = wintypes.HANDLE()
+        if not advapi32.OpenProcessToken(
+            kernel32.GetCurrentProcess(), 0x0001 | 0x0002 | 0x0008,
+            ctypes.byref(own_token)
+        ):
+            raise _win_error("OpenProcessToken")
+        try:
+            if not advapi32.CreateRestrictedToken(
+                own_token, 0x1 | 0x4,  # DISABLE_MAX_PRIVILEGE | LUA_TOKEN
+                0, None, 0, None, 0, None, ctypes.byref(worker_token)
+            ):
+                raise _win_error("CreateRestrictedToken")
+        finally:
+            kernel32.CloseHandle(own_token)
+        if not advapi32.CreateProcessAsUserW(
+            worker_token, staged_exe, command, None, None, True,
             _CREATE_SUSPENDED | _CREATE_UNICODE_ENVIRONMENT
             | _EXTENDED_STARTUPINFO_PRESENT | _CREATE_NO_WINDOW,
             ctypes.create_unicode_buffer(env), stage,
             ctypes.byref(startup), ctypes.byref(process_info)
         ):
-            raise _win_error("CreateProcessW(AppContainer)")
+            raise _win_error("CreateProcessAsUserW(AppContainer)")
         if not kernel32.AssignProcessToJobObject(job, process_info.hProcess):
             raise _win_error("AssignProcessToJobObject")
         if kernel32.ResumeThread(process_info.hThread) == 0xFFFFFFFF:
@@ -714,14 +837,14 @@ def launch(app_exe, plugin_source):
         import os as _os
         stdin_fd = msvcrt.open_osfhandle(
             parent_stdin.value, _os.O_WRONLY | _os.O_BINARY)
-        pipe_handles = [handle for handle in pipe_handles if handle.value != parent_stdin.value]
+        pipe_handles = [handle for handle in pipe_handles if _handle_value(handle) != parent_stdin.value]
         try:
             stdout_fd = msvcrt.open_osfhandle(
                 parent_stdout.value, _os.O_RDONLY | _os.O_BINARY)
         except Exception:
             _os.close(stdin_fd)
             raise
-        pipe_handles = [handle for handle in pipe_handles if handle.value != parent_stdout.value]
+        pipe_handles = [handle for handle in pipe_handles if _handle_value(handle) != parent_stdout.value]
         stdin = _os.fdopen(stdin_fd, "wb", buffering=0)
         try:
             stdout = _os.fdopen(stdout_fd, "rb", buffering=0)
@@ -777,6 +900,8 @@ def launch(app_exe, plugin_source):
             shutil.rmtree(stage, ignore_errors=True)
         raise
     finally:
+        if worker_token:
+            kernel32.CloseHandle(worker_token)
         if attribute_list:
             kernel32.DeleteProcThreadAttributeList(attribute_list)
         for handle in pipe_handles:

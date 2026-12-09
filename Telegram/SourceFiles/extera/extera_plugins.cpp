@@ -46,6 +46,8 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstdio>
+#include <string>
 #include <deque>
 #include <thread>
 #include <QtCore/QDir>
@@ -118,6 +120,51 @@ std::atomic<bool> BypassFlag = false;
 std::atomic<int64> CurrentDialog = 0;
 
 #ifdef Q_OS_LINUX
+// Linux builds use RHEL 8 kernel headers (4.18), which lack the numbers of
+// newer syscalls. Without these the #ifdef blocks below silently dropped
+// them from the filter: clone3 still created threads and io_uring could
+// have bypassed the socket rules. These numbers come from the unified
+// syscall table and are the same on x86_64 and aarch64.
+#ifndef __NR_io_uring_setup
+#define __NR_io_uring_setup 425
+#endif
+#ifndef __NR_io_uring_enter
+#define __NR_io_uring_enter 426
+#endif
+#ifndef __NR_io_uring_register
+#define __NR_io_uring_register 427
+#endif
+#ifndef __NR_open_tree
+#define __NR_open_tree 428
+#endif
+#ifndef __NR_move_mount
+#define __NR_move_mount 429
+#endif
+#ifndef __NR_fsopen
+#define __NR_fsopen 430
+#endif
+#ifndef __NR_fsconfig
+#define __NR_fsconfig 431
+#endif
+#ifndef __NR_fsmount
+#define __NR_fsmount 432
+#endif
+#ifndef __NR_fspick
+#define __NR_fspick 433
+#endif
+#ifndef __NR_pidfd_open
+#define __NR_pidfd_open 434
+#endif
+#ifndef __NR_clone3
+#define __NR_clone3 435
+#endif
+#ifndef __NR_pidfd_getfd
+#define __NR_pidfd_getfd 438
+#endif
+#ifndef __NR_mount_setattr
+#define __NR_mount_setattr 442
+#endif
+
 [[nodiscard]] bool InstallWorkerSyscallFilter() {
 #if !defined(__x86_64__) && !defined(__aarch64__)
 	return false;
@@ -266,6 +313,9 @@ std::atomic<int64> CurrentDialog = 0;
 		#endif
 		#ifdef __NR_mount_setattr
 		__NR_mount_setattr,
+		#endif
+		#ifdef __NR_fspick
+		__NR_fspick,
 		#endif
 		#ifdef __NR_pidfd_open
 		__NR_pidfd_open,
@@ -1261,6 +1311,122 @@ PyObject *InitNativeModule() {
 	return m;
 }
 
+// The isolated worker leaves main() before Qt, the launcher and client
+// settings exist (cExeDir() is still empty there), so its interpreter setup
+// must use only the OS and the Python C API: no Qt, no client state.
+#ifdef Q_OS_WIN
+using WorkerPath = std::wstring;
+#define OXD_WORKER_PATH(text) L##text
+#else
+using WorkerPath = std::string;
+#define OXD_WORKER_PATH(text) text
+#endif
+
+[[nodiscard]] WorkerPath WorkerExeDir() {
+#ifdef Q_OS_WIN
+	auto buffer = std::vector<wchar_t>(32768);
+	const auto size = GetModuleFileNameW(
+		nullptr,
+		buffer.data(),
+		DWORD(buffer.size()));
+	if (!size || size >= buffer.size()) {
+		return {};
+	}
+	auto path = WorkerPath(buffer.data(), size);
+	const auto slash = path.find_last_of(L"\\/");
+#elif defined(Q_OS_LINUX)
+	char buffer[4096];
+	const auto size = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
+	if (size <= 0) {
+		return {};
+	}
+	auto path = WorkerPath(buffer, size_t(size));
+	const auto slash = path.find_last_of('/');
+#else
+	auto path = WorkerPath();
+	const auto slash = WorkerPath::npos;
+#endif
+	return (slash == WorkerPath::npos || slash == 0)
+		? WorkerPath()
+		: path.substr(0, slash + 1);
+}
+
+[[nodiscard]] bool InitWorkerInterpreter(const WorkerPath &exeDir) {
+	auto config = PyConfig();
+	// Isolated: ignore PYTHON* variables, user site-packages and the cwd.
+	PyConfig_InitIsolatedConfig(&config);
+	const auto fail = [&](PyStatus status) {
+		if (PyStatus_Exception(status)) {
+			std::fprintf(
+				stderr,
+				"oxd worker: Python init failed: %s\n",
+				status.err_msg ? status.err_msg : "unknown error");
+			PyConfig_Clear(&config);
+			return true;
+		}
+		return false;
+	};
+	auto toWide = [](const WorkerPath &value) {
+#ifdef Q_OS_WIN
+		return value;
+#else
+		auto result = std::wstring();
+		if (const auto decoded = Py_DecodeLocale(value.c_str(), nullptr)) {
+			result = decoded;
+			PyMem_RawFree(decoded);
+		}
+		return result;
+#endif
+	};
+#ifdef Q_OS_WIN
+	const auto runtime = exeDir + L"python\\";
+	const auto home = runtime;
+	const auto paths = std::vector<WorkerPath>{
+		runtime + L"python311.zip",
+		runtime + L"Lib",
+		runtime + L"DLLs",
+		runtime + L"extera",
+		runtime,
+	};
+#else
+	const auto runtime = exeDir + "python/";
+	const auto home = exeDir + "python311";
+	const auto stdlib = home + "/lib/python3.11";
+	const auto paths = std::vector<WorkerPath>{
+		home + "/lib/python311.zip",
+		stdlib,
+		stdlib + "/lib-dynload",
+		runtime + "extera",
+		runtime,
+	};
+#endif
+	const auto wideHome = toWide(home);
+	if (wideHome.empty()
+		|| fail(PyConfig_SetString(&config, &config.home, wideHome.c_str()))) {
+		return false;
+	}
+	// The worker sees only its read-only runtime: never user data or
+	// plugin folders on sys.path.
+	config.module_search_paths_set = 1;
+	for (const auto &path : paths) {
+		const auto wide = toWide(path);
+		if (wide.empty()
+			|| fail(PyWideStringList_Append(
+				&config.module_search_paths,
+				wide.c_str()))) {
+			return false;
+		}
+	}
+	config.write_bytecode = 0;
+	config.install_signal_handlers = 0;
+	config.site_import = 0;
+	if (fail(Py_InitializeFromConfig(&config))) {
+		return false;
+	}
+	PyConfig_Clear(&config);
+	return true;
+}
+
 [[nodiscard]] bool InitInterpreter(const QString &runtime) {
 	auto config = PyConfig();
 #ifdef Q_OS_WIN
@@ -1368,7 +1534,12 @@ int RunIsolatedWorker() {
                 return 77;
         }
 #endif // Q_OS_LINUX
-        if (!InitInterpreter(RuntimePath())) {
+        const auto exeDir = WorkerExeDir();
+        if (exeDir.empty()) {
+                std::fprintf(stderr, "oxd worker: executable path is unknown\n");
+                return 70;
+        }
+        if (!InitWorkerInterpreter(exeDir)) {
                 return 70;
         }
         const auto argv = PyList_New(1);

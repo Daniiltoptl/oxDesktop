@@ -28,5 +28,5 @@
 #             "oxDesktop-macos-arm64.$VERSION.dmg"
 #           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" \
 #             "oxDesktop-macos-arm64.$VERSION.dmg" --clobber
-# 
+#
 # off

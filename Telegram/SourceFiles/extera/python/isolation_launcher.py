@@ -251,15 +251,23 @@ class WorkerProcess:
         if not self._idle and time.monotonic() >= self._startup_deadline:
             self.close()
             raise IsolationUnavailable("plugin worker startup exceeded its time limit")
+        read_timeout = min(timeout, remaining)
+        if not self._idle:
+            # Never block past the on_start deadline: a plugin that sleeps in
+            # on_start must be torn down at the limit, not when it next writes.
+            read_timeout = min(read_timeout, max(0.0, self._startup_deadline - time.monotonic()))
         with self._io_lock:
             try:
-                raw = self._read_frame(min(timeout, remaining))
+                raw = self._read_frame(read_timeout)
             except (OSError, IsolationUnavailable) as error:
                 self.close()
                 raise IsolationUnavailable("plugin worker IPC read failed") from error
             if raw is None:
                 if self._read_buffer:
                     self._idle = False
+                if not self._idle and time.monotonic() >= self._startup_deadline:
+                    self.close()
+                    raise IsolationUnavailable("plugin worker startup exceeded its time limit")
                 if return_on_timeout:
                     return None
                 self.close()
@@ -482,7 +490,18 @@ def _start_windows_worker(plugin_path, plugin_root, plugin_id, capabilities, can
         while raw_ready is None and time.monotonic() < ready_deadline:
             if cancel_event is not None and cancel_event.is_set():
                 raise IsolationUnavailable("plugin worker startup was cancelled")
-            raw_ready = worker._read_frame(min(0.1, ready_deadline - time.monotonic()))
+            try:
+                raw_ready = worker._read_frame(min(0.1, ready_deadline - time.monotonic()))
+            except IsolationUnavailable:
+                exit_code = process.poll()
+                settle = time.monotonic() + 1.0
+                while exit_code is None and time.monotonic() < settle:
+                    time.sleep(0.05)
+                    exit_code = process.poll()
+                if exit_code is None:
+                    raise
+                raise IsolationUnavailable(
+                    "plugin worker exited during startup (code 0x%08X)" % (exit_code & 0xFFFFFFFF))
         if raw_ready is None:
             exit_code = process.poll()
             if exit_code is not None:

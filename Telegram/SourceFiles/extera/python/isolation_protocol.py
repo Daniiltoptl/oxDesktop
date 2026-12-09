@@ -181,8 +181,12 @@ def dispatch_capability(
     request_id = message.get("id")
     if not isinstance(request_id, int) or isinstance(request_id, bool) or request_id <= 0:
         raise ProtocolError("cannot respond to a request without a valid id")
+    # The worker SDK validates every request before sending it, so a request
+    # that fails schema validation (unknown capability, extra fields, bad
+    # args) was written past the SDK. Treat it as hostile: raise so the broker
+    # tears the worker down instead of answering and continuing to serve it.
+    message = validate_request(message)
     try:
-        message = validate_request(message)
         capability = message["capability"]
         if not plugin_id or capability not in set(allowed_capabilities):
             raise ProtocolError("capability is not granted to this plugin")

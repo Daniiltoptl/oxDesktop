@@ -118,7 +118,7 @@ jobs:
           python3 -m pip install --break-system-packages poetry || pipx install poetry || (curl -sSL --retry 5 --retry-delay 3 https://install.python-poetry.org | python3 -)
           cd Telegram/build/docker/centos_env
           poetry install
-          DOCKERFILE=$(DEBUG= LTO= poetry run gen_dockerfile)
+          DOCKERFILE=$(DEBUG="" LTO="" poetry run gen_dockerfile)
           echo "$DOCKERFILE" > Dockerfile
           rm -rf __pycache__
           DOCKERFILE_HASH=$(sha256sum Dockerfile | cut -d' ' -f1)
@@ -199,7 +199,7 @@ jobs:
             RESTORED_MB=$(du -sm .ccache 2>/dev/null | cut -f1 || echo 0)
           fi
           echo "RESTORED_CCACHE_MB=$RESTORED_MB" >> "$GITHUB_ENV"
-          echo "Restored ccache size: ${RESTORED_MB} MB" 
+          echo "Restored ccache size: ${RESTORED_MB} MB"
 
       - name: Synchronize version from version.txt
         run: python3 tools/sync_version.py
@@ -675,4 +675,3 @@ jobs:
             oxDesktop-linux-x64.*.tar.gz
             oxDesktop-linux-x64.*.AppImage
             oxDesktop-setup-linux-x64.*
-          overwrite_files: true
