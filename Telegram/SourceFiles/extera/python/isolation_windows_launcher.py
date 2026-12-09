@@ -208,6 +208,9 @@ def _apis():
     kernel32.GetFinalPathNameByHandleW.argtypes = (
         wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD)
     kernel32.GetFinalPathNameByHandleW.restype = wintypes.DWORD
+    kernel32.GetLongPathNameW.argtypes = (
+        wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD)
+    kernel32.GetLongPathNameW.restype = wintypes.DWORD
     kernel32.CreateJobObjectW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR)
     kernel32.CreateJobObjectW.restype = wintypes.HANDLE
     kernel32.SetInformationJobObject.argtypes = (
@@ -293,6 +296,30 @@ def _scan_tree(kernel32, root):
                 if len(entries) > _MAX_STAGED_FILES:
                     raise WindowsIsolationUnavailable("private worker runtime has too many entries")
     return entries
+
+
+def _long_path(kernel32, path):
+    """Expand 8.3 short components (e.g. C:\\Users\\RUNNER~1) without resolving links."""
+    size = 512
+    while size <= 32768:
+        buffer = ctypes.create_unicode_buffer(size)
+        length = kernel32.GetLongPathNameW(path, buffer, size)
+        if not length:
+            raise _win_error("GetLongPathNameW")
+        if length < size:
+            return buffer.value
+        size = length + 1
+    raise WindowsIsolationUnavailable("worker stage path exceeds Windows path limits")
+
+
+def _reject_reparse_ancestors(kernel32, path):
+    current = os.path.abspath(path)
+    while True:
+        _reject_reparse(kernel32, current)
+        parent = os.path.dirname(current)
+        if parent == current:
+            return
+        current = parent
 
 
 def _final_path(kernel32, handle):
@@ -407,8 +434,14 @@ def _stage_runtime(app_exe, plugin_source, appcontainer_sid, kernel32, advapi32)
     # Stage only the worker executable, its same-directory DLLs, and Python.
     stage = tempfile.mkdtemp(prefix="oxd-worker-")
     try:
-        if os.path.normcase(os.path.realpath(stage)) != os.path.normcase(os.path.abspath(stage)):
+        # TEMP often contains 8.3 short names (C:\Users\RUNNER~1, profile names
+        # with spaces); expand them before comparing with the resolved path so
+        # only real junctions/symlinks are rejected.
+        long_stage = _long_path(kernel32, os.path.abspath(stage))
+        if os.path.normcase(os.path.realpath(stage)) != os.path.normcase(long_stage):
             raise WindowsIsolationUnavailable("worker stage path traverses a reparse point")
+        _reject_reparse_ancestors(kernel32, long_stage)
+        stage = long_stage
         staged_exe = os.path.join(stage, os.path.basename(app_exe))
         shutil.copy2(app_exe, staged_exe, follow_symlinks=False)
         for name in os.listdir(app_dir):
