@@ -251,15 +251,23 @@ class WorkerProcess:
         if not self._idle and time.monotonic() >= self._startup_deadline:
             self.close()
             raise IsolationUnavailable("plugin worker startup exceeded its time limit")
+        read_timeout = min(timeout, remaining)
+        if not self._idle:
+            # Never block past the on_start deadline: a plugin that sleeps in
+            # on_start must be torn down at the limit, not when it next writes.
+            read_timeout = min(read_timeout, max(0.0, self._startup_deadline - time.monotonic()))
         with self._io_lock:
             try:
-                raw = self._read_frame(min(timeout, remaining))
+                raw = self._read_frame(read_timeout)
             except (OSError, IsolationUnavailable) as error:
                 self.close()
                 raise IsolationUnavailable("plugin worker IPC read failed") from error
             if raw is None:
                 if self._read_buffer:
                     self._idle = False
+                if not self._idle and time.monotonic() >= self._startup_deadline:
+                    self.close()
+                    raise IsolationUnavailable("plugin worker startup exceeded its time limit")
                 if return_on_timeout:
                     return None
                 self.close()

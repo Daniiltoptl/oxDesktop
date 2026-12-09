@@ -322,6 +322,11 @@ def _reject_reparse_ancestors(kernel32, path):
         current = parent
 
 
+def _handle_value(handle):
+    """HANDLE objects and raw ints (ctypes restype HANDLE returns int) alike."""
+    return getattr(handle, "value", handle)
+
+
 def _final_path(kernel32, handle):
     size = 512
     while size <= 32768:
@@ -754,14 +759,14 @@ def launch(app_exe, plugin_source):
         import os as _os
         stdin_fd = msvcrt.open_osfhandle(
             parent_stdin.value, _os.O_WRONLY | _os.O_BINARY)
-        pipe_handles = [handle for handle in pipe_handles if handle.value != parent_stdin.value]
+        pipe_handles = [handle for handle in pipe_handles if _handle_value(handle) != parent_stdin.value]
         try:
             stdout_fd = msvcrt.open_osfhandle(
                 parent_stdout.value, _os.O_RDONLY | _os.O_BINARY)
         except Exception:
             _os.close(stdin_fd)
             raise
-        pipe_handles = [handle for handle in pipe_handles if handle.value != parent_stdout.value]
+        pipe_handles = [handle for handle in pipe_handles if _handle_value(handle) != parent_stdout.value]
         stdin = _os.fdopen(stdin_fd, "wb", buffering=0)
         try:
             stdout = _os.fdopen(stdout_fd, "rb", buffering=0)
