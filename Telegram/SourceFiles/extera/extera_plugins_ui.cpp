@@ -560,22 +560,27 @@ void SendPluginApiRequest(
 		+ name.left(128)
 		+ u"\nUnsupported APIs:\n"_q
 		+ unsupportedMethods.left(3000);
+	const auto weak = base::make_weak(controller);
 	const auto send = [=](PeerData *peer) {
+		const auto strong = weak.get();
+		if (!strong) {
+			return;
+		}
 		if (!peer) {
-			controller->showToast(tr::lng_oxd_plugin_request_failed(tr::now));
+			strong->showToast(tr::lng_oxd_plugin_request_failed(tr::now));
 			return;
 		}
 		const auto bot = peer->asUser();
 		if (!bot || !bot->isBot()) {
-			controller->showToast(tr::lng_oxd_plugin_request_failed(tr::now));
+			strong->showToast(tr::lng_oxd_plugin_request_failed(tr::now));
 			return;
 		}
 		const auto history = session->data().history(peer);
 		auto message = Api::MessageToSend(Api::SendAction(history));
 		message.textWithTags = TextWithTags{ payload, {} };
 		session->api().sendMessage(std::move(message));
-		controller->showPeerHistory(peer);
-		controller->showToast(tr::lng_oxd_plugin_request_sent(tr::now));
+		strong->showPeerHistory(peer);
+		strong->showToast(tr::lng_oxd_plugin_request_sent(tr::now));
 	};
 	if (const auto peer = session->data().peerByUsername(u"oxsup_bot"_q)) {
 		send(peer);
@@ -592,11 +597,13 @@ void SendPluginApiRequest(
 			peerFromMTP(result.data().vpeer()));
 		if (peer) {
 			send(peer);
-		} else {
-			controller->showToast(tr::lng_oxd_plugin_request_failed(tr::now));
+		} else if (const auto strong = weak.get()) {
+			strong->showToast(tr::lng_oxd_plugin_request_failed(tr::now));
 		}
 	}).fail([=] {
-		controller->showToast(tr::lng_oxd_plugin_request_failed(tr::now));
+		if (const auto strong = weak.get()) {
+			strong->showToast(tr::lng_oxd_plugin_request_failed(tr::now));
+		}
 	}).send();
 }
 
@@ -620,11 +627,14 @@ void ShowPluginError(
 		if (!unsupportedMethods.isEmpty()) {
 			box->addButton(tr::lng_oxd_plugin_request_button(), [=] {
 				box->closeBox();
+				const auto weak = base::make_weak(controller);
 				base::call_delayed(crl::time(500), [=] {
-					SendPluginApiRequest(
-						controller,
-						name,
-						unsupportedMethods);
+					if (const auto strong = weak.get()) {
+						SendPluginApiRequest(
+							strong,
+							name,
+							unsupportedMethods);
+					}
 				});
 			});
 		}
