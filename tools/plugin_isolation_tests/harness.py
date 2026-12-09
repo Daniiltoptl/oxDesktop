@@ -76,6 +76,51 @@ def _decode_and_show(data):
 
 isolation_launcher.protocol.decode_frame = _decode_and_show
 
+# Windows diagnostics: the launcher gives the AppContainer child NUL as
+# stderr. Swap that one handle for an inheritable log file so interpreter
+# start-up errors are visible in CI. The boundary itself is unchanged: the
+# child only receives an already-open write handle.
+WIN_STDERR_LOG = None
+if IS_WINDOWS:
+    import ctypes  # noqa: E402
+    import isolation_windows_launcher as _wl  # noqa: E402
+
+    WIN_STDERR_LOG = os.path.join(tempfile.gettempdir(), "oxd_worker_stderr.log")
+    _real_apis = _wl._apis
+
+    class _Kernel32Proxy:
+        def __init__(self, real):
+            self._real = real
+
+        def __getattr__(self, name):
+            return getattr(self._real, name)
+
+        def CreateFileW(self, path, access, share, sa, disposition, flags, template):
+            if path == "NUL":
+                # CREATE_ALWAYS would truncate; OPEN_ALWAYS + append keeps history.
+                handle = self._real.CreateFileW(
+                    WIN_STDERR_LOG, 0x40000000, 3, sa, 4, flags, template)
+                self._real.SetFilePointer(ctypes.c_void_p(handle), 0, None, 2)
+                return handle
+            return self._real.CreateFileW(path, access, share, sa, disposition, flags, template)
+
+    def _apis_with_stderr_log():
+        kernel32, userenv, advapi32 = _real_apis()
+        return _Kernel32Proxy(kernel32), userenv, advapi32
+
+    _wl._apis = _apis_with_stderr_log
+
+
+def _dump_windows_stderr(label):
+    if not WIN_STDERR_LOG or not os.path.exists(WIN_STDERR_LOG):
+        return
+    with open(WIN_STDERR_LOG, "rb") as handle:
+        data = handle.read()
+    if data:
+        print("WORKER STDERR (%s):\n%s" % (label, data.decode("utf-8", "replace")[-4000:]), flush=True)
+    with open(WIN_STDERR_LOG, "wb"):
+        pass
+
 CAPS = ("host.log", "settings.get", "settings.set")
 HOME = os.path.expanduser("~")
 SECRET = os.path.join(HOME, "oxd_isolation_secret.txt")
@@ -290,6 +335,7 @@ def run_plugin(plugin_root, name, source):
     try:
         worker = isolation_launcher.start_worker(path, plugin_root, "oxd.test." + name, CAPS)
     except Exception as start_error:
+        _dump_windows_stderr(name)
         return {"name": name, "logs": logs, "exit": None,
                 "error": "start: %s: %s [%s]" % (
                     type(start_error).__name__, start_error, _last_exit()),
@@ -320,6 +366,7 @@ def run_plugin(plugin_root, name, source):
             worker.close()
         except Exception:
             pass
+    _dump_windows_stderr(name)
     return {"name": name, "logs": logs, "exit": exit_frame, "error": error,
             "settings": settings, "seconds": round(time.monotonic() - started, 2)}
 
