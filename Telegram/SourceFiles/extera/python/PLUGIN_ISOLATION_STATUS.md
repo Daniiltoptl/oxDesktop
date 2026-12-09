@@ -37,9 +37,9 @@ manager activation gated independently on both platforms. Only a standalone
 The manager brokers only the three protocol capabilities above and tears down
 the worker on disable/reload/safe mode. It does not pass `_extera`, client
 objects, generic method dispatch, plugin UI, event hooks, or arbitrary paths
-through IPC. Both platform gates remain false until their OS policies pass
-runtime negative-access and lifecycle checks; environment variables cannot
-enable them. This is not reported as full isolation support. macOS fails
+through IPC. The Linux gate is enabled after its runtime checks passed; the
+Windows gate stays false until its own runtime checks pass. Environment
+variables cannot enable either gate. This is not reported as full isolation support. macOS fails
 closed. The worker script must not be started directly; it does not
 provide containment itself.
 
@@ -68,15 +68,15 @@ settings. Lifecycle callbacks carry a per-run stop-event identity so a late
 worker cannot overwrite a restarted plugin's state, and process teardown is
 owned by one broker thread after cancellation, avoiding competing IPC readers
 or duplicate shutdown commands. The worker process close itself is idempotent
-under the IPC lock. Runtime activation is hard-gated off in source on both
-platforms until their negative-access/lifecycle checks have been run; an
-environment variable cannot enable either unverified worker.
+under the IPC lock. Runtime activation is gated in source per platform: on for Linux
+(checks passed), off for Windows until its checks pass; an environment
+variable cannot enable an unverified worker.
 
 ## Platform implementation status
 
 | Platform | Implemented pieces | Missing before support can be enabled |
 | --- | --- | --- |
-| Linux x86_64/aarch64 | The manager has a source-level bwrap launcher and versioned JSONL broker for `host.log` and plugin-scoped `settings.get/set`; strict frame/schema validation; safe source snapshot via a sealed anonymous memfd after component-by-component `openat`/`O_NOFOLLOW` checks from filesystem root through the approved plugin root, with the final entrypoint opened nonblocking before regular-file validation and rejected unless singly linked; standalone source is size-checked before metadata parsing; unshared user/PID/mount/network namespaces; bounded tmpfs root and `/tmp`; read-only runtime/system mounts and the single plugin source file; worker-side namespace/mount verification; C++ seccomp blocking network sockets, process/thread creation, exec, namespace/mount changes, io_uring and process inspection; CPU, address-space, file-size and descriptor limits; sanitized environment and bounded startup/runtime/IPC teardown. This source path has not been run on Linux, so plugin activation is hard-gated off in code. Other architectures fail closed. bwrap, user namespaces and proc namespace handles must be available. Only standalone `.py` plugins without external requirements and with synchronous `on_start(api)` are implemented. The host cannot broker UI, client actions, hooks, event callbacks, legacy Java APIs, or background threads. |
+| Linux x86_64/aarch64 | The manager has a source-level bwrap launcher and versioned JSONL broker for `host.log` and plugin-scoped `settings.get/set`; strict frame/schema validation; safe source snapshot via a sealed anonymous memfd after component-by-component `openat`/`O_NOFOLLOW` checks from filesystem root through the approved plugin root, with the final entrypoint opened nonblocking before regular-file validation and rejected unless singly linked; standalone source is size-checked before metadata parsing; unshared user/PID/mount/network namespaces; bounded tmpfs root and `/tmp`; read-only runtime/system mounts and the single plugin source file; worker-side namespace/mount verification; C++ seccomp blocking network sockets, process/thread creation, exec, namespace/mount changes, io_uring and process inspection; CPU, address-space, file-size and descriptor limits; sanitized environment and bounded startup/runtime/IPC teardown. Runtime checks pass on the packaged client (see "Linux runtime results"), so the Linux worker gate is enabled for opt-in `worker-v1` plugins. Other architectures fail closed. bwrap, user namespaces and proc namespace handles must be available. Only standalone `.py` plugins without external requirements and with synchronous `on_start(api)` are implemented. The host cannot broker UI, client actions, hooks, event callbacks, legacy Java APIs, or background threads. |
 | Windows | A source launcher creates an AppContainer profile without optional capabilities, copies the client EXE, same-directory DLLs, and Python runtime to a private per-run directory, writes one plugin snapshot beside the staged worker, applies a protected DACL granting that unique AppContainer SID read/execute, and starts `CreateProcessW` suspended with `STARTUPINFOEX` security-capabilities and an explicit anonymous-pipe handle list. The child environment is allowlisted and `SystemRoot`/`WINDIR`/`PATH` system directories come from Win32 OS path APIs rather than inherited environment values; Python bytecode writes are disabled. It assigns a Job Object with kill-on-close, active-process limit 1, and 1 GiB process-memory limit before resume. The supervisor uses bounded pipe queues and kills only its owned Job/process. Worker code verifies AppContainer, non-elevated/restricted token, optional-capability list with a fail-closed size query, active-process and memory Job policy, and resolves the staged plugin beside itself; source snapshots reject hard-linked files. | Source launcher is not run or runtime-validated on Windows; manager gate remains false. Negative checks must confirm the staged process cannot access the user profile, client install, arbitrary files, or network, and that ACL/path traversal failures abort startup. The launcher fails closed if native APIs, staging, DACL setup, process creation, or Job assignment fails. IPC uses anonymous inherited handles restricted by the process attribute handle list instead of a named-pipe endpoint; no external endpoint is exposed. Windows/macOS remain unsupported until validation and failure-path checks pass. |
 | macOS | None. | No equivalent OS profile and worker verifier. Remains gated. |
 
@@ -123,7 +123,40 @@ bounded nonzero size, then requires a successful bounded second query; query
 errors can no longer be interpreted as an empty capability list. This is
 source-reviewed only, and the platform gate remains false.
 
-## Linux runtime checks still required (not run)
+## Linux runtime results (packaged client, GitHub-hosted Ubuntu runner)
+
+`tools/plugin_isolation_tests/harness.py` via the "Plugin isolation runtime
+checks" workflow runs every case in its own worker started by the shipped
+launcher against the packaged `oxDesktop-linux-x64` build. All pass:
+
+- **Denied:** reading `$HOME`, a host secret file, `/etc/passwd`, the client
+  binary and install directory, a sibling plugin; writing to `$HOME`; seeing
+  host `/tmp` markers or host processes; TCP connect, DNS, subprocess, `fork`,
+  thread creation (`clone3` is now filtered on old kernel headers), io_uring
+  and a 2 GiB allocation. Baseline log/settings round trip works.
+- **Fail-closed inputs:** oversized (>16 MiB), hard-linked, symlinked and
+  out-of-root sources are refused before a worker starts.
+- **Hostile IPC:** raw frames written past the SDK — an unknown capability,
+  duplicate keys, NaN, a >64 KiB frame — make the broker close the worker; the
+  plugin's next request is never served. 4,096+ requests stop the worker.
+  A 16 KiB+ setting value is refused.
+- **Lifecycle:** an `on_start` exception reports failure; a plugin sleeping in
+  `on_start` is torn down at the 15 s deadline; the worker process is gone
+  after every close.
+
+Fixed while running these: namespace verification under a nested user
+namespace, a Qt-free worker interpreter init, bwrap `/dev` nodes in the mount
+allowlist, the `clone3`/io_uring/new-mount syscall numbers, the startup
+deadline (previously only checked between frames) and SDK-bypassing requests
+(previously answered with an error and kept alive).
+
+Not yet exercised at runtime: root execution, missing bwrap/user
+namespaces/memfd seals, the 256 KiB total-settings cap and Qt-thread behaviour
+in the real manager, and rapid disable/re-enable/safe mode/client exit in the
+running client. `LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED` is enabled; ordinary
+plugins still run in-process and the global `OS_LEVEL_*` flags stay false.
+
+## Linux runtime check plan (original list)
 
 1. **Filesystem:** confirm access to `$HOME`, `.ssh`, client data, neighboring
    plugin files, arbitrary `/etc`, and host `/tmp` is denied; only the single

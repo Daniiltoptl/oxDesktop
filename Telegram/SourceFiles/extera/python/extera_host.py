@@ -46,7 +46,10 @@ OS_LEVEL_PLUGIN_ISOLATION_ENABLED = False
 # Experimental worker launchers exist for Linux and Windows, but both remain
 # unreachable until their OS filesystem/network policies pass negative runtime
 # checks. An environment variable must not enable an unverified boundary.
-LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED = False
+# Linux: negative-access, hostile-IPC, fail-closed input and lifecycle checks
+# pass on the packaged client (tools/plugin_isolation_tests, see
+# PLUGIN_ISOLATION_STATUS.md). Applies only to opt-in "worker-v1" plugins.
+LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED = True
 WINDOWS_PLUGIN_WORKER_RUNTIME_VERIFIED = False
 PLUGIN_WORKER_SETTINGS_LIMIT = 256 * 1024
 
