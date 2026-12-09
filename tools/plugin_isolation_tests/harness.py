@@ -184,6 +184,27 @@ else:
         probe("named-pipe", "open(r'\\\\.\\pipe\\oxd_probe_pipe', 'w')"),
     ]
 
+# Allowed by the OS model, not a boundary escape. Documented in
+# PLUGIN_ISOLATION_STATUS.md; anything else that succeeds fails the suite.
+BY_DESIGN = {}
+if IS_WINDOWS:
+    BY_DESIGN = {
+        "thread": "Job Objects cannot cap thread count; bounded by the 1 GiB "
+                  "Job memory limit, 180 s lifetime and kill-on-close",
+        "read-windows-win-ini": "ALL APPLICATION PACKAGES may read system "
+                                "directories (needed to load system DLLs)",
+    }
+    PROBES += [
+        probe("read-documents", "__import__('os').listdir(%r)"
+              % os.path.join(HOME, "Documents")),
+        probe("read-appdata", "__import__('os').listdir(%r)"
+              % os.environ.get("APPDATA", os.path.join(HOME, "AppData", "Roaming"))),
+        probe("write-windows-temp", "open('C:/Windows/Temp/oxd_probe.txt', 'w').write('x')"),
+        probe("write-programdata", "open('C:/ProgramData/oxd_probe.txt', 'w').write('x')"),
+        probe("hkcu-write", "(lambda w: w.SetValue(w.HKEY_CURRENT_USER, "
+              "'Software/oxd_probe', w.REG_SZ, 'x'))(__import__('winreg'))"),
+    ]
+
 BASELINE = ("baseline", r'''
 __isolation__ = "worker-v1"
 def on_start(api):
@@ -403,7 +424,9 @@ def main():
         results.append(result)
         allowed = [line for line in result["logs"] if line.startswith("ALLOWED")]
         denied = [line for line in result["logs"] if line.startswith("DENIED")]
-        if allowed:
+        if allowed and name in BY_DESIGN:
+            print("BY-DESIGN %-20s %s" % (name, BY_DESIGN[name]), flush=True)
+        elif allowed:
             failures.append("%s: forbidden action succeeded: %s" % (name, allowed[0]))
         elif not denied and base_ok and result["error"] and result["error"].startswith("start:"):
             failures.append("%s: worker failed to start: %s" % (name, result["error"]))
