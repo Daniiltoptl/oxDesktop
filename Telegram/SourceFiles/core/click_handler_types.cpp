@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "core/click_handler_types.h"
 
+#include "extera/extera_config.h"
+
 #include "api/api_feed_events.h"
 #include "apiwrap.h"
 #include "base/qt/qt_key_modifiers.h"
@@ -889,7 +891,10 @@ void MonospaceClickHandler::onClick(ClickContext context) const {
 		return;
 	}
 	const auto my = context.other.value<ClickHandlerContext>();
-	if (const auto controller = my.sessionWindow.get()) {
+	const auto hideToast = Extera::Bool(u"hide_copy_toast"_q);
+	if (const auto controller = hideToast
+			? nullptr
+			: my.sessionWindow.get()) {
 		controller->showToast({
 			.text = { tr::lng_text_copied(tr::now) },
 			.iconLottie = u"toast/copy"_q,

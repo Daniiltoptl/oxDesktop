@@ -181,7 +181,9 @@ object_ptr<Ui::RpWidget> InnerWidget::setupContent(
 		return result;
 	}
 
-	if (!_savedMessages) {
+	// Streamer mode hides the own profile details (lost in the 7.5.1 sync).
+	if (!_savedMessages
+		&& !(_peer->isSelf() && Extera::Streamer::HideProfile())) {
 		AddDetailsBlocks(
 			blocks,
 			_controller,

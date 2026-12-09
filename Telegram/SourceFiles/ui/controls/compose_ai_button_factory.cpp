@@ -40,6 +40,7 @@ bool HasEnoughLinesForAi(
 		not_null<Ui::InputField*> field) {
 	if (HideAiButtonOption.value()
 		|| Extera::Bool(u"disable_telegram_ai"_q)
+		|| !Extera::Bool(u"telegram_ai_editor"_q, true)
 		|| session->data().aiComposeTones().list().empty()) {
 		return false;
 	}
