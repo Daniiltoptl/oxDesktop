@@ -1333,7 +1333,7 @@ using WorkerPath = std::string;
 		return {};
 	}
 	auto path = WorkerPath(buffer.data(), size);
-	const auto slash = path.find_last_of(L"\/");
+	const auto slash = path.find_last_of(L"\\/");
 #elif defined(Q_OS_LINUX)
 	char buffer[4096];
 	const auto size = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
