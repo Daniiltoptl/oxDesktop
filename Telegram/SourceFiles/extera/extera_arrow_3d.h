@@ -1,6 +1,6 @@
 #pragma once
 
-#include <QOpenGLWidget>
+#include <QtWidgets/QWidget>
 #include <QOpenGLFunctions>
 #include <QOpenGLBuffer>
 #include <QOpenGLShaderProgram>
@@ -9,7 +9,6 @@
 #include <QtGui/QImage>
 #include <QtGui/QMatrix4x4>
 #include <QtCore/QElapsedTimer>
-#include <QtCore/QMetaObject>
 #include <QtCore/QPointF>
 #include <QtCore/QTimer>
 
@@ -18,9 +17,17 @@
 #include <memory>
 #include <vector>
 
+class QOffscreenSurface;
+class QOpenGLContext;
+class QOpenGLFramebufferObject;
+
 namespace Extera {
 
-class Arrow3DWidget : public QOpenGLWidget, protected QOpenGLFunctions {
+// Renders the 3D arrow into an offscreen framebuffer and paints the result
+// as an image. A QOpenGLWidget child would switch the whole top-level window
+// to RHI composition and make Qt recreate its native window, which closes
+// the client on machines where D3D11 is unavailable.
+class Arrow3DWidget : public QWidget, protected QOpenGLFunctions {
 public:
 	explicit Arrow3DWidget(QWidget *parent = nullptr);
 	~Arrow3DWidget() override;
@@ -49,9 +56,6 @@ public:
 	[[nodiscard]] QSize minimumSizeHint() const override;
 
 protected:
-	void initializeGL() override;
-	void resizeGL(int w, int h) override;
-	void paintGL() override;
 	void paintEvent(QPaintEvent *event) override;
 	void showEvent(QShowEvent *event) override;
 	void hideEvent(QHideEvent *event) override;
@@ -78,6 +82,12 @@ private:
 		Tilt,
 	};
 
+	[[nodiscard]] static bool OpenGLAllowed();
+	[[nodiscard]] bool ensureGl();
+	[[nodiscard]] bool initGlResources();
+	[[nodiscard]] bool renderFrame();
+	void drawScene();
+
 	[[nodiscard]] bool loadBinObj(
 		const QString &resourcePath,
 		std::vector<Vertex> &outVertices);
@@ -95,6 +105,11 @@ private:
 	void startNextIdleAnimation();
 
 	[[nodiscard]] static QImage createEngravingMask(const QString &text);
+
+	std::unique_ptr<QOpenGLContext> _context;
+	std::unique_ptr<QOffscreenSurface> _surface;
+	std::unique_ptr<QOpenGLFramebufferObject> _fbo;
+	QImage _frame;
 
 	std::unique_ptr<QOpenGLShaderProgram> _program;
 	std::unique_ptr<QOpenGLBuffer> _vbo;
@@ -155,7 +170,6 @@ private:
 
 	QTimer _animTimer;
 	QElapsedTimer _frameClock;
-	QMetaObject::Connection _contextDestroyedConnection;
 	rpl::lifetime _lifetime;
 
 };

@@ -1,9 +1,14 @@
 #include "extera/extera_arrow_3d.h"
 
 #include "logs.h"
+#include "core/application.h"
+#include "core/core_settings.h"
+#include "ui/gl/gl_detection.h"
 #include "styles/style_basic.h"
 
 #include <QOpenGLContext>
+#include <QOpenGLFramebufferObject>
+#include <QOffscreenSurface>
 #include <QOpenGLShader>
 #include <QSurfaceFormat>
 #include <QtCore/QDataStream>
@@ -161,13 +166,7 @@ void BlurAlphaRegion(QImage &alphaImage, const QRect &region) {
 } // namespace
 
 Arrow3DWidget::Arrow3DWidget(QWidget *parent)
-: QOpenGLWidget(parent) {
-	auto fmt = format();
-	fmt.setAlphaBufferSize(8);
-	fmt.setDepthBufferSize(16);
-	fmt.setSamples(4);
-	setFormat(fmt);
-
+: QWidget(parent) {
 	setAutoFillBackground(false);
 	setAttribute(Qt::WA_OpaquePaintEvent, false);
 	setCursor(Qt::OpenHandCursor);
@@ -190,15 +189,14 @@ Arrow3DWidget::Arrow3DWidget(QWidget *parent)
 
 Arrow3DWidget::~Arrow3DWidget() {
 	_animTimer.stop();
-	if (_contextDestroyedConnection) {
-		disconnect(_contextDestroyedConnection);
-		_contextDestroyedConnection = {};
-	}
-	if (context() && context()->isValid()) {
-		makeCurrent();
+	if (_context && _surface && _context->makeCurrent(_surface.get())) {
+		_fbo.reset();
 		cleanupGL();
-		doneCurrent();
+		_context->doneCurrent();
 	}
+	_fbo.reset();
+	_surface.reset();
+	_context.reset();
 }
 
 void Arrow3DWidget::setSupporterNumber(int number) {
@@ -308,44 +306,68 @@ void Arrow3DWidget::updatePaletteColors() {
 	setNightMode(bg.lightnessF() < 0.5);
 }
 
-void Arrow3DWidget::initializeGL() {
-	_glInitialized = false;
-	_glFailed = false;
-
-	if (_contextDestroyedConnection) {
-		disconnect(_contextDestroyedConnection);
-		_contextDestroyedConnection = {};
+bool Arrow3DWidget::OpenGLAllowed() {
+	if (Ui::GL::LastCrashCheckFailed()) {
+		return false;
 	}
+	return !Core::IsAppLaunched() || !Core::App().settings().disableOpenGL();
+}
 
-	const auto ctx = context();
-	if (!ctx || !ctx->isValid()) {
-		handleGlFailure(u"OpenGL context is invalid."_q);
-		return;
-	}
-	_contextDestroyedConnection = connect(
-		ctx,
-		&QOpenGLContext::aboutToBeDestroyed,
-		this,
-		[this] {
-			makeCurrent();
-			cleanupGL();
-			doneCurrent();
-		},
-		Qt::DirectConnection);
-
-	if (QOpenGLContext::currentContext() != ctx) {
-		LOG(("Extera Arrow3DWidget fallback: rendering context is not current."));
+bool Arrow3DWidget::ensureGl() {
+	if (_glFailed) {
+		return false;
+	} else if (_glInitialized) {
+		return true;
+	} else if (!OpenGLAllowed()) {
 		_glFailed = true;
-		update();
-		return;
+		return false;
 	}
+
+	_context = std::make_unique<QOpenGLContext>();
+	auto format = QSurfaceFormat::defaultFormat();
+	format.setAlphaBufferSize(8);
+	format.setSamples(0);
+	_context->setFormat(format);
+	if (!_context->create()) {
+		handleGlFailure(u"Could not create an offscreen context."_q);
+		return false;
+	}
+	_surface = std::make_unique<QOffscreenSurface>();
+	_surface->setFormat(_context->format());
+	_surface->create();
+	if (!_surface->isValid()) {
+		handleGlFailure(u"Could not create an offscreen surface."_q);
+		return false;
+	}
+
+	const auto previous = QOpenGLContext::currentContext();
+	const auto previousSurface = previous ? previous->surface() : nullptr;
+	if (!_context->makeCurrent(_surface.get())) {
+		handleGlFailure(u"Could not make the offscreen context current."_q);
+		return false;
+	}
+	const auto ok = initGlResources();
+	_context->doneCurrent();
+	if (previous && previousSurface) {
+		previous->makeCurrent(previousSurface);
+	}
+	if (!ok) {
+		// initGlResources() already logged the reason and set _glFailed.
+		_fbo.reset();
+		_surface.reset();
+		_context.reset();
+		return false;
+	}
+	return true;
+}
+
+bool Arrow3DWidget::initGlResources() {
 	initializeOpenGLFunctions();
 	if (!hasOpenGLFeature(QOpenGLFunctions::Shaders)
-		|| !hasOpenGLFeature(QOpenGLFunctions::Buffers)) {
-		LOG(("Extera Arrow3DWidget fallback: shaders or buffers unavailable."));
-		_glFailed = true;
-		update();
-		return;
+		|| !hasOpenGLFeature(QOpenGLFunctions::Buffers)
+		|| !hasOpenGLFeature(QOpenGLFunctions::Framebuffers)) {
+		handleGlFailure(u"Shaders, buffers or framebuffers unavailable."_q);
+		return false;
 	}
 	cleanupGL();
 
@@ -353,7 +375,7 @@ void Arrow3DWidget::initializeGL() {
 	if (!loadBinObj(QString::fromLatin1(kModelResource), vertices)
 			|| vertices.empty()) {
 		handleGlFailure(u"Failed to parse extera_arrow.binobj."_q);
-		return;
+		return false;
 	}
 	_vertexCount = int(vertices.size());
 
@@ -361,7 +383,7 @@ void Arrow3DWidget::initializeGL() {
 	_vbo->setUsagePattern(QOpenGLBuffer::StaticDraw);
 	if (!_vbo->create() || !_vbo->bind()) {
 		handleGlFailure(u"Failed to allocate vertex buffer."_q);
-		return;
+		return false;
 	}
 	_vbo->allocate(
 		vertices.data(),
@@ -370,32 +392,89 @@ void Arrow3DWidget::initializeGL() {
 
 	if (!initShaders()) {
 		handleGlFailure(u"Failed to compile/link arrow shaders."_q);
-		return;
+		return false;
 	}
 	if (!initTextures()) {
 		handleGlFailure(u"Failed to initialize arrow textures."_q);
-		return;
+		return false;
 	}
 
 	_engravingDirty = true;
 	_backgroundDirty = true;
 	_glInitialized = true;
-	glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+	return true;
 }
 
-void Arrow3DWidget::resizeGL(int w, int h) {
+bool Arrow3DWidget::renderFrame() {
 	const auto dpr = devicePixelRatioF();
-	_viewportWidth = std::max(1, int(std::lround(w * dpr)));
-	_viewportHeight = std::max(1, int(std::lround(h * dpr)));
-	const auto aspect = float(std::max(1, w)) / float(std::max(1, h));
+	const auto w = std::max(1, width());
+	const auto h = std::max(1, height());
+	const auto pixelSize = QSize(
+		std::max(1, int(std::lround(w * dpr))),
+		std::max(1, int(std::lround(h * dpr))));
+
+	const auto previous = QOpenGLContext::currentContext();
+	const auto previousSurface = previous ? previous->surface() : nullptr;
+	if (!_context->makeCurrent(_surface.get())) {
+		handleGlFailure(u"Could not make the offscreen context current."_q);
+		return false;
+	}
+	const auto restore = [&] {
+		_context->doneCurrent();
+		if (previous && previousSurface) {
+			previous->makeCurrent(previousSurface);
+		}
+	};
+
+	if (!_fbo || _fbo->size() != pixelSize) {
+		_fbo.reset();
+		auto format = QOpenGLFramebufferObjectFormat();
+		format.setAttachment(QOpenGLFramebufferObject::Depth);
+		format.setSamples(0);
+		_fbo = std::make_unique<QOpenGLFramebufferObject>(pixelSize, format);
+		if (!_fbo->isValid()) {
+			_fbo.reset();
+			handleGlFailure(u"Could not create an offscreen framebuffer."_q);
+			restore();
+			return false;
+		}
+	}
+	if (!_fbo->bind()) {
+		_fbo.reset();
+		handleGlFailure(u"Could not bind the offscreen framebuffer."_q);
+		restore();
+		return false;
+	}
+
+	_viewportWidth = pixelSize.width();
+	_viewportHeight = pixelSize.height();
 	_projection.setToIdentity();
-	_projection.perspective(kFieldOfView, aspect, kZNear, kZFar);
+	_projection.perspective(
+		kFieldOfView,
+		float(w) / float(h),
+		kZNear,
+		kZFar);
+
+	drawScene();
+
+	_frame = _fbo->toImage();
+	_fbo->release();
+	if (_frame.isNull()) {
+		_fbo.reset();
+		handleGlFailure(u"Could not read the offscreen framebuffer."_q);
+		restore();
+		return false;
+	}
+	restore();
+	_frame.setDevicePixelRatio(dpr);
+	return true;
 }
 
-void Arrow3DWidget::paintGL() {
-	if (_glFailed
-			|| !_glInitialized
-			|| !_program
+void Arrow3DWidget::drawScene() {
+	glViewport(0, 0, _viewportWidth, _viewportHeight);
+	glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+	if (!_program
 			|| !_program->isLinked()
 			|| !_vbo
 			|| _vertexCount <= 0) {
@@ -409,9 +488,6 @@ void Arrow3DWidget::paintGL() {
 		uploadBackgroundTexture();
 	}
 
-	glViewport(0, 0, _viewportWidth, _viewportHeight);
-	glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	glEnable(GL_DEPTH_TEST);
 	glDisable(GL_BLEND);
 
@@ -521,20 +597,18 @@ void Arrow3DWidget::paintGL() {
 	glDisable(GL_DEPTH_TEST);
 }
 
-void Arrow3DWidget::paintEvent(QPaintEvent *event) {
-	const auto ctx = context();
-	if (_glFailed || !ctx || !ctx->isValid()) {
-		// Never let Qt paint a QOpenGLWidget without a usable context: the
-		// 3D badge dialog must fall back to the 2D arrow instead of crashing.
-		QPainter painter(this);
-		paintFallback2D(painter);
+void Arrow3DWidget::paintEvent(QPaintEvent *) {
+	auto painter = QPainter(this);
+	if (ensureGl() && renderFrame()) {
+		painter.drawImage(rect(), _frame);
 		return;
 	}
-	QOpenGLWidget::paintEvent(event);
+	// Any GL problem falls back to the 2D arrow instead of failing.
+	paintFallback2D(painter);
 }
 
 void Arrow3DWidget::showEvent(QShowEvent *event) {
-	QOpenGLWidget::showEvent(event);
+	QWidget::showEvent(event);
 	_frameClock.restart();
 	if (!_animTimer.isActive()) {
 		_animTimer.start();
@@ -543,12 +617,12 @@ void Arrow3DWidget::showEvent(QShowEvent *event) {
 
 void Arrow3DWidget::hideEvent(QHideEvent *event) {
 	_animTimer.stop();
-	QOpenGLWidget::hideEvent(event);
+	QWidget::hideEvent(event);
 }
 
 void Arrow3DWidget::mousePressEvent(QMouseEvent *event) {
 	if (event->button() != Qt::LeftButton) {
-		QOpenGLWidget::mousePressEvent(event);
+		QWidget::mousePressEvent(event);
 		return;
 	}
 	_dragging = true;
@@ -564,7 +638,7 @@ void Arrow3DWidget::mousePressEvent(QMouseEvent *event) {
 
 void Arrow3DWidget::mouseMoveEvent(QMouseEvent *event) {
 	if (!_dragging) {
-		QOpenGLWidget::mouseMoveEvent(event);
+		QWidget::mouseMoveEvent(event);
 		return;
 	}
 	const auto pos = event->position();
@@ -579,7 +653,7 @@ void Arrow3DWidget::mouseMoveEvent(QMouseEvent *event) {
 
 void Arrow3DWidget::mouseReleaseEvent(QMouseEvent *event) {
 	if (event->button() != Qt::LeftButton || !_dragging) {
-		QOpenGLWidget::mouseReleaseEvent(event);
+		QWidget::mouseReleaseEvent(event);
 		return;
 	}
 	_dragging = false;
@@ -685,9 +759,9 @@ bool Arrow3DWidget::initShaders() {
 		return false;
 	}
 
-	const auto isEs = context()
-		&& (context()->isOpenGLES()
-			|| context()->format().renderableType() == QSurfaceFormat::OpenGLES);
+	const auto isEs = _context
+		&& (_context->isOpenGLES()
+			|| _context->format().renderableType() == QSurfaceFormat::OpenGLES);
 
 	const auto preamble = QString::fromLatin1(
 		"#ifndef GL_ES\n"
@@ -817,7 +891,19 @@ void Arrow3DWidget::cleanupGL() {
 
 void Arrow3DWidget::handleGlFailure(const QString &reason) {
 	LOG(("Extera Arrow3DWidget fallback to 2D: %1").arg(reason));
-	cleanupGL();
+	if (_context && QOpenGLContext::currentContext() == _context.get()) {
+		cleanupGL();
+	} else {
+		// GL objects can only be deleted with their context current; without
+		// one, drop them and let the context teardown reclaim the memory.
+		(void)_program.release();
+		(void)_vbo.release();
+		(void)_whiteTexture.release();
+		(void)_flecksTexture.release();
+		(void)_backgroundTexture.release();
+		(void)_engravingTexture.release();
+		_glInitialized = false;
+	}
 	_glFailed = true;
 	update();
 }
