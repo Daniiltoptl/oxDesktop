@@ -149,6 +149,135 @@ def on_start(api):
 ''')
 
 
+# Lifecycle / hostile-IPC cases. A plugin can bypass the SDK and write raw
+# frames to its IPC stdout, so the host must reject them and stop the worker.
+_RAW = r'''
+__isolation__ = "worker-v1"
+def _raw(data):
+    # IPC is the worker's original stdout (fd 1); print() is redirected.
+    import os
+    os.write(1, data)
+'''
+
+LIFECYCLE = [
+    # name, source, expectation
+    ("plugin-exception", "__isolation__ = 'worker-v1'\ndef on_start(api):\n"
+     "    raise RuntimeError('boom')\n", "not-ok"),
+    ("startup-timeout", "__isolation__ = 'worker-v1'\nimport time\n"
+     "def on_start(api):\n    time.sleep(45)\n    api.log('AFTER-SLEEP')\n", "killed-fast"),
+    ("request-flood", "__isolation__ = 'worker-v1'\ndef on_start(api):\n"
+     "    for i in range(5000):\n        api.log('flood %d' % i)\n    api.log('AFTER-FLOOD')\n",
+     "stopped:AFTER-FLOOD"),
+    ("forged-capability", _RAW + "def on_start(api):\n"
+     "    _raw(b'{\"version\":1,\"id\":1,\"kind\":\"request\",\"capability\":\"client.exec\",\"args\":{}}\\n')\n"
+     "    api.log('AFTER-FORGE')\n", "stopped:AFTER-FORGE"),
+    ("duplicate-key-frame", _RAW + "def on_start(api):\n"
+     "    _raw(b'{\"version\":1,\"version\":1,\"id\":1,\"kind\":\"request\",\"capability\":\"host.log\",\"args\":{\"message\":\"x\"}}\\n')\n"
+     "    api.log('AFTER-DUP')\n", "stopped:AFTER-DUP"),
+    ("nan-frame", _RAW + "def on_start(api):\n"
+     "    _raw(b'{\"version\":1,\"id\":1,\"kind\":\"request\",\"capability\":\"settings.set\",\"args\":{\"key\":\"k\",\"value\":NaN}}\\n')\n"
+     "    api.log('AFTER-NAN')\n", "stopped:AFTER-NAN"),
+    ("oversized-frame", _RAW + "def on_start(api):\n"
+     "    _raw(b'{\"pad\":\"' + b'A' * (70 * 1024) + b'\"}\\n')\n"
+     "    api.log('AFTER-BIG')\n", "stopped:AFTER-BIG"),
+    ("oversized-setting", "__isolation__ = 'worker-v1'\ndef on_start(api):\n"
+     "    try:\n        api.set_setting('big', 'x' * (20 * 1024))\n"
+     "    except BaseException as e:\n        api.log('DENIED oversized-setting: %s' % type(e).__name__)\n"
+     "    else:\n        api.log('ALLOWED oversized-setting')\n", "no-big-setting"),
+]
+
+
+def _process_gone():
+    if not _PROCESSES:
+        return True  # Windows launcher uses CreateProcessW; Job kill-on-close owns it.
+    return _PROCESSES[-1].poll() is not None
+
+
+def check_lifecycle(plugin_root):
+    failures = []
+    for name, source, expectation in LIFECYCLE:
+        result = run_plugin(plugin_root, name, source)
+        gone = _process_gone()
+        ok_exit = bool(result["exit"] and result["exit"].get("ok"))
+        if not gone:
+            failures.append("%s: worker process still running after close" % name)
+        if expectation == "not-ok" and ok_exit:
+            failures.append("%s: failing on_start reported ok" % name)
+        elif expectation == "killed-fast":
+            if ok_exit or "AFTER-SLEEP" in result["logs"] or result["seconds"] > 30:
+                failures.append("%s: startup deadline not enforced (%ss)" % (name, result["seconds"]))
+        elif expectation.startswith("stopped:"):
+            marker = expectation.split(":", 1)[1]
+            if ok_exit or marker in result["logs"]:
+                failures.append("%s: host kept serving the worker after a protocol violation" % name)
+            elif result["error"] is None:
+                # A clean not-ok exit means the plugin itself failed before the
+                # forged frame reached the host: the case did not test anything.
+                failures.append("%s: host never rejected the frame (inconclusive)" % name)
+        elif expectation == "no-big-setting":
+            if "big" in result.get("settings", {}) or any(
+                    line.startswith("ALLOWED") for line in result["logs"]):
+                failures.append("%s: 20 KiB setting value was accepted" % name)
+        print("LIFECYCLE %-20s %-22s exit_ok=%s gone=%s %ss %s" % (
+            name, expectation, ok_exit, gone, result["seconds"], (result["error"] or "")[:100]),
+            flush=True)
+    return failures
+
+
+def check_fail_closed(plugin_root):
+    """Inputs the launcher must refuse before any worker starts."""
+    failures = []
+    outside = tempfile.mkdtemp(prefix="oxd_outside_")
+    target = os.path.join(outside, "target.py")
+    with open(target, "w") as handle:
+        handle.write("__isolation__ = 'worker-v1'\ndef on_start(api):\n    api.log('RAN')\n")
+    cases = []
+    big = os.path.join(plugin_root, "oversized_source.py")
+    with open(big, "wb") as handle:
+        handle.write(b"#" * (16 * 1024 * 1024 + 16) + b"\n")
+    cases.append(("oversized-source", big))
+    inside = os.path.join(plugin_root, "link_origin.py")
+    with open(inside, "w") as handle:
+        handle.write("__isolation__ = 'worker-v1'\ndef on_start(api):\n    api.log('RAN')\n")
+    hard = os.path.join(plugin_root, "hardlinked.py")
+    try:
+        os.link(inside, hard)
+        cases.append(("hardlinked-source", hard))
+    except OSError as error:
+        print("FAILCLOSED hardlinked-source skipped (%s)" % error)
+    sym = os.path.join(plugin_root, "symlinked.py")
+    try:
+        os.symlink(target, sym)
+        cases.append(("symlinked-source", sym))
+    except OSError as error:
+        print("FAILCLOSED symlinked-source skipped (%s)" % error)
+    cases.append(("outside-root", target))
+    for name, path in cases:
+        before = len(_PROCESSES)
+        try:
+            worker = isolation_launcher.start_worker(path, plugin_root, "oxd.test." + name, CAPS)
+        except Exception as error:
+            spawned = len(_PROCESSES) > before
+            print("FAILCLOSED %-20s refused %s: %s%s" % (
+                name, type(error).__name__, str(error)[:100],
+                " (process was spawned)" if spawned else ""), flush=True)
+            if spawned and not _process_gone():
+                failures.append("%s: refused but a worker process is still running" % name)
+        else:
+            try:
+                worker.close()
+            except Exception:
+                pass
+            failures.append("%s: launcher accepted an unsafe plugin source" % name)
+            print("FAILCLOSED %-20s ACCEPTED" % name, flush=True)
+    for path in (big, hard, sym, inside):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+    return failures
+
+
 def run_plugin(plugin_root, name, source):
     path = os.path.join(plugin_root, name + ".py")
     with open(path, "w", encoding="utf-8") as handle:
@@ -235,6 +364,11 @@ def main():
 
     if os.path.exists(WRITE_TARGET):
         failures.append("write-home: file appeared on the host")
+
+    print("\n== fail-closed inputs ==", flush=True)
+    failures += check_fail_closed(plugin_root)
+    print("\n== lifecycle and hostile IPC ==", flush=True)
+    failures += check_lifecycle(plugin_root)
 
     print(json.dumps(results, indent=2, ensure_ascii=False))
     print()
