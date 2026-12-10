@@ -205,6 +205,19 @@ constexpr auto kSaveDelay = crl::time(1000);
 	return result;
 }
 
+[[nodiscard]] const QHash<QString, QJsonValue> &DefaultsIndex() {
+	static const auto result = [] {
+		const auto &defaults = Defaults();
+		auto index = QHash<QString, QJsonValue>();
+		index.reserve(defaults.size());
+		for (auto i = defaults.constBegin(); i != defaults.constEnd(); ++i) {
+			index.insert(i.key(), i.value());
+		}
+		return index;
+	}();
+	return result;
+}
+
 } // namespace
 
 Config &Config::Instance() {
@@ -220,6 +233,7 @@ void Config::setWorkingDir(const QString &path) {
 	_path = QDir(path).filePath(u"tdata/extera.json"_q);
 	_loaded = false;
 	_values = QJsonObject();
+	_index.clear();
 	load();
 }
 
@@ -247,27 +261,38 @@ void Config::load() {
 			_values.insert(i.key(), i.value());
 		}
 	}
+	_index.clear();
+	_index.reserve(_values.size());
+	for (auto i = _values.constBegin(); i != _values.constEnd(); ++i) {
+		_index.insert(i.key(), i.value());
+	}
 }
 
 bool Config::hasKey(const QString &key) const {
-	return Defaults().contains(key);
+	return DefaultsIndex().contains(key);
 }
 
 QJsonValue Config::value(const QString &key) const {
-	const_cast<Config*>(this)->load();
-	const auto i = _values.constFind(key);
-	if (i != _values.constEnd()) {
-		return *i;
+	if (!_loaded) {
+		const_cast<Config*>(this)->load();
 	}
-	return Defaults().value(key);
+	if (_loaded) {
+		const auto i = _index.constFind(key);
+		if (i != _index.constEnd()) {
+			return *i;
+		}
+	}
+	return DefaultsIndex().value(key);
 }
 
 void Config::set(const QString &key, QJsonValue value) {
 	load();
-	if (_values.contains(key) && _values.value(key) == value) {
+	if (const auto i = _index.constFind(key)
+		; i != _index.constEnd() && *i == value) {
 		return;
 	}
 	_values.insert(key, value);
+	_index.insert(key, value);
 	if (key.startsWith(u"plugins_"_q)) {
 		saveNow();
 	} else {
@@ -401,11 +426,11 @@ bool Config::saveNow() {
 }
 
 bool IsBoolKey(const QString &key) {
-	return Defaults().value(key).isBool();
+	return DefaultsIndex().value(key).isBool();
 }
 
 bool HasKey(const QString &key) {
-	return Defaults().contains(key);
+	return DefaultsIndex().contains(key);
 }
 
 void Set(const QString &key, QJsonValue value) {
@@ -413,11 +438,7 @@ void Set(const QString &key, QJsonValue value) {
 }
 
 bool Bool(const QString &key, bool fallback) {
-	if (!Config::Instance().hasKey(key)) {
-		const auto &defaults = Defaults();
-		if (defaults.contains(key)) {
-			return defaults.value(key).toBool();
-		}
+	if (!DefaultsIndex().contains(key)) {
 		return fallback;
 	}
 	return Config::Instance().boolValue(key);
