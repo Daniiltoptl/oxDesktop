@@ -180,6 +180,12 @@ void UpdatePinned(const QString &icon) {
 
 std::vector<Variant> Variants() {
 	const auto accent = AccentColor();
+	// The window icon is built for the crash notice too, before the
+	// application and its language pack exist; tr::now needs both.
+	const auto launched = Core::IsAppLaunched();
+	const auto name = [&](auto phrase, const char *fallback) {
+		return launched ? phrase(tr::now) : QString::fromUtf8(fallback);
+	};
 	return {
 		{
 			QString(),
@@ -207,7 +213,7 @@ std::vector<Variant> Variants() {
 		},
 		{
 			u"telegram"_q,
-			tr::lng_oxd_app_icon_telegram(tr::now),
+			name(tr::lng_oxd_app_icon_telegram, "Telegram"),
 			QColor(34, 135, 203),
 			QColor(85, 190, 240),
 			Qt::white,
@@ -215,7 +221,7 @@ std::vector<Variant> Variants() {
 		},
 		{
 			u"accent"_q,
-			tr::lng_oxd_app_icon_accent(tr::now),
+			name(tr::lng_oxd_app_icon_accent, "Accent"),
 			accent,
 			Lighter(accent, 0.35),
 			Qt::white,
@@ -223,7 +229,7 @@ std::vector<Variant> Variants() {
 		},
 		{
 			u"dark"_q,
-			tr::lng_oxd_app_icon_dark(tr::now),
+			name(tr::lng_oxd_app_icon_dark, "Dark"),
 			QColor(28, 28, 32),
 			QColor(58, 58, 66),
 			QColor(255, 108, 42),
@@ -231,7 +237,7 @@ std::vector<Variant> Variants() {
 		},
 		{
 			u"light"_q,
-			tr::lng_oxd_app_icon_light(tr::now),
+			name(tr::lng_oxd_app_icon_light, "Light"),
 			QColor(240, 240, 244),
 			QColor(255, 255, 255),
 			QColor(218, 48, 24),
