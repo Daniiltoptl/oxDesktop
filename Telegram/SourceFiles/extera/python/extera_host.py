@@ -1943,6 +1943,7 @@ _METHODS = {
     "source": _source,
     "capability_lines": _capability_lines,
     "list": lambda args: [r.info() for r in _records.values()],
+    "active_count": lambda args: sum(1 for r in _records.values() if r.instance or r.worker),
     "send_hook": _send_hook,
     "settings": lambda args: _settings_items(args["id"], args.get("page")),
     "setting_changed": _setting_changed,

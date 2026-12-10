@@ -2175,6 +2175,8 @@ PRIVATE
     extera/extera_cross_send.h
     extera/extera_crash_handler.cpp
     extera/extera_crash_handler.h
+    extera/extera_memory_trim.cpp
+    extera/extera_memory_trim.h
     extera/extera_menu.cpp
     extera/extera_menu.h
     extera/extera_shot.cpp

@@ -4,6 +4,7 @@
 #include "extera/extera_config.h"
 #include "ui/style/style_core.h"
 #include "ui/image/image_prepare.h"
+#include "ui/painter.h"
 
 #include <QtGui/QImage>
 #include <QtGui/QPainter>
@@ -31,21 +32,25 @@ inline void PaintSeeThroughBand(
 	if (target.isEmpty() || source.isEmpty()) {
 		return;
 	}
-	const auto ratio = style::DevicePixelRatio();
-	auto image = QImage(
-		target.size() * ratio,
-		QImage::Format_ARGB32_Premultiplied);
-	image.setDevicePixelRatio(ratio);
+	// The band is blurred anyway: render and blur it at a quarter of its
+	// size and scale it back up. That is 16x fewer pixels to paint and blur
+	// on every scroll frame (x4 more on HiDPI), with no visible difference.
+	constexpr auto kDown = 4;
+	const auto small = QSize(
+		std::max((target.width() + kDown - 1) / kDown, 1),
+		std::max((target.height() + kDown - 1) / kDown, 1));
+	auto image = QImage(small, QImage::Format_ARGB32_Premultiplied);
 	image.fill(Qt::transparent);
 	{
 		auto q = QPainter(&image);
+		q.scale(1. / kDown, 1. / kDown);
 		list->render(&q, QPoint(), QRegion(source), QWidget::DrawChildren);
 	}
 	image = Images::BlurLargeImage(
 		std::move(image),
-		style::ConvertScale(6) * ratio);
-	image.setDevicePixelRatio(ratio);
-	p.drawImage(target.topLeft(), image);
+		std::max(style::ConvertScale(6) / kDown, 1));
+	auto hq = PainterHighQualityEnabler(p);
+	p.drawImage(QRect(target.topLeft(), target.size()), image);
 }
 
 // Paints the parts of `list` scrolled above and below `viewport` (the scroll

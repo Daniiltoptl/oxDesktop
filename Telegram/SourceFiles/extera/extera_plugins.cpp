@@ -95,6 +95,14 @@ namespace {
 
 struct State {
 	bool started = false;
+	// Python is started lazily when no plugin is installed: the runtime
+	// costs tens of MB of RAM and a GIL round trip for every new message.
+	bool deferred = false;
+	bool starting = false;
+	// Whether any plugin instance is loaded, re-read at most every 2s:
+	// with none, new messages are not serialized and sent to Python.
+	bool anyActive = true;
+	crl::time activeCheckedAt = 0;
 	bool available = false;
 	QString error;
 	PyThreadState *mainThread = nullptr;
@@ -1641,7 +1649,10 @@ int RunIsolatedWorker() {
         return exitCode;
 }
 
+void StartDeferred();
+
 bool Started() {
+	StartDeferred();
 	return Instance().started;
 }
 
@@ -1674,11 +1685,46 @@ void VerifyInstalledPlugins() {
 	}
 }
 
+[[nodiscard]] bool HasInstalledPlugins() {
+	auto dir = QDir(DataPath() + u"plugins"_q);
+	return dir.exists()
+		&& !dir.entryList(QDir::Files | QDir::NoDotAndDotDot)
+			.isEmpty();
+}
+
+void StartNow();
+
 void Start() {
 	auto &state = Instance();
 	if (state.started || !Extera::Bool(u"plugins_enabled"_q)) {
 		return;
 	}
+	if (!HasInstalledPlugins()) {
+		state.deferred = true;
+		LOG(("Plugins: no plugins installed, Python runtime start deferred."));
+		return;
+	}
+	StartNow();
+}
+
+void StartDeferred() {
+	auto &state = Instance();
+	if (!state.deferred || state.started || state.starting) {
+		return;
+	}
+	state.deferred = false;
+	if (Extera::Bool(u"plugins_enabled"_q)) {
+		StartNow();
+	}
+}
+
+void StartNow() {
+	auto &state = Instance();
+	if (state.started || state.starting) {
+		return;
+	}
+	state.starting = true;
+	const auto guard = gsl::finally([&] { state.starting = false; });
 	if (!Available()) {
 		state.error = u"Python runtime not found"_q;
 		return;
@@ -1786,7 +1832,13 @@ void Shutdown() {
 QJsonValue Call(const QString &method, const QJsonObject &args) {
 	auto &state = Instance();
 	if (!state.started) {
-		return QJsonValue();
+		// Explicit calls (plugin settings, install, metadata) come from
+		// the user: start a deferred runtime for them. Event hooks check
+		// `started` themselves and never wake it up.
+		StartDeferred();
+		if (!state.started) {
+			return QJsonValue();
+		}
 	}
 	const auto payload = QJsonDocument(args).toJson(QJsonDocument::Compact);
 	auto response = QString();
@@ -1965,9 +2017,21 @@ int ExportAll(const QString &folder) {
 	};
 }
 
+[[nodiscard]] bool AnyPluginActive() {
+	auto &state = Instance();
+	const auto now = crl::now();
+	if (!state.activeCheckedAt || now - state.activeCheckedAt > 2000) {
+		state.activeCheckedAt = now;
+		const auto value = Call(u"active_count"_q, QJsonObject());
+		// Unknown answer (older host, error): keep delivering events.
+		state.anyActive = value.isDouble() ? (value.toInt() > 0) : true;
+	}
+	return state.anyActive;
+}
+
 void NotifyNewMessage(not_null<HistoryItem*> item) {
 	auto &state = Instance();
-	if (!state.started || state.eventInFlight) {
+	if (!state.started || state.eventInFlight || !AnyPluginActive()) {
 		return;
 	}
 	const auto json = MessageToJson(item);

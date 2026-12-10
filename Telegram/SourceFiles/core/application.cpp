@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/application.h"
 #include <QtGui/QFontDatabase>
 #include "extera/extera_demo.h"
+#include "extera/extera_memory_trim.h"
 #include "extera/extera_update.h"
 #include "extera/extera_changelog.h"
 #include "extera/extera_ws_proxy.h"
@@ -636,6 +637,7 @@ void Application::run() {
 
 	Extera::StartBadges();
 	Extera::Plugins::Start();
+	Extera::MemoryTrim::Start();
 	Extera::Update::Start();
 	Extera::StartWelcome();
 	Extera::Changelog::Start();

@@ -10,6 +10,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/image/image_prepare.h"
 #include "ui/wrap/fade_wrap.h"
 
+#include "extera/extera_see_through.h"
 #include "extera/extera_utils.h"
 #include "extera/extera_bot_account.h"
 #include "extera/extera_shot.h"
@@ -12597,7 +12598,7 @@ void HistoryWidget::paintEvent(QPaintEvent *e) {
 
 	Painter p(this);
 	const auto clip = e->rect();
-	if (seeThroughBars()) {
+	if (_list && seeThroughBars()) {
 		// MD3 "Glow and Translucency": the top bars and the composer float
 		// over the chat, so the messages scrolled past the viewport edges
 		// keep showing through them, as in the mobile client.
@@ -12611,28 +12612,7 @@ void HistoryWidget::paintEvent(QPaintEvent *e) {
 			const auto source = band.translated(
 				-viewport.x(),
 				scrollTop - viewport.y());
-			// Render into an image (not through the active painter of this
-			// widget) and blur it, so the bars look like frosted glass over
-			// the messages scrolled under them.
-			const auto ratio = style::DevicePixelRatio();
-			auto image = QImage(
-				band.size() * ratio,
-				QImage::Format_ARGB32_Premultiplied);
-			image.setDevicePixelRatio(ratio);
-			image.fill(Qt::transparent);
-			{
-				auto q = QPainter(&image);
-				_list->render(
-					&q,
-					QPoint(),
-					QRegion(source),
-					QWidget::DrawChildren);
-			}
-			image = Images::BlurLargeImage(
-				std::move(image),
-				style::ConvertScale(6) * ratio);
-			image.setDevicePixelRatio(ratio);
-			p.drawImage(band.topLeft(), image);
+			Extera::PaintSeeThroughBand(p, _list.data(), band, source);
 		};
 		paintBand(QRect(0, 0, width(), viewport.y()));
 		paintBand(QRect(
