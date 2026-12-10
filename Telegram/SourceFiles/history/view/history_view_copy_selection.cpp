@@ -157,7 +157,9 @@ bool ImageTextCopy::ready() const {
 }
 
 void ImageTextCopy::start() {
-	_toast = std::make_unique<Ui::TextCopiedToastPending>(_show);
+	if (!Extera::Bool(u"hide_copy_toast"_q)) {
+		_toast = std::make_unique<Ui::TextCopiedToastPending>(_show);
+	}
 	rpl::merge(
 		_session->account().sessionChanges() | rpl::to_empty,
 		base::qt_signal_producer(
@@ -199,7 +201,7 @@ void ImageTextCopy::complete() {
 	Iv::SetRichBlocksClipboard(text, std::move(_richBlocks), _session);
 	if (_toast) {
 		_toast->finished();
-	} else {
+	} else if (!Extera::Bool(u"hide_copy_toast"_q)) {
 		Ui::ShowTextCopiedToast(_show);
 	}
 }

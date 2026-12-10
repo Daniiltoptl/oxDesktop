@@ -120,8 +120,14 @@ void ShowBox(
 		const QString &artist,
 		const QString &title,
 		int durationSec) {
+	// The lyrics arrive from the network, maybe after the window is gone.
+	const auto weak = base::make_weak(controller);
 	Fetch(artist, title, durationSec, [=](Result result) {
-		controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		const auto strong = weak.get();
+		if (!strong) {
+			return;
+		}
+		strong->show(Box([=](not_null<Ui::GenericBox*> box) {
 			const auto header = !artist.isEmpty()
 				? QString("%1 — %2").arg(artist).arg(title)
 				: title;

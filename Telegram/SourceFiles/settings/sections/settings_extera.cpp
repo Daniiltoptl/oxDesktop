@@ -2063,10 +2063,6 @@ void PartAppearance4(SectionBuilder &builder) {
 					.confirmText = tr::lng_extera_restart(),
 				}));
 			});
-		AddToggle(
-			builder,
-			u"system_emoji"_q,
-			tr::lng_extera_system_emoji());
 		AddSwitchGroup(
 			builder,
 			u"material_design"_q,
@@ -2479,7 +2475,6 @@ void PartChats5(SectionBuilder &builder) {
 				{ u"menu_copy_photo"_q, &tr::lng_extera_menu_copy_photo },
 				{ u"menu_save"_q, &tr::lng_extera_menu_save },
 				{ u"menu_repeat"_q, &tr::lng_extera_menu_repeat },
-				{ u"menu_history"_q, &tr::lng_extera_menu_history },
 				{ u"menu_details"_q, &tr::lng_extera_menu_details },
 				{ u"menu_clean_link"_q, &tr::lng_extera_menu_clean_link },
 				{ u"show_report_button"_q, &tr::lng_extera_menu_report },
@@ -2583,13 +2578,6 @@ void PartChats7(SectionBuilder &builder) {
 			tr::lng_oxd_audio_looper(),
 			{ u"loop"_q, u"audio"_q, u"clip"_q },
 			tr::lng_oxd_audio_looper_about(),
-			true);
-		AddToggle(
-			builder,
-			u"pitch_preserved_speed"_q,
-			tr::lng_oxd_pitch_preserved(),
-			{ u"speed"_q, u"pitch"_q, u"voice"_q },
-			tr::lng_oxd_pitch_preserved_about(),
 			true);
 	});
 	AddAbout(builder, tr::lng_extera_auto_pause_about());

@@ -7551,6 +7551,8 @@ const HistoryMessageEdited *Message::displayedEditBadge() const {
 
 void Message::ensureSummarizeButton() const {
 	if (data()->canBeSummarized()
+		&& !Extera::Bool(u"disable_telegram_ai"_q)
+		&& Extera::Bool(u"telegram_ai_summaries"_q, true)
 		&& (context() != Context::MediaEditor)
 		/*&& item->originalText().text.size() >= kSummarizeThreshold*/) {
 		if (!_summarize) {

@@ -59,8 +59,11 @@ void Inspect(
 	static auto *manager = new QNetworkAccessManager(qApp);
 	Extera::WsProxy::ApplyHttpProxy(manager);
 
+	// Replies can arrive after the window was closed.
+	const auto weak = base::make_weak(controller);
+
 	const auto showFailBox = [=] {
-		controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		if (const auto strong = weak.get()) strong->show(Box([=](not_null<Ui::GenericBox*> box) {
 			box->setTitle(rpl::single(u"IP: "_q + cleanIp));
 			box->addRow(object_ptr<Ui::FlatLabel>(
 				box,
@@ -99,7 +102,7 @@ void Inspect(
 			const auto as = obj.value(u"as"_q).toString();
 			const auto flag = CountryFlag(code);
 
-			controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+			if (const auto strong = weak.get()) strong->show(Box([=](not_null<Ui::GenericBox*> box) {
 				const auto header = flag.isEmpty()
 					? QString("%1 (%2)").arg(country).arg(code)
 					: QString("%1 %2 (%3)").arg(flag).arg(country).arg(code);
@@ -143,13 +146,14 @@ void Inspect(
 		const auto bytes = reply->readAll();
 		const auto doc = QJsonDocument::fromJson(bytes);
 		if (!doc.isObject()) {
+			tryFallback();
 			return;
 		}
 		const auto obj = doc.object();
 		const auto success = obj.value(u"success"_q).toBool(true);
 		if (!success) {
 			const auto msg = obj.value(u"message"_q).toString(u"IP lookup failed"_q);
-			controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+			if (const auto strong = weak.get()) strong->show(Box([=](not_null<Ui::GenericBox*> box) {
 				box->setTitle(rpl::single(u"IP: "_q + cleanIp));
 				box->addRow(object_ptr<Ui::FlatLabel>(
 					box,
@@ -174,7 +178,7 @@ void Inspect(
 		const auto tzObj = obj.value(u"timezone"_q).toObject();
 		const auto tzId = tzObj.value(u"id"_q).toString();
 
-		controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		if (const auto strong = weak.get()) strong->show(Box([=](not_null<Ui::GenericBox*> box) {
 			const auto header = flag.isEmpty()
 				? QString("%1 (%2)").arg(country).arg(code)
 				: QString("%1 %2 (%3)").arg(flag).arg(country).arg(code);

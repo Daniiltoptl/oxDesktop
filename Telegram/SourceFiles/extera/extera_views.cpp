@@ -13,6 +13,8 @@
 #include "styles/style_layers.h"
 #include "styles/style_window.h"
 
+#include <QtCore/QCoreApplication>
+#include <QtCore/QThread>
 #include <QtWidgets/QScrollBar>
 
 #include <QtCore/QJsonArray>
@@ -702,6 +704,22 @@ void ApplyUpdate(const QJsonObject &payload) {
 void EnsureMetrics() {
 	QMutexLocker lock(&MetricsMutex);
 	if (DpScale > 0.) {
+		return;
+	} else if (QThread::currentThread() != QCoreApplication::instance()->thread()) {
+		// Plugins may call ui_metrics() from their own Python threads, and
+		// windows and screens can only be read on the main thread. Answer
+		// with the scale alone; the main thread fills in the sizes.
+		const auto scale = style::ConvertScale(100) / 100.;
+		WidthPx = int(360 * scale);
+		HeightPx = int(640 * scale);
+		crl::on_main([] {
+			{
+				QMutexLocker lock(&MetricsMutex);
+				DpScale = 0.;
+			}
+			EnsureMetrics();
+		});
+		DpScale = scale;
 		return;
 	}
 	const auto window = Core::App().activePrimaryWindow();

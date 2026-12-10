@@ -453,6 +453,11 @@ void Application::run() {
 		}
 	}
 
+	if (customFontFamily.isEmpty()) {
+		// No font file of our own: keep the family chosen in settings, such
+		// as the "System fonts" toggle, which upstream applies here.
+		customFontFamily = settings().customFontFamily();
+	}
 	style::SetCustomFont(customFontFamily);
 	style::internal::StartFonts();
 

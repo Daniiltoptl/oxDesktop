@@ -462,14 +462,18 @@ void AddMessageMenuActions(
 	}, &st::menuIconCopy);
 
 	if (const auto media = item->media()) {
-		if (const auto photo = media->photo()) {
+		if (const auto photo = Bool(u"menu_copy_photo"_q)
+				? media->photo()
+				: nullptr) {
 			if (const auto image = photo->createMediaView(); image && image->loaded()) {
 				menu->addAction(tr::lng_extera_menu_copy_photo(tr::now), [=] {
 					image->setToClipboard();
 				}, &st::menuIconCopy);
 			}
 		}
-		if (const auto document = media->document()) {
+		if (const auto document = Bool(u"menu_save"_q)
+				? media->document()
+				: nullptr) {
 			const auto path = document->filepath(true);
 			if (!path.isEmpty()) {
 				menu->addAction(tr::lng_extera_menu_save(tr::now), [=] {
@@ -504,7 +508,7 @@ void AddMessageMenuActions(
 	}
 
 	const auto text = item->originalText().text;
-	if (text.contains(u"://"_q)) {
+	if (Bool(u"menu_clean_link"_q) && text.contains(u"://"_q)) {
 		const auto cleaned = Extera::CleanTextUrls(text);
 		if (cleaned != text) {
 			menu->addAction(tr::lng_extera_menu_clean_text(tr::now), [=] {
@@ -513,8 +517,15 @@ void AddMessageMenuActions(
 		}
 	}
 
-	if (item->out() && item->isRegular()) {
+	if (Bool(u"menu_repeat"_q) && item->out() && item->isRegular()) {
+		// The message can be deleted while the menu is open.
+		const auto session = &item->history()->session();
+		const auto itemId = item->fullId();
 		menu->addAction(tr::lng_extera_menu_repeat(tr::now), [=] {
+			const auto item = session->data().message(itemId);
+			if (!item) {
+				return;
+			}
 			auto action = Api::SendAction(item->history());
 			action.replyTo = item->replyTo();
 			action.generateLocal = true;
@@ -529,7 +540,7 @@ void AddMessageMenuActions(
 
 	Extera::Plugins::AddMessageMenuItems(menu, item);
 
-	if (Bool(u"menu_message_details"_q)) {
+	if (Bool(u"menu_details"_q)) {
 		const auto action = menu->addAction(
 			tr::lng_extera_menu_details(tr::now),
 			[] {},
