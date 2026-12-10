@@ -374,7 +374,89 @@ class ClassNotFoundException(Exception):
     pass
 
 
+class _DisplayMetrics:
+    def __init__(self) -> None:
+        try:
+            import android_views
+            scale = float(android_views.density())
+        except Exception:
+            scale = 2.0
+        self.density = scale
+        self.scaledDensity = scale
+        self.densityDpi = int(round(160 * scale))
+        self.xdpi = self.ydpi = float(self.densityDpi)
+        self.widthPixels = int(round(400 * scale))
+        self.heightPixels = int(round(800 * scale))
+
+
+class _Resources:
+    """Android Resources: names are kept so the ids round-trip."""
+
+    _names: Dict[int, Tuple[str, str, str]] = {}
+
+    def getIdentifier(self, name: Any, def_type: Any = None,
+                      def_package: Any = None, *args: Any) -> int:
+        text = str(name or "")
+        package = str(def_package or "org.telegram.messenger")
+        kind = str(def_type or "")
+        if ":" in text and "/" in text:
+            package, _, rest = text.partition(":")
+            kind, _, text = rest.partition("/")
+        if not text:
+            return 0
+        import zlib
+        value = 0x7F000000 | (zlib.crc32(f"{kind}/{text}".encode()) & 0xFFFFFF)
+        self._names[value] = (package, kind, text)
+        return value
+
+    def getResourceName(self, resource_id: int) -> str:
+        package, kind, name = self._names.get(int(resource_id), ("", "", ""))
+        return f"{package}:{kind}/{name}" if name else ""
+
+    def getResourceEntryName(self, resource_id: int) -> str:
+        return self._names.get(int(resource_id), ("", "", ""))[2]
+
+    def getResourceTypeName(self, resource_id: int) -> str:
+        return self._names.get(int(resource_id), ("", "", ""))[1]
+
+    def getString(self, resource_id: int, *args: Any) -> str:
+        return self.getResourceEntryName(resource_id)
+
+    def getText(self, resource_id: int, *args: Any) -> str:
+        return self.getResourceEntryName(resource_id)
+
+    def getDisplayMetrics(self) -> _DisplayMetrics:
+        return _DisplayMetrics()
+
+    def getDimension(self, resource_id: int) -> float:
+        return 0.0
+
+    def getDimensionPixelSize(self, resource_id: int) -> int:
+        return 0
+
+    def getDimensionPixelOffset(self, resource_id: int) -> int:
+        return 0
+
+    def getColor(self, resource_id: int, *args: Any) -> int:
+        return -16777216  # 0xFF000000 as a Java int
+
+    def getInteger(self, resource_id: int) -> int:
+        return 0
+
+    def getBoolean(self, resource_id: int) -> bool:
+        return False
+
+    def getDrawable(self, resource_id: int, *args: Any) -> Any:
+        return Stub(f"drawable:{self.getResourceEntryName(resource_id)}")
+
+    def getConfiguration(self) -> Any:
+        return Stub("android.content.res.Configuration")
+
+
 class _Context(Stub):
+    def getResources(self, *args: Any) -> _Resources:
+        return _Resources()
+
     def getContentResolver(self, *args: Any) -> Any:
         import oxd_picker
         return oxd_picker.ContentResolver()

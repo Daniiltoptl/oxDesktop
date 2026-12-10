@@ -11,6 +11,7 @@
 #include "data/stickers/data_stickers.h"
 #include "data/stickers/data_stickers_set.h"
 #include "main/main_session.h"
+#include "ui/widgets/shadow.h"
 #include "ui/image/image.h"
 #include "ui/text/text_entity.h"
 #include "core/application.h"
@@ -74,6 +75,13 @@
 #include <memory>
 
 namespace Extera::Plugins {
+
+void ShowPluginSettingsPage(
+	not_null<Window::SessionController*> controller,
+	const QString &id,
+	const QString &page,
+	const QString &title);
+
 namespace {
 
 enum class ThreatLevel {
@@ -237,13 +245,21 @@ void StartPluginPort(
 		tr::lng_oxd_plugin_port_prompt_copied(tr::now));
 }
 
+// page is empty for the plugin's own settings, or a path such as "/3/1"
+// for a subpage a row opens through create_sub_fragment.
 void FillSettings(
 		not_null<Ui::VerticalLayout*> container,
 		not_null<Window::SessionController*> controller,
-		const QString &id) {
-	const auto items = Call(u"settings"_q, QJsonObject{
-		{ u"id"_q, id },
-	}).toArray();
+		const QString &id,
+		const QString &page = QString()) {
+	const auto request = [=](QJsonObject args) {
+		args.insert(u"id"_q, id);
+		if (!page.isEmpty()) {
+			args.insert(u"page"_q, page);
+		}
+		return args;
+	};
+	const auto items = Call(u"settings"_q, request({})).toArray();
 	if (items.isEmpty()) {
 		auto enabled = false;
 		for (const auto &entry : Call(u"list"_q).toArray()) {
@@ -264,11 +280,10 @@ void FillSettings(
 		return;
 	}
 	const auto changed = [=](int index, QJsonValue value) {
-		Call(u"setting_changed"_q, QJsonObject{
-			{ u"id"_q, id },
+		Call(u"setting_changed"_q, request({
 			{ u"index"_q, index },
 			{ u"value"_q, value },
-		});
+		}));
 	};
 	Ui::AddSkip(container);
 	for (const auto &entry : items) {
@@ -304,8 +319,11 @@ void FillSettings(
 			Ui::AddSubsectionTitle(container, rpl::single(text));
 		} else if (kind == u"divider"_q) {
 			if (text.isEmpty()) {
-				Ui::AddSkip(container);
-				Ui::AddDivider(container);
+				// A thin separator, as on Android; the wide section divider
+				// looked like a broken grey bar inside the settings box.
+				Ui::AddSkip(container, st::settingsCheckboxesSkip);
+				container->add(object_ptr<Ui::PlainShadow>(container));
+				Ui::AddSkip(container, st::settingsCheckboxesSkip);
 			} else {
 				Ui::AddDividerText(container, rpl::single(text));
 			}
@@ -473,10 +491,13 @@ void FillSettings(
 						: st::settingsButtonNoIcon));
 			if (item.value(u"clickable"_q).toBool()) {
 				button->setClickedCallback([=] {
-					Call(u"setting_click"_q, QJsonObject{
-						{ u"id"_q, id },
+					const auto result = Call(u"setting_click"_q, request({
 						{ u"index"_q, index },
-					});
+					})).toObject();
+					const auto subpage = result.value(u"page"_q).toString();
+					if (!subpage.isEmpty()) {
+						ShowPluginSettingsPage(controller, id, subpage, text);
+					}
 				});
 			} else if (item.value(u"button"_q).toBool()) {
 				button->setDisabled(true);
@@ -1001,15 +1022,20 @@ void AddInstallIcon(
 
 } // namespace
 
-void ShowPluginSettings(
+void ShowPluginSettingsPage(
 		not_null<Window::SessionController*> controller,
-		const QString &id) {
+		const QString &id,
+		const QString &page,
+		const QString &pageTitle) {
 	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
-		auto title = id;
-		for (const auto &entry : Call(u"list"_q).toArray()) {
-			const auto info = entry.toObject();
-			if (info.value(u"id"_q).toString() == id) {
-				title = info.value(u"name"_q).toString();
+		auto title = pageTitle;
+		if (title.isEmpty()) {
+			title = id;
+			for (const auto &entry : Call(u"list"_q).toArray()) {
+				const auto info = entry.toObject();
+				if (info.value(u"id"_q).toString() == id) {
+					title = info.value(u"name"_q).toString();
+				}
 			}
 		}
 		box->setTitle(rpl::single(title));
@@ -1017,17 +1043,23 @@ void ShowPluginSettings(
 		const auto content = box->verticalLayout();
 		const auto list = content->add(
 			object_ptr<Ui::VerticalLayout>(content));
-		FillSettings(list, controller, id);
+		FillSettings(list, controller, id, page);
 		settingsChanges(
 		) | rpl::filter([=](const QString &changed) {
 			return changed == id;
 		}) | rpl::on_next([=] {
 			list->clear();
-			FillSettings(list, controller, id);
+			FillSettings(list, controller, id, page);
 			list->resizeToWidth(content->width());
 		}, box->lifetime());
 		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
-	}));
+	}), Ui::LayerOption::KeepOther);
+}
+
+void ShowPluginSettings(
+		not_null<Window::SessionController*> controller,
+		const QString &id) {
+	ShowPluginSettingsPage(controller, id, QString(), QString());
 }
 
 void FillPluginsList(
