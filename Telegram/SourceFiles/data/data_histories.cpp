@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_histories.h"
+#include "extera/extera_bot_account.h"
 #include "extera/extera_config.h"
 #include "extera/extera_ghost.h"
 
@@ -424,6 +425,9 @@ void Histories::requestDialogEntry(not_null<Data::Folder*> folder) {
 	if (_dialogFolderRequests.contains(folder)) {
 		return;
 	}
+	if (Extera::BotAccount::Is(&session())) {
+		return; // Bots have no folders.
+	}
 	_dialogFolderRequests.emplace(folder);
 
 	auto peers = QVector<MTPInputDialogPeer>(
@@ -514,6 +518,22 @@ void Histories::sendDialogRequests() {
 			}
 		}
 	};
+	if (Extera::BotAccount::Is(&session())) {
+		// messages.getPeerDialogs is BOT_METHOD_INVALID: build the entries
+		// from the locally cached messages instead.
+		auto ids = std::vector<PeerId>();
+		for (const auto &history : histories) {
+			ids.push_back(history->peer->id);
+		}
+		Extera::BotAccount::LoadDialogEntries(
+			&session(),
+			std::move(ids),
+			crl::guard(&session(), [=](const MTPmessages_PeerDialogs &r) {
+				applyPeerDialogs(r);
+				finalize();
+			}));
+		return;
+	}
 	session().api().request(MTPmessages_GetPeerDialogs(
 		MTP_vector(std::move(peers))
 	)).done([=](const MTPmessages_PeerDialogs &result) {

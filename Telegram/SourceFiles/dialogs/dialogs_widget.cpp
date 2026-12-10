@@ -11,6 +11,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_menu_icons.h"
 #include "extera/extera_update.h"
 
+#include "extera/extera_bot_account.h"
 #include "extera/extera_config.h"
 #include "extera/extera_icon_button.h"
 #include "extera/extera_icon_pack.h"
@@ -3268,7 +3269,32 @@ bool Widget::search(bool inCache, SearchRequestDelay delay) {
 		process->full = false;
 		_migratedProcess.full = false;
 		cancelSearchRequest();
-		if (inPeer) {
+		if (Extera::BotAccount::Is(&session())
+			&& _searchState.tab != ChatSearchTab::PublicPosts) {
+			// Bots can't search on the server (BOT_METHOD_INVALID), so
+			// look through the messages cached for this bot account.
+			const auto type = SearchRequestType{
+				.start = true,
+				.peer = (inPeer != nullptr),
+			};
+			process->requestId = 0;
+			process->full = true;
+			auto items = Extera::BotAccount::Search(
+				&session(),
+				_searchQuery,
+				inPeer,
+				kSearchPerPage * 5);
+			const auto generation = _searchGeneration;
+			crl::on_main(this, [=, items = std::move(items)]() mutable {
+				if (_searchGeneration != generation) {
+					return;
+				}
+				const auto count = int(items.size());
+				_inner->searchReceived(std::move(items), nullptr, type, count);
+				listScrollUpdated();
+				update();
+			});
+		} else if (inPeer) {
 			const auto topic = searchInTopic();
 			auto &histories = session().data().histories();
 			const auto type = Data::Histories::RequestType::History;
