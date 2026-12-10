@@ -612,7 +612,17 @@ void ShowPluginError(
 		const QString &name,
 		const QString &error,
 		const QString &unsupportedMethods) {
-	const auto log = error.left(128 * 1024);
+	auto text = error;
+	if (!unsupportedMethods.isEmpty()) {
+		// Some callers pass only the heading; always list the calls.
+		const auto methods = unsupportedMethods.split(
+			'\n',
+			Qt::SkipEmptyParts);
+		if (!methods.isEmpty() && !text.contains(methods.front())) {
+			text += u"\n\n\u2022 "_q + methods.join(u"\n\u2022 "_q);
+		}
+	}
+	const auto log = text.left(128 * 1024);
 	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
 		box->setTitle(rpl::single(name));
 		box->setWidth(st::exteraPluginCodeWidth);
@@ -625,7 +635,22 @@ void ShowPluginError(
 			controller->showToast(tr::lng_text_copied(tr::now));
 		});
 		if (!unsupportedMethods.isEmpty()) {
-			box->addButton(tr::lng_oxd_plugin_request_button(), [=] {
+			// A full-width button: three actions did not fit the footer.
+			const auto request = box->addRow(
+				object_ptr<Ui::RoundButton>(
+					box,
+					tr::lng_oxd_plugin_request_button(),
+					st::exteraInstallButton),
+				st::exteraInstallButtonMargin);
+			request->setFullRadius(true);
+			request->setTextTransform(
+				Ui::RoundButtonTextTransform::NoTransform);
+			box->widthValue() | rpl::on_next([=](int width) {
+				const auto margin = st::exteraInstallButtonMargin;
+				request->setFullWidth(
+					width - margin.left() - margin.right());
+			}, request->lifetime());
+			request->setClickedCallback([=] {
 				box->closeBox();
 				const auto weak = base::make_weak(controller);
 				base::call_delayed(crl::time(500), [=] {

@@ -36,6 +36,7 @@ struct MenuItem {
 
 void Start();
 void Shutdown();
+[[nodiscard]] int ExportableCount();
 int ExportAll(const QString &folder);
 int RunIsolatedWorker();
 

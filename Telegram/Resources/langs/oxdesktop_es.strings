@@ -740,7 +740,7 @@
 "lng_oxd_plugins_sort_enabled" = "Activados primero";
 "lng_oxd_plugin_unsupported_title" = "Algunas API de plugins no son compatibles";
 "lng_oxd_plugin_unsupported" = "Estas llamadas a la API no están implementadas en la versión de escritorio de oxDesktop:";
-"lng_oxd_plugin_request_button" = "? Solicitar soporte";
+"lng_oxd_plugin_request_button" = "Solicitar soporte";
 "lng_oxd_plugin_request_sent" = "Solicitud enviada a @oxsup_bot.";
 "lng_oxd_plugin_request_failed" = "No se pudo enviar la solicitud a @oxsup_bot.";
 "lng_oxd_plugin_dependencies" = "Se instalarán al activar el plugin:";

@@ -9943,6 +9943,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_oxd_chars_counter" = "Character Counter";
 "lng_oxd_no_auto_safe" = "Disable Automatic Safe Mode";
 "lng_oxd_plugins_export" = "Export Plugins";
+"lng_oxd_plugins_export_empty" = "There are no installed plugins to export yet. Install at least one plugin first.";
 "lng_oxd_plugins_exported#one" = "{count} plugin exported.";
 "lng_oxd_plugins_exported#other" = "{count} plugins exported.";
 "lng_oxd_quote_reply" = "Reply with Quote";
@@ -10425,7 +10426,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_oxd_plugins_sort_enabled" = "Enabled first";
 "lng_oxd_plugin_unsupported_title" = "Some plugin APIs are unsupported";
 "lng_oxd_plugin_unsupported" = "These API calls are not implemented in the desktop version of oxDesktop:";
-"lng_oxd_plugin_request_button" = "? Request support";
+"lng_oxd_plugin_request_button" = "Request support";
 "lng_oxd_plugin_request_sent" = "Request sent to @oxsup_bot.";
 "lng_oxd_plugin_request_failed" = "Couldn't send the request to @oxsup_bot.";
 "lng_oxd_plugin_dependencies" = "Installed when you enable the plugin:";

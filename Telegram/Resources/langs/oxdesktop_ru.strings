@@ -397,6 +397,7 @@
 "lng_oxd_name_accent_about" = "Имена отправителей окрашиваются в акцентный цвет темы вместо цветов профиля.";
 "lng_oxd_no_auto_safe" = "Отключить автоматический безопасный режим";
 "lng_oxd_plugins_export" = "Экспорт плагинов";
+"lng_oxd_plugins_export_empty" = "Пока нечего экспортировать: не установлено ни одного плагина. Сначала установите хотя бы один плагин.";
 "lng_oxd_plugins_exported#one" = "Экспортирован {count} плагин.";
 "lng_oxd_plugins_exported#few" = "Экспортировано {count} плагина.";
 "lng_oxd_plugins_exported#many" = "Экспортировано {count} плагинов.";
@@ -790,7 +791,7 @@
 "lng_oxd_plugins_sort_enabled" = "Сначала включённые";
 "lng_oxd_plugin_unsupported_title" = "Некоторые API плагина не поддерживаются";
 "lng_oxd_plugin_unsupported" = "Эти вызовы API не реализованы в десктопной версии oxDesktop:";
-"lng_oxd_plugin_request_button" = "? Запросить поддержку";
+"lng_oxd_plugin_request_button" = "Запросить поддержку";
 "lng_oxd_plugin_request_sent" = "Запрос отправлен в @oxsup_bot.";
 "lng_oxd_plugin_request_failed" = "Не удалось отправить запрос в @oxsup_bot.";
 "lng_oxd_plugin_dependencies" = "Будут установлены при включении плагина:";
