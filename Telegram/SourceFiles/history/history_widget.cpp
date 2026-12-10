@@ -5890,7 +5890,26 @@ void HistoryWidget::visibleAreaUpdated() {
 		_list->visibleAreaUpdated(scrollTop, scrollBottom);
 		controller()->floatPlayerAreaUpdated();
 		session().data().itemVisibilitiesUpdated();
+		if (seeThroughBars()) {
+			const auto viewport = _scroll->geometry();
+			update(0, 0, width(), viewport.y());
+			update(
+				0,
+				viewport.y() + viewport.height(),
+				width(),
+				height() - viewport.y() - viewport.height());
+		}
 	}
+}
+
+bool HistoryWidget::seeThroughBars() const {
+	return _list
+		&& !_list->isHidden()
+		&& !_scroll->isHidden()
+		&& !_firstLoadRequest
+		&& Extera::Bool(u"material_design"_q)
+		&& Extera::Bool(u"ox_md3_chats"_q, true)
+		&& Extera::Bool(u"ox_md3_glow"_q, true);
 }
 
 void HistoryWidget::preloadHistoryIfNeeded() {
@@ -10419,6 +10438,12 @@ void HistoryWidget::checkPinnedBarState() {
 			QPainter &p,
 			not_null<QWidget*> widget,
 			QRect target) {
+		if (seeThroughBars()) {
+			auto fill = st::historyPinnedBg->c;
+			fill.setAlpha(150);
+			p.fillRect(target, fill);
+			return;
+		}
 		Window::SectionWidget::PaintBlurredBackdrop(
 			p,
 			controller(),
@@ -12146,17 +12171,20 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 					shape.addRoundedRect(surface, radius, radius);
 					p.save();
 					p.setClipPath(shape);
-					Window::SectionWidget::PaintBlurredBackdrop(
-						p,
-						controller(),
-						this,
-						surface.toAlignedRect());
+					if (!seeThroughBars()) {
+						Window::SectionWidget::PaintBlurredBackdrop(
+							p,
+							controller(),
+							this,
+							surface.toAlignedRect());
+					}
 					p.restore();
 				}
 
 				auto fill = st::historyReplyBg->c;
-				fill.setAlpha(
-					Extera::Bool(u"ox_md3_glow"_q, true) ? 132 : 148);
+				fill.setAlpha(seeThroughBars()
+					? 214
+					: Extera::Bool(u"ox_md3_glow"_q, true) ? 132 : 148);
 				p.setBrush(fill);
 				p.drawRoundedRect(surface, radius, radius);
 
@@ -12215,17 +12243,20 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 					shape.addRoundedRect(surface, radius, radius);
 					p.save();
 					p.setClipPath(shape);
-					Window::SectionWidget::PaintBlurredBackdrop(
-						p,
-						controller(),
-						this,
-						surface.toAlignedRect());
+					if (!seeThroughBars()) {
+						Window::SectionWidget::PaintBlurredBackdrop(
+							p,
+							controller(),
+							this,
+							surface.toAlignedRect());
+					}
 					p.restore();
 				}
 
 				auto fill = st::historyComposeAreaBg->c;
-				fill.setAlpha(
-					Extera::Bool(u"ox_md3_glow"_q, true) ? 164 : 176);
+				fill.setAlpha(seeThroughBars()
+					? 214
+					: Extera::Bool(u"ox_md3_glow"_q, true) ? 164 : 176);
 				p.setBrush(fill);
 				p.drawRoundedRect(surface, radius, radius);
 
@@ -12564,6 +12595,35 @@ void HistoryWidget::paintEvent(QPaintEvent *e) {
 
 	Painter p(this);
 	const auto clip = e->rect();
+	if (seeThroughBars()) {
+		// MD3 "Glow and Translucency": the top bars and the composer float
+		// over the chat, so the messages scrolled past the viewport edges
+		// keep showing through them, as in the mobile client.
+		const auto viewport = _scroll->geometry();
+		const auto scrollTop = _scroll->scrollTop();
+		const auto paintBand = [&](QRect band) {
+			band = band.intersected(clip);
+			if (band.isEmpty()) {
+				return;
+			}
+			const auto source = band.translated(
+				-viewport.x(),
+				scrollTop - viewport.y());
+			p.save();
+			_list->render(
+				&p,
+				band.topLeft(),
+				QRegion(source),
+				QWidget::DrawChildren);
+			p.restore();
+		};
+		paintBand(QRect(0, 0, width(), viewport.y()));
+		paintBand(QRect(
+			0,
+			viewport.y() + viewport.height(),
+			width(),
+			height() - viewport.y() - viewport.height()));
+	}
 	if (_list) {
 		const auto restrictionHidden = fieldOrDisabledShown()
 			|| isRecording();

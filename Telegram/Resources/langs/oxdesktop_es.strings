@@ -314,7 +314,7 @@
 "lng_oxd_badge_perk_number_title" = "Estado numérico";
 "lng_oxd_badge_perk_number_about" = "Un número secuencial de soporte en el registro global de contribuidores.";
 "lng_oxd_badge_perk_support_title" = "Soporte al proyecto";
-"lng_oxd_badge_perk_support_about" = "Ayuda a la infraestructura del servidor TgWsProxy y al desarrollo de nuevas funciones.";
+"lng_oxd_badge_perk_support_about" = "Ayuda a pagar los servidores de oxDesktop y el desarrollo de nuevas funciones.";
 "lng_oxd_badge_details" = "Detalles de la insignia";
 "lng_oxd_badge_buy_in_bot" = "Compra una insignia en el bot";
 "lng_oxd_buy_arrow_button" = "Compra la flecha (@exteraAuthBot)";
@@ -337,7 +337,7 @@
 "lng_oxd_round_video_send" = "Enviar como video redondo";
 "lng_oxd_full_members" = "Miembros en grupos con lista oculta";
 "lng_oxd_full_members_about" = "El perfil del grupo muestra administradores y autores de mensajes cuando la lista de miembros está oculta.";
-"lng_oxd_ws_proxy" = "Bypass integrado (TgWsProxy v1.11.4)";
+"lng_oxd_ws_proxy" = "Bypass integrado (oxWsProxy)";
 "lng_oxd_round_video" = "Video Redondo";
 "lng_oxd_round_video_hint" = "Arrastra el círculo para mover el área. Usa la rueda del ratón para redimensionarla.";
 "lng_oxd_round_video_preparing" = "El video está siendo preparado para el envío.";
@@ -740,7 +740,7 @@
 "lng_oxd_plugins_sort_enabled" = "Activados primero";
 "lng_oxd_plugin_unsupported_title" = "Algunas API de plugins no son compatibles";
 "lng_oxd_plugin_unsupported" = "Estas llamadas a la API no están implementadas en la versión de escritorio de oxDesktop:";
-"lng_oxd_plugin_request_button" = "? Solicitar soporte";
+"lng_oxd_plugin_request_button" = "Solicitar soporte";
 "lng_oxd_plugin_request_sent" = "Solicitud enviada a @oxsup_bot.";
 "lng_oxd_plugin_request_failed" = "No se pudo enviar la solicitud a @oxsup_bot.";
 "lng_oxd_plugin_dependencies" = "Se instalarán al activar el plugin:";

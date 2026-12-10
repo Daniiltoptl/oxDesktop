@@ -3522,11 +3522,25 @@ void BuildPluginsEngine(SectionBuilder &builder) {
 			builder,
 			u"plugins_no_auto_safe"_q,
 			tr::lng_oxd_no_auto_safe());
+	});
+	AddAbout(builder, tr::lng_extera_plugins_safe_about());
+
+	// Export used to sit between the toggles and the safe mode note, as an
+	// icon-less row that did not line up with the rest; it has its own card.
+	builder.addSkip();
+	builder.card([&] {
 		builder.addButton({
 			.id = u"extera/plugins_export"_q,
 			.title = tr::lng_oxd_plugins_export(),
-			.st = &st::settingsButtonNoIcon,
+			.icon = { &st::exteraIconExport },
 			.onClick = [=] {
+				if (Extera::Plugins::ExportableCount() < 1) {
+					controller->show(Ui::MakeInformBox({
+						.text = tr::lng_oxd_plugins_export_empty(),
+						.title = tr::lng_oxd_plugins_export(),
+					}));
+					return;
+				}
 				FileDialog::GetFolder(
 					Core::App().getFileDialogParent(),
 					tr::lng_oxd_plugins_export(tr::now),
@@ -3541,7 +3555,6 @@ void BuildPluginsEngine(SectionBuilder &builder) {
 			},
 		});
 	});
-	AddAbout(builder, tr::lng_extera_plugins_safe_about());
 
 
 	builder.addSkip();

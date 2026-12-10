@@ -11,6 +11,8 @@
 #include "data/stickers/data_stickers.h"
 #include "data/stickers/data_stickers_set.h"
 #include "main/main_session.h"
+#include "base/flat_set.h"
+#include "ui/widgets/shadow.h"
 #include "ui/image/image.h"
 #include "ui/text/text_entity.h"
 #include "core/application.h"
@@ -67,6 +69,7 @@
 #include <QtGui/QClipboard>
 #include <QtGui/QCursor>
 #include <QtSvg/QSvgRenderer>
+#include <QtGui/QPainterPath>
 #include <QtCore/QFileInfo>
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonValue>
@@ -74,6 +77,13 @@
 #include <memory>
 
 namespace Extera::Plugins {
+
+void ShowPluginSettingsPage(
+	not_null<Window::SessionController*> controller,
+	const QString &id,
+	const QString &page,
+	const QString &title);
+
 namespace {
 
 enum class ThreatLevel {
@@ -237,13 +247,21 @@ void StartPluginPort(
 		tr::lng_oxd_plugin_port_prompt_copied(tr::now));
 }
 
+// page is empty for the plugin's own settings, or a path such as "/3/1"
+// for a subpage a row opens through create_sub_fragment.
 void FillSettings(
 		not_null<Ui::VerticalLayout*> container,
 		not_null<Window::SessionController*> controller,
-		const QString &id) {
-	const auto items = Call(u"settings"_q, QJsonObject{
-		{ u"id"_q, id },
-	}).toArray();
+		const QString &id,
+		const QString &page = QString()) {
+	const auto request = [=](QJsonObject args) {
+		args.insert(u"id"_q, id);
+		if (!page.isEmpty()) {
+			args.insert(u"page"_q, page);
+		}
+		return args;
+	};
+	const auto items = Call(u"settings"_q, request({})).toArray();
 	if (items.isEmpty()) {
 		auto enabled = false;
 		for (const auto &entry : Call(u"list"_q).toArray()) {
@@ -264,11 +282,10 @@ void FillSettings(
 		return;
 	}
 	const auto changed = [=](int index, QJsonValue value) {
-		Call(u"setting_changed"_q, QJsonObject{
-			{ u"id"_q, id },
+		Call(u"setting_changed"_q, request({
 			{ u"index"_q, index },
 			{ u"value"_q, value },
-		});
+		}));
 	};
 	Ui::AddSkip(container);
 	for (const auto &entry : items) {
@@ -304,8 +321,11 @@ void FillSettings(
 			Ui::AddSubsectionTitle(container, rpl::single(text));
 		} else if (kind == u"divider"_q) {
 			if (text.isEmpty()) {
-				Ui::AddSkip(container);
-				Ui::AddDivider(container);
+				// A thin separator, as on Android; the wide section divider
+				// looked like a broken grey bar inside the settings box.
+				Ui::AddSkip(container, st::settingsCheckboxesSkip);
+				container->add(object_ptr<Ui::PlainShadow>(container));
+				Ui::AddSkip(container, st::settingsCheckboxesSkip);
 			} else {
 				Ui::AddDividerText(container, rpl::single(text));
 			}
@@ -473,10 +493,13 @@ void FillSettings(
 						: st::settingsButtonNoIcon));
 			if (item.value(u"clickable"_q).toBool()) {
 				button->setClickedCallback([=] {
-					Call(u"setting_click"_q, QJsonObject{
-						{ u"id"_q, id },
+					const auto result = Call(u"setting_click"_q, request({
 						{ u"index"_q, index },
-					});
+					})).toObject();
+					const auto subpage = result.value(u"page"_q).toString();
+					if (!subpage.isEmpty()) {
+						ShowPluginSettingsPage(controller, id, subpage, text);
+					}
 				});
 			} else if (item.value(u"button"_q).toBool()) {
 				button->setDisabled(true);
@@ -612,7 +635,17 @@ void ShowPluginError(
 		const QString &name,
 		const QString &error,
 		const QString &unsupportedMethods) {
-	const auto log = error.left(128 * 1024);
+	auto text = error;
+	if (!unsupportedMethods.isEmpty()) {
+		// Some callers pass only the heading; always list the calls.
+		const auto methods = unsupportedMethods.split(
+			'\n',
+			Qt::SkipEmptyParts);
+		if (!methods.isEmpty() && !text.contains(methods.front())) {
+			text += u"\n\n\u2022 "_q + methods.join(u"\n\u2022 "_q);
+		}
+	}
+	const auto log = text.left(128 * 1024);
 	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
 		box->setTitle(rpl::single(name));
 		box->setWidth(st::exteraPluginCodeWidth);
@@ -625,7 +658,22 @@ void ShowPluginError(
 			controller->showToast(tr::lng_text_copied(tr::now));
 		});
 		if (!unsupportedMethods.isEmpty()) {
-			box->addButton(tr::lng_oxd_plugin_request_button(), [=] {
+			// A full-width button: three actions did not fit the footer.
+			const auto request = box->addRow(
+				object_ptr<Ui::RoundButton>(
+					box,
+					tr::lng_oxd_plugin_request_button(),
+					st::exteraInstallButton),
+				st::exteraInstallButtonMargin);
+			request->setFullRadius(true);
+			request->setTextTransform(
+				Ui::RoundButtonTextTransform::NoTransform);
+			box->widthValue() | rpl::on_next([=](int width) {
+				const auto margin = st::exteraInstallButtonMargin;
+				request->setFullWidth(
+					width - margin.left() - margin.right());
+			}, request->lifetime());
+			request->setClickedCallback([=] {
 				box->closeBox();
 				const auto weak = base::make_weak(controller);
 				base::call_delayed(crl::time(500), [=] {
@@ -976,15 +1024,118 @@ void AddInstallIcon(
 
 } // namespace
 
-void ShowPluginSettings(
+// MD3 expressive: the description starts folded into a tonal pill and
+// unfolds below it, so long descriptions no longer stretch every card.
+static void AddFoldedDescription(
+		not_null<Ui::VerticalLayout*> card,
+		const QString &id,
+		const QString &description) {
+	static auto expandedIds = base::flat_set<QString>();
+	struct State {
+		Ui::Animations::Simple arrow;
+		bool shown = false;
+	};
+	const auto toggle = card->add(
+		object_ptr<Ui::AbstractButton>(card),
+		st::exteraPluginDescriptionPadding);
+	const auto state = toggle->lifetime().make_state<State>();
+	state->shown = expandedIds.contains(id);
+	const auto font = st::semiboldFont;
+	toggle->resize(toggle->width(), font->height + 2 * st::lineWidth * 8);
+	const auto title = tr::lng_info_about_label(tr::now);
+
+	const auto wrap = card->add(
+		object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
+			card,
+			object_ptr<Ui::VerticalLayout>(card)),
+		st::exteraPluginDescriptionPadding);
+	const auto inner = wrap->entity();
+	inner->add(
+		object_ptr<Ui::FlatLabel>(
+			inner,
+			rpl::single(description),
+			st::boxLabel),
+		style::margins(14, 10, 14, 12));
+	inner->paintRequest() | rpl::on_next([=] {
+		auto p = QPainter(inner);
+		auto hq = PainterHighQualityEnabler(p);
+		p.setPen(Qt::NoPen);
+		p.setBrush(st::windowBg);
+		p.drawRoundedRect(inner->rect(), 16, 16);
+	}, inner->lifetime());
+	wrap->toggle(state->shown, anim::type::instant);
+
+	toggle->paintRequest() | rpl::on_next([=] {
+		auto p = QPainter(toggle);
+		auto hq = PainterHighQualityEnabler(p);
+		const auto rect = toggle->rect();
+		const auto radius = rect.height() / 2.;
+		auto bg = st::windowBgActive->c;
+		bg.setAlpha(toggle->isOver() ? 46 : 30);
+		p.setPen(Qt::NoPen);
+		p.setBrush(bg);
+		p.drawRoundedRect(rect, radius, radius);
+
+		p.setFont(font);
+		p.setPen(st::windowActiveTextFg);
+		const auto left = int(radius);
+		p.drawText(
+			rect.marginsRemoved({ left, 0, left, 0 }),
+			title,
+			style::al_left);
+
+		// Chevron turns from "down" to "up" while the text unfolds.
+		const auto progress = state->arrow.value(state->shown ? 1. : 0.);
+		const auto size = font->height / 3.;
+		const auto center = QPointF(
+			rect.width() - radius - size,
+			rect.height() / 2.);
+		p.save();
+		p.translate(center);
+		p.rotate(180. * progress);
+		auto pen = QPen(st::windowActiveTextFg->c, style::ConvertScaleExact(1.6));
+		pen.setCapStyle(Qt::RoundCap);
+		pen.setJoinStyle(Qt::RoundJoin);
+		p.setPen(pen);
+		p.setBrush(Qt::NoBrush);
+		auto path = QPainterPath();
+		path.moveTo(-size, -size / 2.);
+		path.lineTo(0, size / 2.);
+		path.lineTo(size, -size / 2.);
+		p.drawPath(path);
+		p.restore();
+	}, toggle->lifetime());
+
+	toggle->setClickedCallback([=] {
+		state->shown = !state->shown;
+		if (state->shown) {
+			expandedIds.emplace(id);
+		} else {
+			expandedIds.remove(id);
+		}
+		state->arrow.start(
+			[=] { toggle->update(); },
+			state->shown ? 0. : 1.,
+			state->shown ? 1. : 0.,
+			st::slideWrapDuration);
+		wrap->toggle(state->shown, anim::type::normal);
+	});
+}
+
+void ShowPluginSettingsPage(
 		not_null<Window::SessionController*> controller,
-		const QString &id) {
+		const QString &id,
+		const QString &page,
+		const QString &pageTitle) {
 	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
-		auto title = id;
-		for (const auto &entry : Call(u"list"_q).toArray()) {
-			const auto info = entry.toObject();
-			if (info.value(u"id"_q).toString() == id) {
-				title = info.value(u"name"_q).toString();
+		auto title = pageTitle;
+		if (title.isEmpty()) {
+			title = id;
+			for (const auto &entry : Call(u"list"_q).toArray()) {
+				const auto info = entry.toObject();
+				if (info.value(u"id"_q).toString() == id) {
+					title = info.value(u"name"_q).toString();
+				}
 			}
 		}
 		box->setTitle(rpl::single(title));
@@ -992,17 +1143,23 @@ void ShowPluginSettings(
 		const auto content = box->verticalLayout();
 		const auto list = content->add(
 			object_ptr<Ui::VerticalLayout>(content));
-		FillSettings(list, controller, id);
+		FillSettings(list, controller, id, page);
 		settingsChanges(
 		) | rpl::filter([=](const QString &changed) {
 			return changed == id;
 		}) | rpl::on_next([=] {
 			list->clear();
-			FillSettings(list, controller, id);
+			FillSettings(list, controller, id, page);
 			list->resizeToWidth(content->width());
 		}, box->lifetime());
 		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
-	}));
+	}), Ui::LayerOption::KeepOther);
+}
+
+void ShowPluginSettings(
+		not_null<Window::SessionController*> controller,
+		const QString &id) {
+	ShowPluginSettingsPage(controller, id, QString(), QString());
 }
 
 void FillPluginsList(
@@ -1196,12 +1353,16 @@ void FillPluginsList(
 			}, icon->lifetime());
 			const auto description = info.value(u"description"_q).toString();
 			if (!description.isEmpty() && !Bool(u"plugins_compact_view"_q)) {
-				card->add(
-					object_ptr<Ui::FlatLabel>(
-						card,
-						rpl::single(description),
-						st::boxLabel),
-					st::exteraPluginDescriptionPadding);
+				if (Extera::Bool(u"material_design"_q)) {
+					AddFoldedDescription(card, id, description);
+				} else {
+					card->add(
+						object_ptr<Ui::FlatLabel>(
+							card,
+							rpl::single(description),
+							st::boxLabel),
+						st::exteraPluginDescriptionPadding);
+				}
 			}
 			const auto rawError = info.value(u"error"_q).toString();
 			const auto error = LocalizedPluginError(rawError);

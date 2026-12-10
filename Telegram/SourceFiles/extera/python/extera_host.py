@@ -1166,23 +1166,54 @@ def _send_hook(args):
     return result
 
 
-def _settings_items(plugin_id):
+def _page_source_items(record, plugin_id, page):
+    """Items of a settings page: create_settings() for the root, otherwise
+    create_sub_fragment() of the row the page path ends with."""
+    import ui.settings as settings
+    if not page:
+        settings.unregister_pages(plugin_id)
+        return record.instance.create_settings() or []
+    parent, _, index = page.rpartition("/")
+    parent_key = settings.page_key(plugin_id, parent)
+    if parent_key not in settings._registered:
+        settings.register_items(
+            parent_key, _page_source_items(record, plugin_id, parent))
+    item = settings.find_item(parent_key, int(index))
+    create = getattr(item, "create_sub_fragment", None)
+    return (create() or []) if callable(create) else []
+
+
+def _settings_items(plugin_id, page=None):
     record = _records.get(plugin_id)
     if not record or not record.instance:
         return []
     import ui.settings as settings
     try:
         with _plugin_context(plugin_id):
-            items = record.instance.create_settings() or []
+            items = _page_source_items(record, plugin_id, page or "")
+            flat = settings.register_items(
+                settings.page_key(plugin_id, page), items)
     except Exception:
         _disable_after_crash(record, "settings creation")
         return []
-    flat = settings.register_items(plugin_id, items)
     result = []
     for index, item in enumerate(flat):
-        data = settings.describe(item, index)
+        try:
+            with _plugin_context(plugin_id):
+                data = settings.describe(item, index)
+        except Exception as error:
+            # One broken row (for example a Java-only view) must not take
+            # the page or the client down with it.
+            log(f"settings row {index} of {plugin_id} failed: {error!r}")
+            data = {
+                "index": index,
+                "kind": "unsupported",
+                "api": type(item).__name__,
+                "text": "",
+            }
         if data is None:
             continue
+        data = settings.json_safe(data)
         unsupported_api = data.get("api")
         if unsupported_api and unsupported_api not in record.unsupported:
             if len(record.unsupported) < 64:
@@ -1652,7 +1683,8 @@ def _set_enabled(args):
 def _setting_changed(args):
     import ui.settings as settings
     plugin_id = args["id"]
-    item = settings.find_item(plugin_id, args["index"])
+    item = settings.find_item(
+        settings.page_key(plugin_id, args.get("page")), args["index"])
     if item is None:
         return False
     key = getattr(item, "key", None)
@@ -1676,13 +1708,21 @@ def _setting_changed(args):
 def _setting_click(args):
     import ui.settings as settings
     plugin_id = args["id"]
-    item = settings.find_item(plugin_id, args["index"])
+    page = args.get("page") or ""
+    item = settings.find_item(settings.page_key(plugin_id, page), args["index"])
     if item is None:
         return False
     if args.get("long"):
         callback = getattr(item, "on_long_click", None)
     else:
-        callback = getattr(item, "on_click", None) or getattr(item, "on_long_click", None)
+        callback = getattr(item, "on_click", None)
+        if callback is None and type(item).__name__.lower() == "custom":
+            callback = settings._custom_click(item)
+        if callback is None and callable(getattr(item, "create_sub_fragment", None)):
+            # The UI opens the subpage itself; tell it which one.
+            return {"page": f"{page}/{args['index']}"}
+        if callback is None:
+            callback = getattr(item, "on_long_click", None)
     if not callback:
         return False
     try:
@@ -1882,7 +1922,7 @@ _METHODS = {
     "capability_lines": _capability_lines,
     "list": lambda args: [r.info() for r in _records.values()],
     "send_hook": _send_hook,
-    "settings": lambda args: _settings_items(args["id"]),
+    "settings": lambda args: _settings_items(args["id"], args.get("page")),
     "setting_changed": _setting_changed,
     "setting_click": _setting_click,
     "alert_click": _alert_click,

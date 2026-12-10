@@ -49,7 +49,7 @@
 "lng_oxd_plugin_os_isolation_unavailable" = "Плагіны выконваюцца ў працэсе кліента. Абмежаванні Python не з'яўляюцца сістэмнай мяжой бяспекі; ізаляцыя ў асобным працэсе пакуль недаступная.";
 "lng_oxd_plugin_unsupported_title" = "Некаторыя API плагінаў не падтрымліваюцца";
 "lng_oxd_plugin_unsupported" = "Гэтыя выклікі API не рэалізаваныя ў настольнай версіі oxDesktop:";
-"lng_oxd_plugin_request_button" = "? Запытаць падтрымку";
+"lng_oxd_plugin_request_button" = "Запытаць падтрымку";
 "lng_oxd_plugin_request_sent" = "Запыт адпраўлены ў @oxsup_bot.";
 "lng_oxd_plugin_request_failed" = "Не атрымалася адправіць запыт у @oxsup_bot.";
 "lng_oxd_plugin_dependencies" = "Будуць усталяваныя пры ўключэнні плагіна:";

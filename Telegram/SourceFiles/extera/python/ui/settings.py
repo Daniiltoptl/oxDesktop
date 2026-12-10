@@ -279,20 +279,65 @@ class SimpleSettingFactory:
 PluginItemFactory = SimpleSettingFactory
 
 
-def _flatten_items(items: List[Any]) -> List[Any]:
+# A settings page never needs more rows than this. The limit stops a plugin
+# that returns an endless iterator (or a Java-backed list stub) from hanging
+# or exhausting memory inside the client.
+MAX_SETTINGS_ITEMS = 1000
+_MAX_CATEGORY_DEPTH = 8
+
+
+def _take_items(items: Any, limit: int) -> List[Any]:
+    if items is None:
+        return []
+    if isinstance(items, (str, bytes)) or not hasattr(items, "__iter__"):
+        return [items]
+    import itertools
+    return list(itertools.islice(iter(items), max(0, limit)))
+
+
+def _flatten_items(items: List[Any], depth: int = 0, seen=None) -> List[Any]:
+    seen = set() if seen is None else seen
     flat = []
     for it in items:
+        if len(flat) >= MAX_SETTINGS_ITEMS:
+            break
         if type(it).__name__.lower() == "category":
-            flat.append(Header(it.text))
-            if hasattr(it, "items") and isinstance(it.items, (list, tuple)):
-                flat.extend(_flatten_items(it.items))
+            if id(it) in seen or depth >= _MAX_CATEGORY_DEPTH:
+                continue
+            seen.add(id(it))
+            flat.append(Header(getattr(it, "text", "")))
+            children = getattr(it, "items", None)
+            if isinstance(children, (list, tuple)):
+                flat.extend(_flatten_items(
+                    _take_items(children, MAX_SETTINGS_ITEMS - len(flat)),
+                    depth + 1,
+                    seen))
         else:
             flat.append(it)
-    return flat
+    return flat[:MAX_SETTINGS_ITEMS]
 
 
 def flatten_items(items: List[Any]) -> List[Any]:
-    return _flatten_items(list(items or []))
+    return _flatten_items(_take_items(items, MAX_SETTINGS_ITEMS))
+
+
+def json_safe(value: Any, depth: int = 0) -> Any:
+    """Plain JSON value for the C++ UI: Java stubs and other objects become
+    text, so one odd field cannot break the whole settings page."""
+    if value is None or isinstance(value, (bool, int, float, str)):
+        if isinstance(value, float) and value != value:
+            return 0.0
+        return value
+    if depth > 4:
+        return str(value)
+    if isinstance(value, dict):
+        return {str(k): json_safe(v, depth + 1) for k, v in list(value.items())[:256]}
+    if isinstance(value, (list, tuple)):
+        return [json_safe(v, depth + 1) for v in list(value)[:256]]
+    try:
+        return str(value)
+    except Exception:
+        return ""
 
 
 def register_items(plugin_id: str, items: List[Any]) -> List[Any]:
@@ -338,6 +383,11 @@ def unregister_items(plugin_id: str):
     _registered.pop(plugin_id, None)
 
 
+def unregister_pages(plugin_id: str):
+    for key in [k for k in _registered if k.startswith(plugin_id + "#")]:
+        _registered.pop(key, None)
+
+
 def find_item(plugin_id: str, index: int) -> Optional[Any]:
     items = _registered.get(plugin_id, [])
     if 0 <= index < len(items):
@@ -345,29 +395,56 @@ def find_item(plugin_id: str, index: int) -> Optional[Any]:
     return None
 
 
+def page_key(plugin_id: str, page: Optional[str] = None) -> str:
+    """Registry key of a settings page: the root page or a subpage path."""
+    return f"{plugin_id}#{page}" if page else plugin_id
+
+
+def _custom_label(item: Any) -> Optional[str]:
+    """Best text a Custom row offers without its Android view."""
+    for name in ("text", "title"):
+        value = getattr(item, name, None)
+        if isinstance(value, str) and value.strip():
+            return value
+    for value in tuple(getattr(item, "factory_args", None) or ()):
+        if isinstance(value, str) and value.strip():
+            return value
+    return None
+
+
+def _custom_click(item: Any) -> Optional[Callable]:
+    callback = getattr(item, "on_click", None)
+    if callable(callback):
+        return callback
+    factory = getattr(item, "factory", None)
+    callback = getattr(factory, "on_click", None) if factory is not None else None
+    return callback if callable(callback) else None
+
+
 def describe(item: Any, index: int) -> Optional[Dict[str, Any]]:
     raw_kind = type(item).__name__.lower()
+    subpage = callable(getattr(item, "create_sub_fragment", None))
     if raw_kind == "custom":
-        # Desktop settings cross a JSON bridge; Android View/UItem/Factory
-        # objects cannot be represented there and must not disappear silently.
-        label = getattr(item, "text", None) or getattr(item, "title", None)
+        # Android draws Custom rows with its own View/UItem/Factory, which
+        # cannot cross the JSON bridge. Show what the row carries (a label,
+        # a click, a subpage); only a row with none of these is unsupported.
+        label = _custom_label(item)
+        clickable = _custom_click(item) is not None
+        if label is None and not clickable and not subpage:
+            return {
+                "index": index,
+                "kind": "unsupported",
+                "text": "",
+                "api": "ui.settings.Custom (Android custom View/UItem/Factory)",
+            }
         return {
             "index": index,
-            "kind": "unsupported",
-            "text": str(label or ""),
-            "api": "ui.settings.Custom (Android custom View/UItem/Factory)",
-        }
-
-    # Android can navigate to a plugin-provided settings sub-fragment. The
-    # desktop bridge has no fragment/navigation callback protocol, so expose
-    # the row as explicitly unsupported instead of rendering a dead button.
-    if callable(getattr(item, "create_sub_fragment", None)):
-        label = getattr(item, "text", None) or getattr(item, "title", None)
-        return {
-            "index": index,
-            "kind": "unsupported",
-            "text": str(label or "Settings subpage"),
-            "api": f"ui.settings.{type(item).__name__}.create_sub_fragment",
+            "kind": "text",
+            "text": label or "",
+            "subpage": subpage,
+            "button": False,
+            "clickable": clickable or subpage,
+            "long_clickable": bool(getattr(item, "on_long_click", None)),
         }
 
     # Wire-format mapping for C++ Settings UI
@@ -414,6 +491,9 @@ def describe(item: Any, index: int) -> Optional[Dict[str, Any]]:
 
     has_click_handler = callable(getattr(item, "on_click", None))
     data["button"] = raw_kind == "button"
-    data["clickable"] = has_click_handler
+    # create_sub_fragment opens a settings subpage (an Android fragment);
+    # the desktop UI shows it as a stacked settings box.
+    data["subpage"] = subpage
+    data["clickable"] = has_click_handler or subpage
     data["long_clickable"] = bool(getattr(item, "on_long_click", None))
     return data

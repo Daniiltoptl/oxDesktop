@@ -44,7 +44,7 @@ pub async fn relay(
             let up_counter = Arc::new(std::sync::atomic::AtomicU64::new(0));
             let down_counter = Arc::new(std::sync::atomic::AtomicU64::new(0));
             let (up_seen, down_seen) = (up_counter.clone(), down_counter.clone());
-            tokio::select! {
+            let backend_closed = tokio::select! {
                 up = async {
                     let mut transferred = 0u64;
                     let mut buf = vec![0u8; 64 * 1024];
@@ -62,7 +62,7 @@ pub async fn relay(
                         }
                     }
                     transferred
-                } => { let _ = up; },
+                } => { let _ = up; false },
                 down = async {
                     let mut transferred = 0u64;
                     let mut buf = vec![0u8; 64 * 1024];
@@ -80,16 +80,21 @@ pub async fn relay(
                         }
                     }
                     transferred
-                } => { let _ = down; },
+                } => { let _ = down; true },
             };
             up_bytes = up_counter.load(std::sync::atomic::Ordering::Relaxed);
             down_bytes = down_counter.load(std::sync::atomic::Ordering::Relaxed);
-            if down_bytes == 0 {
-                logger.warn(format!(
-                    "[{peer}] {} closed without any reply; direct TCP paused for 10 minutes",
-                    backend.description
-                )).await;
-                mark_direct_tcp_dead();
+            // Telegram Desktop opens several connections and drops the
+            // ones it does not need; only a close from Telegram's side with
+            // nothing received says the route is blocked.
+            if down_bytes == 0 && backend_closed {
+                if let Some(address) = &backend.tcp_address {
+                    logger.warn(format!(
+                        "[{peer}] {} closed without any reply; {address} paused for 10 minutes",
+                        backend.description
+                    )).await;
+                    mark_direct_tcp_dead(address);
+                }
             }
         }
         BackendStream::WebSocket(ws) => {

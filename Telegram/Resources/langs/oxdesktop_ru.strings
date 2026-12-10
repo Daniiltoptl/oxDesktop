@@ -165,8 +165,8 @@
 "lng_extera_welcome_site" = "Сайт";
 "lng_extera_welcome_dev" = "Разработчик";
 "lng_extera_welcome_channel" = "Канал";
-"lng_extera_badge_extera_developer" = "{name} — разработчик oxDesktop.";
-"lng_extera_badge_extera_resource" = "{name} — официальный ресурс oxDesktop.";
+"lng_extera_badge_extera_developer" = "{name} — разработчик оригинального мобильного клиента.";
+"lng_extera_badge_extera_resource" = "{name} — официальный ресурс оригинального мобильного клиента.";
 "lng_extera_badge_supporter" = "{name} поддерживает разработку oxDesktop.";
 "lng_extera_app_icon" = "Иконка приложения";
 "lng_extera_plugins_no_chat" = "Чат для сообщения плагина не загружен.";
@@ -397,6 +397,7 @@
 "lng_oxd_name_accent_about" = "Имена отправителей окрашиваются в акцентный цвет темы вместо цветов профиля.";
 "lng_oxd_no_auto_safe" = "Отключить автоматический безопасный режим";
 "lng_oxd_plugins_export" = "Экспорт плагинов";
+"lng_oxd_plugins_export_empty" = "Пока нечего экспортировать: не установлено ни одного плагина. Сначала установите хотя бы один плагин.";
 "lng_oxd_plugins_exported#one" = "Экспортирован {count} плагин.";
 "lng_oxd_plugins_exported#few" = "Экспортировано {count} плагина.";
 "lng_oxd_plugins_exported#many" = "Экспортировано {count} плагинов.";
@@ -432,6 +433,12 @@
 "lng_oxd_crash_saved" = "Отчёт сохранён:";
 "lng_oxd_crash_open" = "Открыть @radoqi";
 "lng_oxd_badge_get" = "Получить бейдж";
+"lng_oxd_badge_role_owner" = "Владелец";
+"lng_oxd_badge_role_developer" = "Разработчик";
+"lng_oxd_badge_role_official" = "Официальный ресурс";
+"lng_oxd_badge_role_supporter" = "Поддерживает проект";
+"lng_oxd_badge_role_bughunter" = "Охотник за багами";
+"lng_oxd_badge_role_donor" = "Донатер";
 "lng_oxd_badge_text" = "Бейдж oxDesktop отображается рядом с именем в чатах, списке чатов и профиле у всех пользователей oxDesktop. Для получения бейджа необходимо связаться с разработчиком.";
 "lng_oxd_badge_contact" = "Написать разработчику";
 "lng_oxd_badge_about" = "Личный бейдж рядом с именем для всех пользователей oxDesktop.";
@@ -470,7 +477,7 @@
 "lng_oxd_badge_perk_number_title" = "Номерной статус";
 "lng_oxd_badge_perk_number_about" = "Порядковый номер спонсора в глобальном реестре поддержки клиентов.";
 "lng_oxd_badge_perk_support_title" = "Поддержка проекта";
-"lng_oxd_badge_perk_support_about" = "Помощь серверной инфраструктуре TgWsProxy и разработке новых функций.";
+"lng_oxd_badge_perk_support_about" = "Помощь в оплате серверов oxDesktop и разработке новых функций.";
 "lng_oxd_badge_details" = "Подробнее о бейдже";
 "lng_oxd_badge_buy_in_bot" = "Купить бейдж в боте";
 "lng_oxd_buy_arrow_button" = "Купить стрелочку (@exteraAuthBot)";
@@ -784,7 +791,7 @@
 "lng_oxd_plugins_sort_enabled" = "Сначала включённые";
 "lng_oxd_plugin_unsupported_title" = "Некоторые API плагина не поддерживаются";
 "lng_oxd_plugin_unsupported" = "Эти вызовы API не реализованы в десктопной версии oxDesktop:";
-"lng_oxd_plugin_request_button" = "? Запросить поддержку";
+"lng_oxd_plugin_request_button" = "Запросить поддержку";
 "lng_oxd_plugin_request_sent" = "Запрос отправлен в @oxsup_bot.";
 "lng_oxd_plugin_request_failed" = "Не удалось отправить запрос в @oxsup_bot.";
 "lng_oxd_plugin_dependencies" = "Будут установлены при включении плагина:";

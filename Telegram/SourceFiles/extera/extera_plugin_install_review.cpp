@@ -11,29 +11,11 @@ void ShowPluginInstallReview(
 	not_null<Window::SessionController*> controller,
 	const QString &path,
 	bool trusted) {
-	const auto metadata = Call(u"metadata"_q, QJsonObject{
-		{ u"path"_q, path },
-	}).toObject();
-	if (metadata.isEmpty()) {
-		ShowInstallBox(controller, path, trusted);
-		return;
-	}
-	const auto hashTrusted = Call(u"is_trusted"_q, QJsonObject{
-		{ u"path"_q, path },
-	}).toBool();
-	if (trusted || hashTrusted || !Bool(u"plugins_unknown_sources"_q)) {
-		ShowInstallBox(controller, path, trusted);
-		return;
-	}
-
-	// Unknown packages must pass an explicit security acknowledgement before
-	// opening the package-specific review and install screen. That review remains
-	// the only place that can call install().
-	ShowUnknownSourcesWarning(controller, [=](bool accepted) {
-		if (accepted) {
-			ShowInstallBox(controller, path, false);
-		}
-	});
+	// Turning "Unknown sources" on already takes the 30-second
+	// acknowledgement, and that choice is saved. Asking for it again on every
+	// install made the setting look like it did not stick. The install box
+	// still marks an unverified package and only it can call install().
+	ShowInstallBox(controller, path, trusted);
 }
 
 } // namespace Extera::Plugins

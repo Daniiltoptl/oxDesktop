@@ -632,7 +632,10 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
 			surface.height() / 2.,
 			double(style::ConvertScale(22)));
 		p.setRenderHint(QPainter::Antialiasing);
-		if (_activeChat.key) {
+		// With "Glow and Translucency" the chat renders its messages under
+		// the bar, so a blurred wallpaper copy would hide them again.
+		const auto seeThrough = Extera::Bool(u"ox_md3_glow"_q, true);
+		if (_activeChat.key && !seeThrough) {
 			p.save();
 			QPainterPath clip;
 			clip.addRoundedRect(surface, radius, radius);
@@ -646,7 +649,7 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
 		}
 		p.setPen(Qt::NoPen);
 		auto background = st::topBarBg->c;
-		background.setAlpha(164);
+		background.setAlpha(seeThrough ? 208 : 164);
 		p.setBrush(background);
 		p.drawRoundedRect(surface, radius, radius);
 		if (topOverride) {

@@ -2,7 +2,7 @@ use crate::logging::Logger;
 use crate::tls::{connect_direct_ws, connect_fronted_ws, WsStream};
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::net::TcpStream;
@@ -17,10 +17,11 @@ static CF_POOL_CURSOR: AtomicUsize = AtomicUsize::new(0);
 /// routes. A TCP connect needs no TLS/WS handshake, so it used to win every
 /// race even where DPI lets the SYN through and then resets the session.
 const DIRECT_TCP_DELAY: Duration = Duration::from_millis(3000);
-/// After a direct TCP session ends without a single byte from Telegram,
-/// skip that route for a while instead of handing it every new connection.
+/// After Telegram closes a direct TCP session without a single byte, skip
+/// that address for a while instead of handing it every new connection.
+/// Kept per address: one dead IP must not disable the DCs that work.
 const DIRECT_TCP_COOLDOWN: Duration = Duration::from_secs(600);
-static DIRECT_TCP_BLOCKED_UNTIL: AtomicU64 = AtomicU64::new(0);
+static DIRECT_TCP_BLOCKED: Mutex<BTreeMap<String, u64>> = Mutex::new(BTreeMap::new());
 
 fn now_millis() -> u64 {
     std::time::SystemTime::now()
@@ -29,16 +30,39 @@ fn now_millis() -> u64 {
         .unwrap_or(0)
 }
 
-/// Called by the relay when a direct TCP backend closed with nothing received.
-pub fn mark_direct_tcp_dead() {
-    DIRECT_TCP_BLOCKED_UNTIL.store(
-        now_millis() + DIRECT_TCP_COOLDOWN.as_millis() as u64,
-        Ordering::Relaxed,
-    );
+/// Called by the relay when Telegram closed a direct TCP backend before
+/// sending anything.
+pub fn mark_direct_tcp_dead(address: &str) {
+    DIRECT_TCP_BLOCKED
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .insert(
+            address.to_string(),
+            now_millis() + DIRECT_TCP_COOLDOWN.as_millis() as u64,
+        );
 }
 
-fn direct_tcp_allowed() -> bool {
-    now_millis() >= DIRECT_TCP_BLOCKED_UNTIL.load(Ordering::Relaxed)
+fn direct_tcp_allowed(address: &str) -> bool {
+    let now = now_millis();
+    let mut blocked = DIRECT_TCP_BLOCKED
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    blocked.retain(|_, until| *until > now);
+    !blocked.contains_key(address)
+}
+
+/// Addresses that accept plain MTProto for exactly this DC. Unlike the
+/// fronting IPs in get_dc_ips(), a TCP session to another DC's server gets
+/// no answer, which used to look like DPI and pause the route.
+pub fn get_dc_tcp_ips(dc: u8) -> &'static [&'static str] {
+    match dc {
+        1 => &["149.154.175.53", "149.154.175.50"],
+        2 => &["149.154.167.51", "149.154.167.50"],
+        3 => &["149.154.175.100"],
+        4 => &["149.154.167.91", "149.154.167.92"],
+        5 => &["149.154.171.5", "91.108.56.130"],
+        _ => &[],
+    }
 }
 
 pub enum BackendStream {
@@ -49,6 +73,8 @@ pub enum BackendStream {
 pub struct BackendConn {
     pub stream: BackendStream,
     pub description: String,
+    /// "ip:port" for direct TCP backends.
+    pub tcp_address: Option<String>,
 }
 
 pub fn get_dc_ips(dc: u8) -> &'static [&'static str] {
@@ -238,6 +264,7 @@ pub async fn race_backend_connection(
                         .send(BackendConn {
                             stream: BackendStream::WebSocket(stream),
                             description: format!("direct WSS {host}"),
+                            tcp_address: None,
                         })
                         .await;
                 }
@@ -267,6 +294,7 @@ pub async fn race_backend_connection(
                             .send(BackendConn {
                                 stream: BackendStream::WebSocket(stream),
                                 description: format!("fronted WSS {ip} via {sni}"),
+                                tcp_address: None,
                             })
                             .await;
                     }
@@ -309,6 +337,7 @@ pub async fn race_backend_connection(
                             .send(BackendConn {
                                 stream: BackendStream::WebSocket(stream),
                                 description: format!("Cloudflare WSS {domain}"),
+                                tcp_address: None,
                             })
                             .await;
                     }
@@ -319,13 +348,17 @@ pub async fn race_backend_connection(
         }
     }
 
-    let tcp_ips: &[&str] = if direct_tcp_allowed() { ips } else { &[] };
-    if tcp_ips.is_empty() && !ips.is_empty() {
-        record_error(&errors, "direct-tcp", "skipped: recently reset with no data");
-    }
-    for ip in tcp_ips.iter().copied() {
+    for ip in get_dc_tcp_ips(dc).iter().copied() {
         for port in [443_u16, 80, 5222] {
             let address = format!("{ip}:{port}");
+            if !direct_tcp_allowed(&address) {
+                record_error(
+                    &errors,
+                    "direct-tcp",
+                    format!("{address}: skipped, recently closed with no data"),
+                );
+                continue;
+            }
             let tx = tx.clone();
             let errors = errors.clone();
             tasks.push(tokio::spawn(async move {
@@ -341,6 +374,7 @@ pub async fn race_backend_connection(
                             .send(BackendConn {
                                 stream: BackendStream::Tcp(stream),
                                 description: format!("direct MTProto TCP {address}"),
+                                tcp_address: Some(address.clone()),
                             })
                             .await;
                     }
@@ -389,6 +423,22 @@ pub async fn race_backend_connection(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tcp_ips_belong_to_their_dc() {
+        assert!(get_dc_tcp_ips(3).iter().all(|ip| *ip != "149.154.167.220"));
+        assert!(get_dc_tcp_ips(9).is_empty());
+        for dc in 1..=5 {
+            assert!(!get_dc_tcp_ips(dc).is_empty());
+        }
+    }
+
+    #[test]
+    fn dead_tcp_address_is_skipped_alone() {
+        mark_direct_tcp_dead("192.0.2.1:443");
+        assert!(!direct_tcp_allowed("192.0.2.1:443"));
+        assert!(direct_tcp_allowed("192.0.2.1:80"));
+    }
 
     #[test]
     fn cf_relay_uses_dc_subdomain() {
