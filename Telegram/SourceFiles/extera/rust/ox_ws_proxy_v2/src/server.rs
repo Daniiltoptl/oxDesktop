@@ -7,10 +7,18 @@ use crate::routing::{candidate_hosts, decode_cf_domains, get_dc_ips, race_backen
 use crate::tls::create_verified_connector;
 use crate::watchdog;
 use std::net::SocketAddr;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
 use tokio::io::AsyncReadExt;
 use tokio::net::{TcpListener, TcpStream};
 use tokio_rustls::TlsConnector;
+
+/// Connections in a row for which every route failed. Reset by any success.
+static FAILED_IN_ROW: AtomicU32 = AtomicU32::new(0);
+
+/// After this many total failures in a row the log gets a plain hint.
+const FAILURE_HINT_AFTER: u32 = 3;
+const FAILURE_HINT_EVERY: u32 = 50;
 
 pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::parse(std::env::args().skip(1))
@@ -93,11 +101,28 @@ async fn handle_client(
     )
     .await;
     match backend {
-        Some(backend) => relay::relay(client, peer, handshake, backend, logger).await,
+        Some(backend) => {
+            FAILED_IN_ROW.store(0, Ordering::Relaxed);
+            relay::relay(client, peer, handshake, backend, logger).await
+        }
         None => {
             logger
                 .warn(format!("[{peer}] no route available for DC{dc}"))
-                .await
+                .await;
+            let failed = FAILED_IN_ROW.fetch_add(1, Ordering::Relaxed) + 1;
+            if failed == FAILURE_HINT_AFTER
+                || (failed > FAILURE_HINT_AFTER && failed % FAILURE_HINT_EVERY == 0)
+            {
+                logger
+                    .warn(format!(
+                        "{failed} connections in a row failed on every route, \
+                         including direct TCP to Telegram. The network blocks \
+                         this process: check the firewall / antivirus rules for \
+                         ox_ws_proxy.exe or a VPN that only covers some apps, \
+                         or turn the built-in proxy off."
+                    ))
+                    .await;
+            }
         }
     }
 }
