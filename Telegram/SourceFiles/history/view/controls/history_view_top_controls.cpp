@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/controls/history_view_top_controls.h"
+#include "extera/extera_see_through.h"
 
 #include "apiwrap.h"
 #include "base/binary_guard.h"
@@ -89,6 +90,13 @@ rpl::producer<Ui::MessageBarContent> RootViewContent(
 Ui::PinnedBar::BackdropPainter PinnedBarBackdrop(
 		not_null<Window::SessionController*> controller) {
 	return [=](QPainter &p, not_null<QWidget*> widget, QRect target) {
+		if (Extera::SeeThroughBars()) {
+			// The chat paints the blurred messages under the bar.
+			auto fill = st::historyPinnedBg->c;
+			fill.setAlpha(118);
+			p.fillRect(target, fill);
+			return;
+		}
 		Window::SectionWidget::PaintBlurredBackdrop(
 			p,
 			controller,

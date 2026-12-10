@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/controls/history_view_compose_controls.h"
+#include "extera/extera_see_through.h"
 
 #include "extera/extera_config.h"
 #include "extera/extera_icon_button.h"
@@ -6010,17 +6011,22 @@ void ComposeControls::paintBackground(QPainter &p, QRect full, QRect clip) {
 
 		auto shape = QPainterPath();
 		shape.addRoundedRect(surface, radius, radius);
-		p.save();
-		p.setClipPath(shape, Qt::IntersectClip);
-		Window::SectionWidget::PaintBlurredBackdrop(
-			p,
-			_regularWindow,
-			_wrap.get(),
-			surface.toAlignedRect());
-		p.restore();
+		// With see-through bars the chat paints the blurred messages under
+		// the composer itself; a wallpaper copy here would hide them.
+		const auto seeThrough = Extera::SeeThroughBars();
+		if (!seeThrough) {
+			p.save();
+			p.setClipPath(shape, Qt::IntersectClip);
+			Window::SectionWidget::PaintBlurredBackdrop(
+				p,
+				_regularWindow,
+				_wrap.get(),
+				surface.toAlignedRect());
+			p.restore();
+		}
 
 		auto fill = st::historyComposeAreaBg->c;
-		fill.setAlpha(glow ? 164 : 176);
+		fill.setAlpha(seeThrough ? 140 : glow ? 164 : 176);
 		p.setBrush(fill);
 		p.drawRoundedRect(surface, radius, radius);
 
