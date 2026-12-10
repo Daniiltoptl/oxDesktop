@@ -11,6 +11,7 @@
 #include "data/stickers/data_stickers.h"
 #include "data/stickers/data_stickers_set.h"
 #include "main/main_session.h"
+#include "base/flat_set.h"
 #include "ui/widgets/shadow.h"
 #include "ui/image/image.h"
 #include "ui/text/text_entity.h"
@@ -68,6 +69,7 @@
 #include <QtGui/QClipboard>
 #include <QtGui/QCursor>
 #include <QtSvg/QSvgRenderer>
+#include <QtGui/QPainterPath>
 #include <QtCore/QFileInfo>
 #include <QtCore/QJsonObject>
 #include <QtCore/QJsonValue>
@@ -1022,6 +1024,104 @@ void AddInstallIcon(
 
 } // namespace
 
+// MD3 expressive: the description starts folded into a tonal pill and
+// unfolds below it, so long descriptions no longer stretch every card.
+static void AddFoldedDescription(
+		not_null<Ui::VerticalLayout*> card,
+		const QString &id,
+		const QString &description) {
+	static auto expandedIds = base::flat_set<QString>();
+	struct State {
+		Ui::Animations::Simple arrow;
+		bool shown = false;
+	};
+	const auto toggle = card->add(
+		object_ptr<Ui::AbstractButton>(card),
+		st::exteraPluginDescriptionPadding);
+	const auto state = toggle->lifetime().make_state<State>();
+	state->shown = expandedIds.contains(id);
+	const auto font = st::semiboldFont;
+	toggle->resize(toggle->width(), font->height + 2 * st::lineWidth * 8);
+	const auto title = tr::lng_info_about_label(tr::now);
+
+	const auto wrap = card->add(
+		object_ptr<Ui::SlideWrap<Ui::VerticalLayout>>(
+			card,
+			object_ptr<Ui::VerticalLayout>(card)),
+		st::exteraPluginDescriptionPadding);
+	const auto inner = wrap->entity();
+	inner->add(
+		object_ptr<Ui::FlatLabel>(
+			inner,
+			rpl::single(description),
+			st::boxLabel),
+		style::margins(14, 10, 14, 12));
+	inner->paintRequest() | rpl::on_next([=] {
+		auto p = QPainter(inner);
+		auto hq = PainterHighQualityEnabler(p);
+		p.setPen(Qt::NoPen);
+		p.setBrush(st::windowBg);
+		p.drawRoundedRect(inner->rect(), 16, 16);
+	}, inner->lifetime());
+	wrap->toggle(state->shown, anim::type::instant);
+
+	toggle->paintRequest() | rpl::on_next([=] {
+		auto p = QPainter(toggle);
+		auto hq = PainterHighQualityEnabler(p);
+		const auto rect = toggle->rect();
+		const auto radius = rect.height() / 2.;
+		auto bg = st::windowBgActive->c;
+		bg.setAlpha(toggle->isOver() ? 46 : 30);
+		p.setPen(Qt::NoPen);
+		p.setBrush(bg);
+		p.drawRoundedRect(rect, radius, radius);
+
+		p.setFont(font);
+		p.setPen(st::windowActiveTextFg);
+		const auto left = int(radius);
+		p.drawText(
+			rect.marginsRemoved({ left, 0, left, 0 }),
+			title,
+			style::al_left);
+
+		// Chevron turns from "down" to "up" while the text unfolds.
+		const auto progress = state->arrow.value(state->shown ? 1. : 0.);
+		const auto size = font->height / 3.;
+		const auto center = QPointF(
+			rect.width() - radius - size,
+			rect.height() / 2.);
+		p.save();
+		p.translate(center);
+		p.rotate(180. * progress);
+		auto pen = QPen(st::windowActiveTextFg->c, style::ConvertScaleExact(1.6));
+		pen.setCapStyle(Qt::RoundCap);
+		pen.setJoinStyle(Qt::RoundJoin);
+		p.setPen(pen);
+		p.setBrush(Qt::NoBrush);
+		auto path = QPainterPath();
+		path.moveTo(-size, -size / 2.);
+		path.lineTo(0, size / 2.);
+		path.lineTo(size, -size / 2.);
+		p.drawPath(path);
+		p.restore();
+	}, toggle->lifetime());
+
+	toggle->setClickedCallback([=] {
+		state->shown = !state->shown;
+		if (state->shown) {
+			expandedIds.emplace(id);
+		} else {
+			expandedIds.remove(id);
+		}
+		state->arrow.start(
+			[=] { toggle->update(); },
+			state->shown ? 0. : 1.,
+			state->shown ? 1. : 0.,
+			st::slideWrapDuration);
+		wrap->toggle(state->shown, anim::type::normal);
+	});
+}
+
 void ShowPluginSettingsPage(
 		not_null<Window::SessionController*> controller,
 		const QString &id,
@@ -1253,12 +1353,16 @@ void FillPluginsList(
 			}, icon->lifetime());
 			const auto description = info.value(u"description"_q).toString();
 			if (!description.isEmpty() && !Bool(u"plugins_compact_view"_q)) {
-				card->add(
-					object_ptr<Ui::FlatLabel>(
-						card,
-						rpl::single(description),
-						st::boxLabel),
-					st::exteraPluginDescriptionPadding);
+				if (Extera::Bool(u"material_design"_q)) {
+					AddFoldedDescription(card, id, description);
+				} else {
+					card->add(
+						object_ptr<Ui::FlatLabel>(
+							card,
+							rpl::single(description),
+							st::boxLabel),
+						st::exteraPluginDescriptionPadding);
+				}
 			}
 			const auto rawError = info.value(u"error"_q).toString();
 			const auto error = LocalizedPluginError(rawError);
