@@ -12,6 +12,7 @@ import inspect
 import json
 import os
 import sys
+import time
 import threading
 import traceback
 import uuid
@@ -432,6 +433,11 @@ class Record:
         self.worker_thread = None
         self.worker_stop = None
         self.worker_starting = False
+        # "compat" when this ordinary plugin runs in the isolated worker.
+        self.worker_mode = None
+        self.isolation_reasons = None
+        self.worker_peers = set()
+        self.worker_sent = []
 
     def info(self):
         enabled = is_enabled(self.id)
@@ -462,6 +468,10 @@ class Record:
             "app_version": self.meta.get("app_version"),
             "capabilities": self.capabilities or {},
             "format": "elyx" if self.elyx else "plugin",
+            "isolation": ("worker" if self.meta.get("isolation") == "worker-v1"
+                          else "compat" if self.worker_mode == "compat"
+                          else "none"),
+            "isolation_reasons": list(self.isolation_reasons or []),
             "desktop": bool(self.meta.get("desktop")),
             "ported_from": self.meta.get("ported_from") or "",
             "unsupported": list(dict.fromkeys(
@@ -471,6 +481,8 @@ class Record:
         }
 
     def _has_settings(self):
+        if self.worker_mode == "compat" and self.worker is not None:
+            return bool(self.worker.hooks.get("settings"))
         if not self.instance:
             return False
         method = type(self.instance).create_settings
@@ -701,6 +713,9 @@ def _activate(record):
     if isolation == "worker-v1":
         _activate_isolated_worker(record)
         return
+    if not isolation and _auto_isolation_compatible(record):
+        _activate_isolated_worker(record, mode="compat")
+        return
     if isolation:
         record.error = _text("ox_py_isolation_unsupported", mode=str(isolation))
         _set_enabled_state(record.id, False)
@@ -759,7 +774,67 @@ def _activate(record):
             pass
 
 
-def _activate_isolated_worker(record):
+# Ordinary plugins that only use the API subset the worker can serve run
+# isolated automatically. Users can turn this off (plugins_auto_isolation).
+_auto_isolation = True
+# Messages an isolated plugin may send, per minute.
+WORKER_SEND_LIMIT_PER_MINUTE = 20
+
+
+def _worker_platform_verified():
+    if sys.platform.startswith("linux"):
+        return LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED
+    if os.name == "nt":
+        return WINDOWS_PLUGIN_WORKER_RUNTIME_VERIFIED
+    return False
+
+
+def _auto_isolation_compatible(record):
+    if record.isolation_reasons is None:
+        import isolation_classifier
+        meta = dict(record.meta)
+        if record.elyx:
+            meta["format"] = "elyx"
+        try:
+            compatible, reasons = isolation_classifier.check_file(record.path, meta)
+        except Exception as error:
+            compatible, reasons = False, ["analysis failed: %s" % type(error).__name__]
+        record.isolation_reasons = [] if compatible else reasons
+    if record.isolation_reasons:
+        return False
+    if not _auto_isolation or record.library or not _worker_platform_verified():
+        return False
+    return record.path.lower().endswith(".plugin")
+
+
+def _worker_toast(plugin_id, text):
+    record = _records.get(plugin_id)
+    name = record.meta.get("name", plugin_id) if record else plugin_id
+    _extera.toast("%s: %s" % (name, text))
+
+
+def _worker_send(plugin_id, peer, text):
+    """Plain text from an isolated plugin: only to dialogs the plugin was
+    shown in an event (a message it hooked or received), rate-limited."""
+    record = _records.get(plugin_id)
+    if record is None or record.worker_mode != "compat" or peer not in record.worker_peers:
+        return False
+    now = time.monotonic()
+    record.worker_sent = [t for t in record.worker_sent if now - t < 60.0]
+    if len(record.worker_sent) >= WORKER_SEND_LIMIT_PER_MINUTE:
+        return False
+    record.worker_sent.append(now)
+    _extera.send_message(int(peer), str(text), "[]", 0)
+    return True
+
+
+def _compat_workers(hook):
+    return [record for record in list(_records.values())
+            if record.worker_mode == "compat" and record.worker is not None
+            and record.worker.hooks.get(hook)]
+
+
+def _activate_isolated_worker(record, mode="v1"):
     if sys.platform.startswith("linux"):
         runtime_verified = LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED
         platform_name = "Linux"
@@ -780,8 +855,9 @@ def _activate_isolated_worker(record):
     if _safe_mode:
         record.error = "OXD_PLUGIN_SAFE_MODE"
         return
+    expected = ".plugin" if mode == "compat" else ".py"
     if (record.elyx or record.meta.get("is_archive")
-            or not record.path.lower().endswith(".py")):
+            or not record.path.lower().endswith(expected)):
         _reject_worker_activation(
             record, "Worker API v1 supports only standalone .py plugins.")
         return
@@ -795,6 +871,10 @@ def _activate_isolated_worker(record):
     stop = threading.Event()
     record.worker_stop = stop
     record.worker_starting = True
+    record.worker_mode = mode if mode == "compat" else None
+    import isolation_protocol
+    capabilities = (isolation_protocol.COMPAT_CAPABILITIES if mode == "compat"
+                    else isolation_protocol.BASE_CAPABILITIES)
 
     def run():
         worker = None
@@ -806,8 +886,9 @@ def _activate_isolated_worker(record):
                 record.path,
                 PLUGINS_DIR,
                 record.id,
-                capabilities=("host.log", "settings.get", "settings.set"),
+                capabilities=capabilities,
                 cancel_event=stop,
+                mode=mode,
             )
             record.worker = worker
             _extera.run_on_main(lambda: _worker_started(record, worker, stop), 0)
@@ -816,17 +897,21 @@ def _activate_isolated_worker(record):
                     timeout=0.25,
                     return_on_timeout=True,
                     plugin_id=record.id,
-                    allowed_capabilities=(
-                        "host.log", "settings.get", "settings.set"),
+                    allowed_capabilities=capabilities,
                     log_callback=lambda plugin_id, message: log(
                         "[%s] %s" % (plugin_id, message)),
                     setting_get_callback=lambda plugin_id, key: get_setting(
                         plugin_id, key),
                     setting_set_callback=_set_worker_setting,
+                    toast_callback=_worker_toast,
+                    send_callback=_worker_send,
                 )
                 if frame is None:
                     continue
                 if frame.get("kind") == "idle":
+                    if mode == "compat":
+                        _extera.run_on_main(
+                            lambda: _worker_started(record, worker, stop), 0)
                     continue
                 clean_exit = bool(frame.get("ok"))
                 if not clean_exit:
@@ -905,6 +990,21 @@ def _worker_finished(record, worker, failure, clean_exit, stop):
     record.worker_thread = None
     record.worker_stop = None
     record.worker_starting = False
+    if failure and worker is None and record.worker_mode == "compat" and not was_stopping:
+        # The OS could not start the worker (no bwrap, AppContainer API
+        # refused...). The plugin itself never ran: keep it working
+        # in-process as before and show why it is not isolated.
+        record.worker_mode = None
+        record.isolation_reasons = [failure]
+        record.error = None
+        log("plugin %s runs without isolation: %s" % (record.id, failure))
+        if is_enabled(record.id) and not _safe_mode:
+            _activate(record)
+        try:
+            _extera.plugins_changed()
+        except Exception:
+            pass
+        return
     if failure:
         record.error = failure
         _set_enabled_state(record.id, False)
@@ -1156,6 +1256,26 @@ def _send_hook(args):
             modified = True
             if strategy == base.HookStrategy.MODIFY_FINAL:
                 break
+    peer = args.get("peer")
+    peer = int(peer) if isinstance(peer, (int, float)) and not isinstance(peer, bool) else 0
+    for record in _compat_workers("send"):
+        if peer:
+            record.worker_peers.add(peer)
+        ok, result = record.worker.call_event("send_message", {
+            "peer": peer,
+            "text": _params_text(params),
+            "reply_to": int(args.get("reply_to") or 0),
+            "account": int(args.get("account") or 0),
+        }, 2.5)
+        if not ok or not isinstance(result, dict):
+            continue
+        strategy = result.get("strategy")
+        if strategy == "cancel":
+            return {"strategy": "cancel"}
+        if strategy == "modify" and isinstance(result.get("text"), str):
+            params.message = result["text"]
+            params.entities = []
+            modified = True
     if not modified:
         return {"strategy": "default"}
     entities = getattr(params, "entities", None) or []
@@ -1183,8 +1303,33 @@ def _page_source_items(record, plugin_id, page):
     return (create() or []) if callable(create) else []
 
 
+def _worker_settings_items(record, page):
+    ok, rows = record.worker.call_event("settings", {"page": page or ""}, 3.0)
+    if not ok or not isinstance(rows, list):
+        return []
+    result = []
+    for data in rows[:500]:
+        if not isinstance(data, dict):
+            continue
+        key = data.get("key")
+        if data.get("kind") == "selector":
+            values = data.pop("selector_values", None) or []
+            stored = get_setting(record.id, key or "", data.get("default"))
+            if stored in values:
+                data["value"] = values.index(stored)
+            else:
+                default = data.get("default")
+                data["value"] = default if isinstance(default, int) else 0
+        elif key:
+            data["value"] = get_setting(record.id, key, data.get("default"))
+        result.append(data)
+    return result
+
+
 def _settings_items(plugin_id, page=None):
     record = _records.get(plugin_id)
+    if record and record.worker_mode == "compat" and record.worker is not None:
+        return _worker_settings_items(record, page)
     if not record or not record.instance:
         return []
     import ui.settings as settings
@@ -1422,6 +1567,22 @@ def _event(args):
                     oxd_android.post_new_message(account, raw_update, oxd_java.message_object(raw_update, account))
             except Exception:
                 log(f"didReceiveNewMessages failed: {traceback.format_exc(limit=3)}")
+        if name == "updateNewMessage" and isinstance(raw_update, dict):
+            for record in _compat_workers("updates"):
+                try:
+                    dialog = int(raw_update.get("dialog_id") or 0)
+                except (TypeError, ValueError):
+                    dialog = 0
+                if dialog:
+                    record.worker_peers.add(dialog)
+                record.worker.post_event("update", {
+                    "name": name,
+                    "account": int(account or 0),
+                    "message": {
+                        key: raw_update.get(key)
+                        for key in ("id", "dialog_id", "sender_id", "text", "out", "date")
+                    },
+                })
         update = _wrap_update(name, raw_update)
         for record in _records.values():
             if not record.instance:
@@ -1475,6 +1636,9 @@ def _event(args):
         event = base.AppEvent.from_java(name)
         if event is None:
             return False
+        for record in list(_records.values()):
+            if record.worker_mode == "compat" and record.worker is not None:
+                record.worker.post_event("app_event", {"event": str(event)})
         for record in _records.values():
             if not record.instance:
                 continue
@@ -1680,9 +1844,25 @@ def _set_enabled(args):
     return record.info()
 
 
+def _worker_setting_event(name, args):
+    record = _records.get(args.get("id"))
+    if not record or record.worker_mode != "compat" or record.worker is None:
+        return None
+    data = {"page": args.get("page") or "", "index": int(args.get("index", -1))}
+    if name == "setting_changed":
+        data["value"] = args.get("value")
+    else:
+        data["long"] = bool(args.get("long"))
+    ok, result = record.worker.call_event(name, data, 3.0)
+    return result if ok else False
+
+
 def _setting_changed(args):
     import ui.settings as settings
     plugin_id = args["id"]
+    routed = _worker_setting_event("setting_changed", args)
+    if routed is not None:
+        return routed
     item = settings.find_item(
         settings.page_key(plugin_id, args.get("page")), args["index"])
     if item is None:
@@ -1708,6 +1888,9 @@ def _setting_changed(args):
 def _setting_click(args):
     import ui.settings as settings
     plugin_id = args["id"]
+    routed = _worker_setting_event("setting_click", args)
+    if routed is not None:
+        return routed
     page = args.get("page") or ""
     item = settings.find_item(settings.page_key(plugin_id, page), args["index"])
     if item is None:
@@ -1848,10 +2031,11 @@ def _enable_fault_log():
 
 
 def _init(args):
-    global PLUGINS_DIR, SETTINGS_DIR, _safe_mode
+    global PLUGINS_DIR, SETTINGS_DIR, _safe_mode, _auto_isolation
     PLUGINS_DIR = args["plugins"]
     SETTINGS_DIR = args["settings"]
     _safe_mode = bool(args.get("safe_mode"))
+    _auto_isolation = bool(args.get("auto_isolation", True))
     _enable_fault_log()
     if not OS_LEVEL_PLUGIN_ISOLATION_SUPPORTED:
         log(

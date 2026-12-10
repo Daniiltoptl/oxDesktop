@@ -1786,6 +1786,7 @@ void StartNow() {
 		{ u"lang"_q, PythonLanguageCode() },
 		{ u"safe_mode"_q, Extera::Bool(u"plugins_safe_mode"_q) },
 		{ u"unknown_sources"_q, Extera::Bool(u"plugins_unknown_sources"_q) },
+		{ u"auto_isolation"_q, Extera::Bool(u"plugins_auto_isolation"_q, true) },
 	});
 	Lang::GetInstance().idChanges() | rpl::on_next([=](const QString&) {
 		Call(u"language_changed"_q, QJsonObject{

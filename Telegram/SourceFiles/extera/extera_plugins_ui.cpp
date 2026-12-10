@@ -1401,6 +1401,41 @@ void FillPluginsList(
 					});
 				}
 			}
+			{
+				// Whether the plugin runs in the OS sandbox. Ordinary plugins
+				// that only use the API subset the sandbox serves are isolated
+				// automatically; the rest are marked so users can tell.
+				const auto isolation = info.value(u"isolation"_q).toString();
+				const auto isolated = (isolation == u"compat"_q)
+					|| (isolation == u"worker"_q);
+				auto reasons = QStringList();
+				for (const auto &entry : info.value(u"isolation_reasons"_q).toArray()) {
+					const auto reason = entry.toString().trimmed();
+					if (!reason.isEmpty()) {
+						reasons.push_back(reason);
+					}
+				}
+				const auto enabled = info.value(u"enabled"_q).toBool();
+				if (isolated || enabled) {
+					const auto status = card->add(
+						object_ptr<Ui::LinkButton>(
+							card,
+							(isolated
+								? tr::lng_oxd_plugin_isolated(tr::now)
+								: tr::lng_oxd_plugin_not_isolated(tr::now))),
+						st::exteraPluginDescriptionPadding);
+					const auto about = isolated
+						? tr::lng_oxd_plugin_isolated_about(tr::now)
+						: (tr::lng_oxd_plugin_not_isolated_about(tr::now)
+							+ (reasons.isEmpty()
+								? QString()
+								: (u"\n\n\u2022 "_q
+									+ reasons.join(u"\n\u2022 "_q))));
+					status->setClickedCallback([=] {
+						ShowPluginError(controller, name, about);
+					});
+				}
+			}
 			const auto path = info.value(u"path"_q).toString();
 			const auto actions = card->add(
 				object_ptr<Ui::FixedHeightWidget>(

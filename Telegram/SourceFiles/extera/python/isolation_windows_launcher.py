@@ -398,9 +398,9 @@ def read_plugin_snapshot(path, plugin_root, limit):
         size = (source_info.nFileSizeHigh << 32) | source_info.nFileSizeLow
         if (source_info.dwFileAttributes & (_FILE_ATTRIBUTE_DIRECTORY | _FILE_ATTRIBUTE_REPARSE_POINT)
                 or source_info.nNumberOfLinks != 1
-                or size > limit or not source.lower().endswith(".py")):
+                or size > limit or not source.lower().endswith((".py", ".plugin"))):
             raise WindowsIsolationUnavailable(
-                "plugin source is not a singly-linked bounded regular .py file")
+                "plugin source is not a singly-linked bounded regular .py/.plugin file")
         canonical_source = _final_path(kernel32, source_handle)
         if not canonical_source.startswith(canonical_root.rstrip("\\") + "\\"):
             raise WindowsIsolationUnavailable("plugin source resolves outside the approved root")

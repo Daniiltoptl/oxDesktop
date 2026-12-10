@@ -321,10 +321,14 @@ def _verify_os_boundary():
 
 
 def _validate_init(message):
-    if not isinstance(message, dict) or set(message) != {
-        "version", "kind", "plugin_id", "capabilities"
-    }:
+    if not isinstance(message, dict) or set(message) not in (
+        {"version", "kind", "plugin_id", "capabilities"},
+        {"version", "kind", "plugin_id", "capabilities", "mode"},
+    ):
         raise protocol.ProtocolError("invalid worker initialization")
+    mode = message.get("mode", "v1")
+    if mode not in protocol.WORKER_MODES or mode == "v1" and "mode" in message:
+        raise protocol.ProtocolError("unsupported worker mode")
     if message["version"] != protocol.PROTOCOL_VERSION or isinstance(message["version"], bool):
         raise protocol.ProtocolError("unsupported worker protocol version")
     if message["kind"] != "init":
@@ -335,11 +339,13 @@ def _validate_init(message):
     capabilities = message["capabilities"]
     if not isinstance(capabilities, list) or len(capabilities) > len(MAX_CAPABILITIES):
         raise protocol.ProtocolError("invalid capability grant")
-    if any(not isinstance(value, str) or value not in MAX_CAPABILITIES for value in capabilities):
+    allowed = (protocol.COMPAT_CAPABILITIES if mode == "compat"
+               else protocol.BASE_CAPABILITIES)
+    if any(not isinstance(value, str) or value not in allowed for value in capabilities):
         raise protocol.ProtocolError("unsupported capability grant")
     if len(set(capabilities)) != len(capabilities):
         raise protocol.ProtocolError("duplicate capability grant")
-    return plugin_id, capabilities
+    return plugin_id, capabilities, mode
 
 
 def _validate_control(message):
@@ -371,13 +377,76 @@ def _load_plugin(api):
         callback(api)
 
 
+def _read_control_or_event():
+    message = _read_frame()
+    if isinstance(message, dict) and message.get("kind") == "control":
+        return "control", _validate_control(message)
+    return "event", protocol.validate_event(message)
+
+
+def _run_compat(plugin_id):
+    """Host an ordinary BasePlugin until the broker asks to shut down."""
+    import json
+    import isolated_compat
+
+    transport = isolated_plugin_sdk._transport
+    saved_stdout, saved_stderr = sys.stdout, sys.stderr
+    sys.stdout = _PluginLogStream(isolated_plugin_sdk.api)
+    sys.stderr = sys.stdout
+    try:
+        isolated_compat.load(PLUGIN_ENTRY, plugin_id, transport)
+    finally:
+        sys.stdout.flush()
+    hooks = isolated_compat.hooks()
+    _write_frame({
+        "version": protocol.PROTOCOL_VERSION,
+        "kind": "idle",
+        "hooks": hooks,
+    })
+    while True:
+        kind, message = _read_control_or_event()
+        if kind == "control":
+            if message != "shutdown":
+                raise protocol.ProtocolError("unexpected worker control message")
+            try:
+                isolated_compat.unload()
+            except Exception:
+                isolated_plugin_sdk.api.log(traceback.format_exc(limit=6))
+            sys.stdout.flush()
+            sys.stdout, sys.stderr = saved_stdout, saved_stderr
+            return
+        ok, result = True, None
+        try:
+            result = isolated_compat.handle(message["name"], message["data"])
+            json.dumps(result, allow_nan=False)
+        except Exception:
+            ok, result = False, None
+            isolated_plugin_sdk.api.log(
+                "%s event failed:\n%s" % (message["name"], traceback.format_exc(limit=6)))
+        sys.stdout.flush()
+        current = isolated_compat.hooks()
+        if current != hooks:
+            hooks = current
+            _write_frame({
+                "version": protocol.PROTOCOL_VERSION,
+                "kind": "idle",
+                "hooks": hooks,
+            })
+        try:
+            frame = protocol.event_result(message["id"], ok, result)
+        except protocol.ProtocolError:
+            frame = protocol.event_result(message["id"], False, None)
+        _IPC_STDOUT.buffer.write(frame)
+        _IPC_STDOUT.buffer.flush()
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv:
         return 64
     try:
         _verify_os_boundary()
-        plugin_id, capabilities = _validate_init(_read_frame())
+        plugin_id, capabilities, mode = _validate_init(_read_frame())
         transport = _Transport(plugin_id, capabilities)
         isolated_plugin_sdk._install_transport(transport)
         _write_frame({
@@ -388,6 +457,14 @@ def main(argv=None):
         })
         if _validate_control(_read_frame()) != "start":
             raise protocol.ProtocolError("expected worker start command")
+        if mode == "compat":
+            _run_compat(plugin_id)
+            _write_frame({
+                "version": protocol.PROTOCOL_VERSION,
+                "kind": "exit",
+                "ok": True,
+            })
+            return 0
         saved_stdout, saved_stderr = sys.stdout, sys.stderr
         sys.stdout = _PluginLogStream(isolated_plugin_sdk.api)
         sys.stderr = sys.stdout

@@ -71,6 +71,46 @@ under the IPC lock. Runtime activation is gated in source per platform and is on
 and Windows after their runtime checks passed; an environment variable
 cannot enable an unverified worker.
 
+## Automatic isolation of ordinary plugins (compat mode)
+
+Opt-in `worker-v1` alone protected nothing in practice: no existing plugin
+declares it. Since this revision ordinary `.plugin` files are isolated
+automatically when they only use what the sandbox can serve:
+
+- `isolation_classifier.py` parses the plugin (AST, no execution) and accepts
+  it only if every import is pure standard library or the SDK subset below,
+  it defines a `BasePlugin` subclass, adds no request hooks other than
+  `updateNewMessage`, does not override `pre_request_hook` /
+  `post_request_hook` / `on_updates_hook`, and uses no Java bridge, menu
+  items, method hooks, `eval`/`exec` or async code. Archives and plugins with
+  external requirements stay in-process. Anything unknown keeps the plugin
+  in-process (and marked) rather than isolating a plugin that would break.
+- Accepted plugins run in the same AppContainer + Job (Windows) / bwrap +
+  seccomp (Linux) worker as `worker-v1`, but in `compat` mode: the worker
+  stays alive while the plugin is enabled and `isolated_compat.py` provides
+  `BasePlugin`, `HookResult`, `ui.settings`, `ui.bulletin`, and the
+  `android_utils` / `client_utils` functions listed in the classifier.
+- The broker sends events (`send_message`, `update`, `app_event`,
+  `settings`, `setting_changed`, `setting_click`); the worker answers each
+  with one `event_result`. A send hook that does not answer in 2 s, or any
+  event in 5 s, tears the worker down.
+- Two capabilities are added for compat workers only: `ui.toast` (512 chars)
+  and `messages.send` (plain text, 4096 chars). The host accepts a send only
+  to dialogs the plugin was shown in an event and at most 20 per minute.
+- Compat workers have no lifetime or total-request cap; requests are
+  rate-limited (100/s, 3000/min) instead. Memory stays under the 1 GiB Job
+  limit on Windows and the existing rlimits on Linux.
+- If the OS cannot start the worker at all (no bubblewrap, AppContainer API
+  refused), the plugin runs in-process as before and its card says why.
+- Every plugin card shows "Isolated" or "Runs without isolation" with the
+  classifier's reasons. `plugins_auto_isolation` (on by default) turns the
+  automatic mode off.
+
+`tools/plugin_isolation_tests/harness.py` runs a compat plugin in the real
+sandbox: boundary probes from inside `on_plugin_load`, send hook default /
+cancel / modify, settings rows and change callback, update -> toast + send,
+and a send to an unknown dialog that must be refused.
+
 ## Platform implementation status
 
 | Platform | Implemented pieces | Missing before support can be enabled |

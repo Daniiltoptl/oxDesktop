@@ -1,6 +1,7 @@
 7.5.1 (10.12.2026)
 
 Ru:
+- Изоляция плагинов: обычные плагины (.plugin), которым хватает хуков отправки и новых сообщений, настроек и уведомлений, теперь автоматически запускаются в песочнице ОС (AppContainer в Windows, bwrap+seccomp в Linux) без доступа к аккаунту, файлам и сети. Остальные помечены «Работает без изоляции» с причинами. Переключатель «Изолировать совместимые плагины» в настройках движка плагинов.
 - Производительность: Python для плагинов не запускается, пока не установлен хотя бы один плагин; без активных плагинов новые сообщения не передаются в Python; размытие прозрачных панелей MD3 считается в 16 раз меньшем разрешении; в фоне клиент возвращает системе неиспользуемую память (через минуту после сворачивания и затем каждые 10 минут).
 - Плагины: окна подтверждения действий (диалоги плагинов и установка из неизвестного источника) расширяются под кнопки, а если кнопки всё равно не помещаются — выстраиваются столбиком; кнопки больше не уходят за край окна.
 - Производительность: настройки oxDesktop читаются из хэш-индекса вместо линейного поиска по JSON при каждой отрисовке сообщения, а проверка UI-переопределений плагинов не берёт блокировку, пока их нет.
@@ -30,6 +31,7 @@ Ru:
 - Исправлена компиляция окна запланированной отправки и OCR-перевода; FFmpeg 8.1 закреплён на сборке официального Telegram Desktop 7.5.1 с его патчами безопасности, а ключи кэшей Windows-библиотек и Linux Docker-образа учитывают входы сборки.
 
 En:
+- Plugin isolation: ordinary plugins (.plugin) that only need send/new-message hooks, settings and notifications now run automatically in the OS sandbox (Windows AppContainer, Linux bwrap+seccomp) with no access to the account, files or network. The rest are marked "Runs without isolation" with the reasons. Toggle: "Isolate compatible plugins" in the plugin engine settings.
 - Performance: the plugin Python runtime starts only once a plugin is installed; with no active plugins new messages are not sent to Python; the MD3 see-through blur renders at 1/16 of the pixels; in the background the client returns unused memory to the system (a minute after it is deactivated, then every 10 minutes).
 - Plugins: action confirmation dialogs (plugin dialogs and unknown-source installs) widen to fit their buttons and stack them when they still don't fit; buttons no longer run off the window.
 - Performance: oxDesktop settings are read from a hash index instead of a linear JSON lookup on every message paint, and the plugin UI override check takes no lock while there are none.

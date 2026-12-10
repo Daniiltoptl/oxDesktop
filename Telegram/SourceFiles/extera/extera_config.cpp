@@ -168,6 +168,7 @@ constexpr auto kSaveDelay = crl::time(1000);
 		{ u"plugins_developer_mode"_q, false },
 		{ u"plugins_compact_view"_q, false },
 		{ u"plugins_unknown_sources"_q, false },
+		{ u"plugins_auto_isolation"_q, true },
 		{ u"plugins_safe_mode"_q, false },
 
 		{ u"queue_reply"_q, true },

@@ -14,11 +14,30 @@ MAX_FRAME_BYTES = 64 * 1024
 MAX_LOG_CHARS = 4096
 MAX_SETTING_KEY_CHARS = 128
 MAX_SETTING_VALUE_BYTES = 16 * 1024
+MAX_TOAST_CHARS = 512
+MAX_MESSAGE_CHARS = 4096
 
-# These are the only capability names this initial protocol version accepts.
-# In particular there is no generic API/method dispatch, filesystem access,
-# URL/network access, process launch, UI handle, or hook registration.
-CAPABILITIES = frozenset(("host.log", "settings.get", "settings.set"))
+# These are the only capability names the protocol accepts. There is no
+# generic API/method dispatch, filesystem access, URL/network access, process
+# launch, UI handle, or arbitrary hook registration.
+#   host.log / settings.*  - every worker (API v1 and compat).
+#   ui.toast               - a short text notification in the client.
+#   messages.send          - plain text to a dialog the plugin was shown in an
+#                            event; rate-limited by the broker.
+BASE_CAPABILITIES = ("host.log", "settings.get", "settings.set")
+COMPAT_CAPABILITIES = BASE_CAPABILITIES + ("ui.toast", "messages.send")
+CAPABILITIES = frozenset(COMPAT_CAPABILITIES)
+
+# Worker modes. "v1" runs on_start(api) once; "compat" hosts an ordinary
+# BasePlugin (.plugin) for the plugin's lifetime and receives events.
+WORKER_MODES = ("v1", "compat")
+
+# Events the broker may send to a compat worker. Each gets exactly one
+# event_result with the same id.
+EVENTS = frozenset((
+    "send_message", "update", "app_event",
+    "settings", "setting_changed", "setting_click",
+))
 
 
 class ProtocolError(ValueError):
@@ -94,6 +113,19 @@ def _validate_request_args(capability: str, args: Any) -> None:
             raise ProtocolError("settings.get expects only a string key")
         if not args["key"] or len(args["key"]) > MAX_SETTING_KEY_CHARS:
             raise ProtocolError("invalid settings key")
+    elif capability == "ui.toast":
+        if set(args) != {"text"} or not isinstance(args["text"], str):
+            raise ProtocolError("ui.toast expects only a string text")
+        if not args["text"] or len(args["text"]) > MAX_TOAST_CHARS:
+            raise ProtocolError("toast text is empty or exceeds limit")
+    elif capability == "messages.send":
+        if set(args) != {"peer", "text"} or not isinstance(args["text"], str):
+            raise ProtocolError("messages.send expects a peer and a string text")
+        peer = args["peer"]
+        if not isinstance(peer, int) or isinstance(peer, bool) or peer == 0:
+            raise ProtocolError("messages.send expects a numeric dialog id")
+        if not args["text"].strip() or len(args["text"]) > MAX_MESSAGE_CHARS:
+            raise ProtocolError("message text is empty or exceeds limit")
     elif capability == "settings.set":
         if set(args) != {"key", "value"} or not isinstance(args["key"], str):
             raise ProtocolError("settings.set expects a string key and value")
@@ -162,6 +194,67 @@ def validate_response(message: Any, expected_id: int) -> Dict[str, Any]:
     return message
 
 
+def event(event_id: int, name: str, data: Any) -> bytes:
+    """Build one broker-to-worker event frame."""
+    if not isinstance(event_id, int) or isinstance(event_id, bool) or event_id <= 0:
+        raise ProtocolError("event id must be a positive integer")
+    if name not in EVENTS:
+        raise ProtocolError("unsupported event")
+    return encode_frame({
+        "version": PROTOCOL_VERSION,
+        "kind": "event",
+        "id": event_id,
+        "name": name,
+        "data": data,
+    })
+
+
+def validate_event(message: Any) -> Dict[str, Any]:
+    """Validate one broker-to-worker event (worker side)."""
+    if not isinstance(message, dict) or set(message) != {
+        "version", "kind", "id", "name", "data"
+    }:
+        raise ProtocolError("invalid event frame")
+    if message["version"] != PROTOCOL_VERSION or isinstance(message["version"], bool):
+        raise ProtocolError("unsupported IPC protocol version")
+    if (message["kind"] != "event"
+            or not isinstance(message["id"], int)
+            or isinstance(message["id"], bool)
+            or message["id"] <= 0
+            or message["name"] not in EVENTS):
+        raise ProtocolError("invalid event frame")
+    return message
+
+
+def event_result(event_id: int, ok: bool, result: Any) -> bytes:
+    """Build the worker's single answer to an event."""
+    return encode_frame({
+        "version": PROTOCOL_VERSION,
+        "kind": "event_result",
+        "id": event_id,
+        "ok": bool(ok),
+        "result": result if ok else None,
+    })
+
+
+def validate_event_result(message: Any, expected_id: int) -> Dict[str, Any]:
+    """Validate the worker's answer to the outstanding event (broker side)."""
+    if not isinstance(message, dict) or set(message) != {
+        "version", "kind", "id", "ok", "result"
+    }:
+        raise ProtocolError("invalid event result frame")
+    if message["version"] != PROTOCOL_VERSION or isinstance(message["version"], bool):
+        raise ProtocolError("unsupported IPC protocol version")
+    if (message["kind"] != "event_result"
+            or message["id"] != expected_id
+            or isinstance(message["id"], bool)
+            or not isinstance(message["ok"], bool)):
+        raise ProtocolError("event result does not match the event")
+    if not message["ok"] and message["result"] is not None:
+        raise ProtocolError("failed event result cannot carry data")
+    return message
+
+
 def dispatch_capability(
     raw_request: bytes,
     *,
@@ -170,6 +263,8 @@ def dispatch_capability(
     log_callback,
     setting_get_callback,
     setting_set_callback,
+    toast_callback=None,
+    send_callback=None,
 ) -> bytes:
     """Validate and dispatch one request through explicit broker callbacks.
 
@@ -199,6 +294,15 @@ def dispatch_capability(
         elif capability == "settings.set":
             result = bool(setting_set_callback(
                 plugin_id, args["key"], args["value"]))
+        elif capability == "ui.toast":
+            if toast_callback is None:
+                raise ProtocolError("capability is not brokered")
+            toast_callback(plugin_id, args["text"])
+            result = None
+        elif capability == "messages.send":
+            if send_callback is None:
+                raise ProtocolError("capability is not brokered")
+            result = bool(send_callback(plugin_id, args["peer"], args["text"]))
         else:  # Kept fail-closed if the allowlist is extended incorrectly.
             raise ProtocolError("unsupported capability")
         response = {
