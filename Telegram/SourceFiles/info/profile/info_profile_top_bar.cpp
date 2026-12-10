@@ -586,7 +586,34 @@ TopBar::TopBar(
 			const auto custom = Extera::BadgeCustomText(peer);
 			const auto name = peer->name();
 			const auto kind = Extera::BadgeKindFor(peer);
-			const auto oxdToast = [weak, peer, name](const QString &text) {
+			// Each role gets its own label and colour, so a developer badge
+			// no longer looks like a plain supporter one.
+			const auto roleLabel = [&]() -> QString {
+				switch (kind) {
+				case Kind::Owner: return tr::lng_oxd_badge_role_owner(tr::now);
+				case Kind::Developer:
+					return tr::lng_oxd_badge_role_developer(tr::now);
+				case Kind::Official:
+					return tr::lng_oxd_badge_role_official(tr::now);
+				case Kind::Extera:
+					return tr::lng_oxd_badge_role_supporter(tr::now);
+				case Kind::Bughelper:
+					return tr::lng_oxd_badge_role_bughunter(tr::now);
+				case Kind::Donor: return tr::lng_oxd_badge_role_donor(tr::now);
+				default: return QString();
+				}
+			}();
+			const auto roleColor = [&] {
+				switch (kind) {
+				case Kind::Owner:
+				case Kind::Developer: return QColor(0x8E, 0x6C, 0xFF);
+				case Kind::Official: return QColor(0x2F, 0x8C, 0xFF);
+				case Kind::Bughelper: return QColor(0x2E, 0xB8, 0x72);
+				case Kind::Donor: return QColor(0xF2, 0xA1, 0x2C);
+				default: return st::windowBgActive->c;
+				}
+			}();
+			const auto oxdToast = [=](const QString &text) {
 				const auto controller = weak.get();
 				if (!controller) {
 					return;
@@ -601,7 +628,7 @@ TopBar::TopBar(
 						object_ptr<Ui::FixedHeightWidget>(box, 192));
 					const auto model = Ui::CreateChild<Extera::Arrow3DWidget>(hero);
 					model->setSupporterNumber(number);
-					model->setAccentColor(st::windowBgActive->c, st::boxBg->c);
+					model->setAccentColor(roleColor, st::boxBg->c);
 					hero->widthValue() | rpl::on_next([=](int width) {
 						model->setGeometry((width - 176) / 2, 8, 176, 176);
 					}, hero->lifetime());
@@ -625,7 +652,37 @@ TopBar::TopBar(
 							box,
 							rpl::single(subtitle),
 							st::exteraSubtitle),
-						style::margins(22, 4, 22, 8));
+						style::margins(22, 4, 22, 8),
+						style::al_top);
+					if (!roleLabel.isEmpty()) {
+						const auto font = st::semiboldFont;
+						const auto chip = box->addRow(
+							object_ptr<Ui::FixedHeightWidget>(
+								box,
+								font->height + 12),
+							style::margins(22, 0, 22, 10));
+						chip->paintRequest() | rpl::on_next([=] {
+							auto p = QPainter(chip);
+							auto hq = PainterHighQualityEnabler(p);
+							const auto height = chip->height();
+							const auto width = std::min(
+								font->width(roleLabel) + 2 * height / 2 + 8,
+								chip->width());
+							const auto rect = QRect(
+								(chip->width() - width) / 2,
+								0,
+								width,
+								height);
+							auto bg = roleColor;
+							bg.setAlpha(48);
+							p.setPen(Qt::NoPen);
+							p.setBrush(bg);
+							p.drawRoundedRect(rect, height / 2., height / 2.);
+							p.setFont(font);
+							p.setPen(roleColor);
+							p.drawText(rect, roleLabel, style::al_center);
+						}, chip->lifetime());
+					}
 
 					const auto card = box->addRow(
 						object_ptr<Ui::VerticalLayout>(box),

@@ -328,7 +328,7 @@
 "lng_oxd_badge_perk_number_title" = "Numbered status";
 "lng_oxd_badge_perk_number_about" = "A sequential supporter number in the global support registry.";
 "lng_oxd_badge_perk_support_title" = "Project support";
-"lng_oxd_badge_perk_support_about" = "Help the TgWsProxy server infrastructure and the development of new features.";
+"lng_oxd_badge_perk_support_about" = "Help pay for the oxDesktop servers and the development of new features.";
 "lng_oxd_badge_details" = "Badge details";
 "lng_oxd_badge_buy_in_bot" = "Buy a badge in the bot";
 "lng_oxd_buy_arrow_button" = "Buy the arrow (@exteraAuthBot)";
@@ -351,7 +351,7 @@
 "lng_oxd_round_video_send" = "Send as Round Video";
 "lng_oxd_full_members" = "Members in Groups with Hidden List";
 "lng_oxd_full_members_about" = "The group profile shows administrators and message authors when the member list is hidden.";
-"lng_oxd_ws_proxy" = "Built-in bypass (TgWsProxy v1.11.4)";
+"lng_oxd_ws_proxy" = "Built-in bypass (oxWsProxy)";
 "lng_oxd_round_video" = "Round Video";
 "lng_oxd_round_video_hint" = "Drag the circle to move the area. Use the mouse wheel to resize it.";
 "lng_oxd_round_video_preparing" = "The video is being prepared for sending.";
@@ -397,6 +397,12 @@
 "lng_oxd_ocr_assets_extracting" = "Extracting OCR binary...";
 "lng_oxd_ocr_settings_about" = "Recognize text from images. Disabling OCR also disables recognition shortcuts.";
 "lng_oxd_badge_get" = "Get a Badge";
+"lng_oxd_badge_role_owner" = "Owner";
+"lng_oxd_badge_role_developer" = "Developer";
+"lng_oxd_badge_role_official" = "Official resource";
+"lng_oxd_badge_role_supporter" = "Supporter";
+"lng_oxd_badge_role_bughunter" = "Bug hunter";
+"lng_oxd_badge_role_donor" = "Donor";
 "lng_oxd_badge_text" = "The oxDesktop badge is shown next to your name in chats, the chat list and your profile for all oxDesktop users. To get a badge, contact the developer.";
 "lng_oxd_badge_contact" = "Contact Developer";
 "lng_oxd_badge_about" = "A personal badge next to your name for all oxDesktop users.";

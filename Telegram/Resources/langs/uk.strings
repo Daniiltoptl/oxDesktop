@@ -9631,7 +9631,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_oxd_round_video_send" = "Send as Round Video";
 "lng_oxd_full_members" = "Members in Groups with Hidden List";
 "lng_oxd_full_members_about" = "The group profile shows administrators and message authors when the member list is hidden.";
-"lng_oxd_ws_proxy" = "Built-in bypass (TgWsProxy v1.11.4)";
+"lng_oxd_ws_proxy" = "Built-in bypass (oxWsProxy)";
 "lng_oxd_round_video" = "Round Video";
 "lng_oxd_round_video_hint" = "Drag the circle to move the area. Use the mouse wheel to resize it.";
 "lng_oxd_round_video_preparing" = "The video is being prepared for sending.";
