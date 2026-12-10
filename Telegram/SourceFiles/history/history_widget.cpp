@@ -6,6 +6,8 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/history_widget.h"
+
+#include "ui/image/image_prepare.h"
 #include "ui/wrap/fade_wrap.h"
 
 #include "extera/extera_utils.h"
@@ -10440,7 +10442,7 @@ void HistoryWidget::checkPinnedBarState() {
 			QRect target) {
 		if (seeThroughBars()) {
 			auto fill = st::historyPinnedBg->c;
-			fill.setAlpha(150);
+			fill.setAlpha(118);
 			p.fillRect(target, fill);
 			return;
 		}
@@ -12183,7 +12185,7 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 
 				auto fill = st::historyReplyBg->c;
 				fill.setAlpha(seeThroughBars()
-					? 214
+					? 136
 					: Extera::Bool(u"ox_md3_glow"_q, true) ? 132 : 148);
 				p.setBrush(fill);
 				p.drawRoundedRect(surface, radius, radius);
@@ -12255,7 +12257,7 @@ void HistoryWidget::drawField(Painter &p, const QRect &rect) {
 
 				auto fill = st::historyComposeAreaBg->c;
 				fill.setAlpha(seeThroughBars()
-					? 214
+					? 140
 					: Extera::Bool(u"ox_md3_glow"_q, true) ? 164 : 176);
 				p.setBrush(fill);
 				p.drawRoundedRect(surface, radius, radius);
@@ -12609,13 +12611,28 @@ void HistoryWidget::paintEvent(QPaintEvent *e) {
 			const auto source = band.translated(
 				-viewport.x(),
 				scrollTop - viewport.y());
-			p.save();
-			_list->render(
-				&p,
-				band.topLeft(),
-				QRegion(source),
-				QWidget::DrawChildren);
-			p.restore();
+			// Render into an image (not through the active painter of this
+			// widget) and blur it, so the bars look like frosted glass over
+			// the messages scrolled under them.
+			const auto ratio = style::DevicePixelRatio();
+			auto image = QImage(
+				band.size() * ratio,
+				QImage::Format_ARGB32_Premultiplied);
+			image.setDevicePixelRatio(ratio);
+			image.fill(Qt::transparent);
+			{
+				auto q = QPainter(&image);
+				_list->render(
+					&q,
+					QPoint(),
+					QRegion(source),
+					QWidget::DrawChildren);
+			}
+			image = Images::BlurLargeImage(
+				std::move(image),
+				style::ConvertScale(6) * ratio);
+			image.setDevicePixelRatio(ratio);
+			p.drawImage(band.topLeft(), image);
 		};
 		paintBand(QRect(0, 0, width(), viewport.y()));
 		paintBand(QRect(

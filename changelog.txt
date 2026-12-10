@@ -1,6 +1,7 @@
 7.5.1 (10.12.2026)
 
 Ru:
+- MD3: шапка чата, панели закрепа и бота и поле ввода стали по-настоящему прозрачными — прокрученные под них сообщения видны с размытием, как в exteraGram на телефоне. ([Оформление](tg://settings/extera/appearance?=material_design))
 - Бейджи: в окне бейджа oxDesktop теперь вращается 3D-модель дельты oxDesktop вместо стрелки exteraGram. ([Бейджи](tg://settings/extera/other?=badges))
 - Сбои: клиент сам записывает нативный сбой (код, модуль, стек, minidump) в `tdata/last_crash.txt` и `tdata/dumps`, а окно после сбоя показывает причину и открывает папку с логами вместо ссылки на официальный Telegram Desktop. Ошибки Python-плагинов пишутся в `python_faults.log`.
 - Аккаунт бота: чаты появляются в списке, работает поиск по сообщениям; сообщения, пользователи и чаты кэшируются локально, переиспользуются при запуске и перезаписываются свежими данными с сервера, а более старая история подгружается по id.
@@ -25,6 +26,7 @@ Ru:
 - Исправлена компиляция окна запланированной отправки и OCR-перевода; FFmpeg 8.1 закреплён на сборке официального Telegram Desktop 7.5.1 с его патчами безопасности, а ключи кэшей Windows-библиотек и Linux Docker-образа учитывают входы сборки.
 
 En:
+- MD3: the chat header, pinned and bot bars and the composer are now truly see-through: messages scrolled under them show blurred, as in exteraGram on phones. ([Appearance](tg://settings/extera/appearance?=material_design))
 - Badges: the oxDesktop badge box now spins a 3D oxDesktop delta model instead of the exteraGram arrow. ([Badges](tg://settings/extera/other?=badges))
 - Crashes: the client records native crashes itself (code, module, stack, minidump) in `tdata/last_crash.txt` and `tdata/dumps`, and the after-crash window shows the cause and opens the log folder instead of linking to the official Telegram Desktop. Python plugin faults go to `python_faults.log`.
 - Bot accounts: chats show up in the list and message search works; messages, users and chats are cached locally, reused on launch and overwritten with fresh server data, and older history is fetched by id.

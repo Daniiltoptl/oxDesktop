@@ -649,7 +649,7 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
 		}
 		p.setPen(Qt::NoPen);
 		auto background = st::topBarBg->c;
-		background.setAlpha(seeThrough ? 208 : 164);
+		background.setAlpha(seeThrough ? 128 : 164);
 		p.setBrush(background);
 		p.drawRoundedRect(surface, radius, radius);
 		if (topOverride) {
