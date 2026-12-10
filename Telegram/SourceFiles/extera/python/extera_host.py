@@ -1727,7 +1727,7 @@ def _setting_click(args):
         return False
     try:
         with _plugin_context(plugin_id):
-            view = _compat.Stub("view")
+            view = _compat.ClickedView("view")
             try:
                 signature = inspect.signature(callback)
             except (TypeError, ValueError, AttributeError):

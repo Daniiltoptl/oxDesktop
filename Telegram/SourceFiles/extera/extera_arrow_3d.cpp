@@ -26,6 +26,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
+#include <utility>
 
 namespace Extera {
 namespace {
@@ -200,12 +202,122 @@ Arrow3DWidget::~Arrow3DWidget() {
 	_context.reset();
 }
 
+void Arrow3DWidget::setModel(Model model) {
+	if (_model == model) {
+		return;
+	}
+	_model = model;
+	if (_model == Model::OxDelta) {
+		// The engraving is placed for the arrow's UV layout; the delta
+		// shows the number in the box subtitle instead.
+		_engravingMask = QImage();
+		_hasEngraving = false;
+		_engravingDirty = true;
+	}
+	update();
+}
+
+// The oxDesktop "Aero Delta" glyph (Resources/art/app_icon_glyph.png) as a
+// folded paper delta: a raised centre ridge, faceted wings and a thin flat
+// underside, scaled to the same +-32 box as the exteraGram arrow.
+void Arrow3DWidget::BuildDeltaModel(std::vector<Vertex> &outVertices) {
+	struct P {
+		float x = 0.f;
+		float y = 0.f;
+	};
+	constexpr auto kScale = 60.f / 241.f;
+	const auto map = [&](float x, float y) {
+		return P{ (x - 256.f) * kScale, -(y - 255.f) * kScale };
+	};
+	// Outline, clockwise in image space, starting at the nose.
+	const P outline[] = {
+		map(256.f, 154.f), // 0 nose
+		map(377.f, 304.f), // 1 right tip
+		map(353.f, 356.f), // 2 right tail
+		map(292.f, 303.f), // 3 right notch
+		map(256.f, 327.f), // 4 centre tail
+		map(220.f, 303.f), // 5 left notch
+		map(160.f, 356.f), // 6 left tail
+		map(136.f, 304.f), // 7 left tip
+	};
+	constexpr auto kCount = int(std::size(outline));
+	constexpr auto kRidge = 6.0f;
+	constexpr auto kEdge = 1.6f;
+	constexpr auto kBottom = -3.0f;
+	const auto topZ = [&](int index) {
+		return (index == 0) ? kRidge : (index == 4) ? kRidge * 0.55f : kEdge;
+	};
+	auto centroid = P();
+	for (const auto &point : outline) {
+		centroid.x += point.x / kCount;
+		centroid.y += point.y / kCount;
+	}
+
+	const auto push = [&](QVector3D a, QVector3D b, QVector3D c, QVector3D outward) {
+		auto normal = QVector3D::crossProduct(b - a, c - a);
+		if (QVector3D::dotProduct(normal, outward) < 0.f) {
+			std::swap(b, c);
+			normal = -normal;
+		}
+		normal.normalize();
+		for (const auto &v : { a, b, c }) {
+			auto vertex = Vertex();
+			vertex.px = v.x();
+			vertex.py = v.y();
+			vertex.pz = v.z();
+			vertex.nx = normal.x();
+			vertex.ny = normal.y();
+			vertex.nz = normal.z();
+			vertex.u = (v.x() + 32.f) / 64.f;
+			vertex.v = (32.f - v.y()) / 64.f;
+			outVertices.push_back(vertex);
+		}
+	};
+	const auto top = [&](int index) {
+		return QVector3D(outline[index].x, outline[index].y, topZ(index));
+	};
+	const auto bottom = [&](int index) {
+		return QVector3D(outline[index].x, outline[index].y, kBottom);
+	};
+
+	outVertices.clear();
+	// Upper faces: each wing is a fan from the nose to the ridge tail.
+	const int fan[][3] = {
+		{ 0, 1, 2 }, { 0, 2, 3 }, { 0, 3, 4 },
+		{ 0, 4, 5 }, { 0, 5, 6 }, { 0, 6, 7 },
+	};
+	for (const auto &f : fan) {
+		push(top(f[0]), top(f[1]), top(f[2]), QVector3D(0.f, 0.f, 1.f));
+	}
+	for (const auto &f : fan) {
+		push(
+			bottom(f[0]),
+			bottom(f[1]),
+			bottom(f[2]),
+			QVector3D(0.f, 0.f, -1.f));
+	}
+	// Side walls.
+	for (auto i = 0; i != kCount; ++i) {
+		const auto j = (i + 1) % kCount;
+		const auto mid = QVector3D(
+			(outline[i].x + outline[j].x) / 2.f - centroid.x,
+			(outline[i].y + outline[j].y) / 2.f - centroid.y,
+			0.f);
+		push(top(i), top(j), bottom(j), mid);
+		push(top(i), bottom(j), bottom(i), mid);
+	}
+}
+
 void Arrow3DWidget::setSupporterNumber(int number) {
 	_supporterNumber = number;
 	setSupporterText((number > 0) ? QString("#%1").arg(number) : QString());
 }
 
 void Arrow3DWidget::setSupporterText(const QString &text) {
+	if (_model == Model::OxDelta) {
+		_engravingText = text;
+		return;
+	}
 	if (_engravingText == text && (!_engravingMask.isNull() || text.isEmpty())) {
 		return;
 	}
@@ -381,9 +493,13 @@ bool Arrow3DWidget::initGlResources() {
 	cleanupGL();
 
 	std::vector<Vertex> vertices;
-	if (!loadBinObj(QString::fromLatin1(kModelResource), vertices)
-			|| vertices.empty()) {
-		handleGlFailure(u"Failed to parse extera_arrow.binobj."_q);
+	if (_model == Model::OxDelta) {
+		BuildDeltaModel(vertices);
+	} else if (!loadBinObj(QString::fromLatin1(kModelResource), vertices)) {
+		vertices.clear();
+	}
+	if (vertices.empty()) {
+		handleGlFailure(u"Failed to build the badge model."_q);
 		return false;
 	}
 	_vertexCount = int(vertices.size());
@@ -959,11 +1075,28 @@ void Arrow3DWidget::paintFallback2D(QPainter &painter) {
 
 	const auto r = side * 0.5;
 	QPainterPath arrow;
-	arrow.moveTo(0.0, -r * 0.88);
-	arrow.lineTo(r * 0.82, r * 0.78);
-	arrow.lineTo(0.0, r * 0.34);
-	arrow.lineTo(-r * 0.82, r * 0.78);
-	arrow.closeSubpath();
+	if (_model == Model::OxDelta) {
+		// Same outline as BuildDeltaModel, in the -1..1 box.
+		const auto k = r / 120.5;
+		const auto at = [&](double x, double y) {
+			return QPointF((x - 256.) * k, (y - 255.) * k);
+		};
+		arrow.moveTo(at(256., 154.));
+		arrow.lineTo(at(377., 304.));
+		arrow.lineTo(at(353., 356.));
+		arrow.lineTo(at(292., 303.));
+		arrow.lineTo(at(256., 327.));
+		arrow.lineTo(at(220., 303.));
+		arrow.lineTo(at(160., 356.));
+		arrow.lineTo(at(136., 304.));
+		arrow.closeSubpath();
+	} else {
+		arrow.moveTo(0.0, -r * 0.88);
+		arrow.lineTo(r * 0.82, r * 0.78);
+		arrow.lineTo(0.0, r * 0.34);
+		arrow.lineTo(-r * 0.82, r * 0.78);
+		arrow.closeSubpath();
+	}
 
 	QLinearGradient grad(-r, -r, r, r);
 	grad.setColorAt(0.0, _gradientColor1);

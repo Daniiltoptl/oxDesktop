@@ -227,8 +227,24 @@ def self_id():
 
 
 class UserConfig(_Instance):
+    # Same values as Telegram for Android. Only account 0 (the one the
+    # plugin host runs for) reports itself as activated.
+    MAX_ACCOUNT_DEFAULT_COUNT = 3
+    MAX_ACCOUNT_COUNT = 4
     selectedAccount = 0
     _instances = {}
+
+    @classmethod
+    def getActivatedAccountsCount(cls):
+        return 1 if self_id() else 0
+
+    @classmethod
+    def hasPremiumOnAccounts(cls):
+        return False
+
+    @classmethod
+    def getMaxAccountCount(cls):
+        return cls.MAX_ACCOUNT_COUNT
 
     @classmethod
     def getInstance(cls, account=0):
@@ -248,7 +264,7 @@ class UserConfig(_Instance):
         return get_user(self_id())
 
     def isClientActivated(self):
-        return self_id() != 0
+        return self.currentAccount == 0 and self_id() != 0
 
     def isPremium(self):
         return False
