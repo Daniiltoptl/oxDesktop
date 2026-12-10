@@ -1,6 +1,7 @@
 7.5.1 (10.12.2026)
 
 Ru:
+- Плагины: окна подтверждения действий (диалоги плагинов и установка из неизвестного источника) расширяются под кнопки, а если кнопки всё равно не помещаются — выстраиваются столбиком; кнопки больше не уходят за край окна.
 - Производительность: настройки oxDesktop читаются из хэш-индекса вместо линейного поиска по JSON при каждой отрисовке сообщения, а проверка UI-переопределений плагинов не берёт блокировку, пока их нет.
 - Плеер: иконки в контекстном меню текста песни больше не наезжают на пункты; в описании бейджа поддержки убрано упоминание TgWsProxy.
 - MD3: шапка чата, панели закрепа и бота и поле ввода стали по-настоящему прозрачными — прокрученные под них сообщения видны с размытием, как в exteraGram на телефоне. ([Оформление](tg://settings/extera/appearance?=material_design))
@@ -28,6 +29,7 @@ Ru:
 - Исправлена компиляция окна запланированной отправки и OCR-перевода; FFmpeg 8.1 закреплён на сборке официального Telegram Desktop 7.5.1 с его патчами безопасности, а ключи кэшей Windows-библиотек и Linux Docker-образа учитывают входы сборки.
 
 En:
+- Plugins: action confirmation dialogs (plugin dialogs and unknown-source installs) widen to fit their buttons and stack them when they still don't fit; buttons no longer run off the window.
 - Performance: oxDesktop settings are read from a hash index instead of a linear JSON lookup on every message paint, and the plugin UI override check takes no lock while there are none.
 - Player: the lyrics context menu icons no longer overlap the items; the support badge perk no longer mentions TgWsProxy.
 - MD3: the chat header, pinned and bot bars and the composer are now truly see-through: messages scrolled under them show blurred, as in exteraGram on phones. ([Appearance](tg://settings/extera/appearance?=material_design))

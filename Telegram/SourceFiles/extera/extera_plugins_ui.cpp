@@ -1,3 +1,4 @@
+#include "extera/extera_box_buttons.h"
 #include "extera/extera_plugins_ui.h"
 
 #include "apiwrap.h"
@@ -3023,7 +3024,14 @@ void ShowUnknownSourcesWarning(
 			done(true);
 			box->closeBox();
 		});
-		box->addButton(tr::lng_cancel(), [=] { box->closeBox(); });
+		const auto cancel = box->addButton(
+			tr::lng_cancel(),
+			[=] { box->closeBox(); });
+		// "Allow (30 s)" + "Cancel" don't fit the 320px default box.
+		Extera::FitBoxToButtons(
+			box,
+			{ confirm, cancel },
+			st::boxWideWidth * 3 / 2);
 		state->timer.setCallback([=] {
 			const auto left = state->left.current() - 1;
 			state->left = std::max(left, 0);

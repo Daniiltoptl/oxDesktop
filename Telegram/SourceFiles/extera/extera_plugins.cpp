@@ -1,3 +1,4 @@
+#include "extera/extera_box_buttons.h"
 #include "extera/extera_plugins.h"
 #include "extera/extera_menu.h"
 
@@ -690,15 +691,56 @@ void ShowAlert(const QString &payload) {
 				box->closeBox();
 			});
 		}
+		// Plugin dialogs (AlertDialog) may have up to three buttons with long
+		// texts. Widen the box to fit them in one row, or stack them as
+		// full-width buttons when even a wide box is too narrow.
+		auto entries = std::vector<std::pair<QString, int>>();
+		auto natural = st::defaultBox.buttonPadding.left()
+			+ st::defaultBox.buttonPadding.right();
 		for (const auto &value : buttons) {
 			const auto entry = value.toObject();
-			const auto which = entry.value(u"which"_q).toInt();
-			box->addButton(
-				rpl::single(entry.value(u"text"_q).toString()),
-				[=] {
+			const auto text = entry.value(u"text"_q).toString();
+			entries.emplace_back(text, entry.value(u"which"_q).toInt());
+			const auto probe = Ui::RoundButton(
+				box,
+				rpl::single(text),
+				st::defaultBoxButton);
+			natural += probe.width() + st::defaultBox.buttonPadding.left();
+		}
+		const auto maxWidth = st::boxWideWidth * 3 / 2;
+		box->setWidth(std::clamp(natural, int(st::boxWideWidth), maxWidth));
+		if (natural > maxWidth) {
+			const auto padding = st::boxRowPadding;
+			Ui::AddSkip(box->verticalLayout());
+			for (const auto &[text, which] : entries) {
+				const auto button = box->addRow(
+					object_ptr<Ui::RoundButton>(
+						box,
+						rpl::single(text),
+						st::defaultActiveButton),
+					style::margins(
+						padding.left(),
+						0,
+						padding.right(),
+						st::defaultBox.buttonPadding.top()));
+				button->setTextTransform(
+					Ui::RoundButton::TextTransform::NoTransform);
+				button->setClickedCallback([=, which = which] {
 					answer(which);
 					box->closeBox();
 				});
+				box->widthValue() | rpl::on_next([=](int width) {
+					button->setFullWidth(
+						width - padding.left() - padding.right());
+				}, button->lifetime());
+			}
+		} else {
+			for (const auto &[text, which] : entries) {
+				box->addButton(rpl::single(text), [=, which = which] {
+					answer(which);
+					box->closeBox();
+				});
+			}
 		}
 		if (buttons.isEmpty()) {
 			box->addButton(tr::lng_close(), [=] { box->closeBox(); });
