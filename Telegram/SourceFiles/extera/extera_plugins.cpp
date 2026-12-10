@@ -732,7 +732,7 @@ void ShowAlert(const QString &payload) {
 						padding.right(),
 						st::defaultBox.buttonPadding.top()));
 				button->setTextTransform(
-					Ui::RoundButton::TextTransform::NoTransform);
+					Ui::RoundButtonTextTransform::NoTransform);
 				button->setClickedCallback([=, which = which] {
 					answer(which);
 					box->closeBox();
