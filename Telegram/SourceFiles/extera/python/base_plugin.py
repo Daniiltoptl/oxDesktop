@@ -648,7 +648,12 @@ class BasePlugin:
 
     def _oxd_target(self, target, method_name=None):
         name = None
-        for attr in ("getName", "_java_name", "_name", "__name__"):
+        # Method objects: getName() is only the method, _java_name is "Class.method".
+        order = ("getName", "_java_name", "_name", "__name__")
+        if callable(getattr(type(target), "getDeclaringClass", None)) and \
+                isinstance(getattr(target, "_java_name", None), str):
+            order = ("_java_name",) + order
+        for attr in order:
             try:
                 value = getattr(target, attr, None)
                 value = value() if callable(value) and attr == "getName" else value

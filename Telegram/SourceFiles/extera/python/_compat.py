@@ -96,6 +96,30 @@ def _note_unsupported(name: str) -> None:
         pass
 
 
+_NO_MEMBER = object()
+_API_ITEMS = frozenset((
+    "getClass", "getDeclaredMethods", "getMethods", "getDeclaredMethod", "getMethod",
+    "getDeclaredFields", "getFields", "getDeclaredField", "getField", "getSuperclass",
+    "getInterfaces", "getDeclaredConstructors", "getConstructors", "getDeclaredConstructor",
+    "getConstructor", "isInterface", "isAssignableFrom", "getModifiers", "getDeclaredClasses",
+    "getEnclosingClass", "getGenericSuperclass",
+))
+
+
+def _api_member(name: str, item: str) -> Any:
+    """Nested classes, constants and reflection of a Telegram/Android class
+    the desktop has no shim for, answered from android_api_db.json.gz.
+    Lower-case calls never load the database."""
+    if "." not in name or "(" in name or not (item in _API_ITEMS or item[:1].isupper()):
+        return _NO_MEMBER
+    try:
+        import android_api
+        value = android_api.member(name, item)
+    except Exception:
+        return _NO_MEMBER
+    return _NO_MEMBER if value is android_api._SENTINEL else value
+
+
 class Stub:
     def __init__(self, name: str = "stub"):
         object.__setattr__(self, "_name", str(name))
@@ -106,8 +130,11 @@ class Stub:
         # pyjnius exposes this property on Java class objects. Plugins use it
         # to select listener/proxy signatures; asking for metadata is not an
         # unsupported API call on the desktop shim.
-        if item == "java_name":
+        if item in ("java_name", "_java_name"):
             return object.__getattribute__(self, "_name")
+        known = _api_member(object.__getattribute__(self, "_name"), item)
+        if known is not _NO_MEMBER:
+            return known
         _note_unsupported(f"{object.__getattribute__(self, '_name')}.{item}")
         return lenient(self._name, item)
 
@@ -528,8 +555,14 @@ class _Browser:
 
 class LenientMeta(type):
     def __getattr__(cls, item: str) -> Any:
-        if item.startswith("__") and item.endswith("__"):
+        if item.startswith("__") and item.endswith("__") or item in ("_java_name", "_oxd_reflection"):
             raise AttributeError(item)
+        java_name = next((base.__dict__["_java_name"] for base in cls.__mro__
+                          if isinstance(base.__dict__.get("_java_name"), str)), None)
+        if java_name:
+            known = _api_member(java_name, item)
+            if known is not _NO_MEMBER:
+                return known
         _note_unsupported(f"{cls.__name__}.{item}")
         return lenient(cls.__name__, item)
 
@@ -570,6 +603,39 @@ class _AndroidUtilities(Stub):
     def dp(value: Any) -> float:
         import android_views
         return android_views.dp(value)
+
+    @staticmethod
+    def bold() -> Any:
+        import android_views
+        return android_views.Typeface.DEFAULT_BOLD
+
+    @staticmethod
+    def getTypeface(*args: Any) -> Any:
+        import android_views
+        return android_views.Typeface.DEFAULT
+
+    @staticmethod
+    def showKeyboard(view: Any = None) -> bool:
+        # Desktop has a physical keyboard; focusing the field is enough.
+        focus = getattr(view, "requestFocus", None)
+        if callable(focus):
+            try:
+                focus()
+            except Exception:
+                pass
+        return True
+
+    @staticmethod
+    def hideKeyboard(view: Any = None) -> None:
+        return None
+
+    @staticmethod
+    def findActivity(context: Any = None) -> Any:
+        return _LaunchActivity.instance
+
+    @staticmethod
+    def lerp(a: Any, b: Any, f: Any) -> float:
+        return float(a) + (float(b) - float(a)) * float(f)
 
     @staticmethod
     def displaySize() -> Any:
@@ -751,6 +817,24 @@ def install() -> None:
         import android_views
         for mod_name, mappings in _build_widget_shims().items():
             SHIMS.setdefault(mod_name, {}).update(mappings)
+        import android_animation
+        for mod_name, mappings in android_animation.shims().items():
+            SHIMS.setdefault(mod_name, {}).update(mappings)
+        # Shim classes report their Java name to getClass()/reflection.
+        for mod_name, mappings in list(SHIMS.items()):
+            for attr, value in list(mappings.items()):
+                if isinstance(value, type) and "_java_name" not in value.__dict__ and \
+                        not isinstance(value, LenientMeta):
+                    try:
+                        value._java_name = "%s.%s" % (mod_name, attr)
+                    except Exception:
+                        pass
+        for key, prop in android_animation.VIEW_PROPERTIES.items():
+            setattr(android_views.View, key, prop)
+        for key in ("OnAttachStateChangeListener", "OnLayoutChangeListener",
+                    "OnLongClickListener", "OnFocusChangeListener"):
+            if key not in android_views.View.__dict__:
+                setattr(android_views.View, key, getattr(android_animation, key))
 
         import tgnet_bridge
         tgnet_bridge.install(SHIMS)

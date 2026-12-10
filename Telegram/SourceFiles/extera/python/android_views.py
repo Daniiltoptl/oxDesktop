@@ -484,11 +484,32 @@ class Canvas:
 
 # Views
 
+_UI_JAVA_NAMES = {
+    "View": "android.view.View",
+    "AlertDialog": "org.telegram.ui.ActionBar.AlertDialog",
+}
+
+
 class _UiClassMeta(type):
     def __getattr__(cls, item):
         if item.startswith("__"):
             raise AttributeError(item)
-        created = _compat.LenientMeta(item, (), {})
+        if item in ("_java_name", "java_name"):
+            return _UI_JAVA_NAMES.get(cls.__name__, "android.widget." + cls.__name__)
+        if item.startswith("_"):
+            raise AttributeError(item)
+        outer = cls.__dict__.get("_java_name") or _UI_JAVA_NAMES.get(cls.__name__) or \
+            "android.widget." + cls.__name__
+        nested = "%s$%s" % (outer, item)
+        import android_api
+        if android_api.is_interface(nested):
+            created = android_api.interface_type(nested)
+        else:
+            value = android_api.static_field(outer, item, android_api._SENTINEL)
+            if value is not android_api._SENTINEL:
+                setattr(cls, item, value)
+                return value
+            created = _compat.LenientMeta(item, (), {"_java_name": nested, "java_name": nested})
         setattr(cls, item, created)
         return created
 
@@ -603,27 +624,106 @@ class ViewPropertyAnimator:
         self._ty = float(value)
         return self
 
+    def alphaBy(self, value):
+        return self.alpha(float(value) + (self._alpha or 0.0))
+
+    def translationXBy(self, value):
+        return self.translationX(float(value) + (self._tx or 0.0))
+
+    def translationYBy(self, value):
+        return self.translationY(float(value) + (self._ty or 0.0))
+
     def setDuration(self, ms):
         self._duration = int(ms)
         return self
 
+    def getDuration(self):
+        return self._duration if self._duration is not None else 200
+
+    def setStartDelay(self, ms):
+        self.__dict__["_delay"] = max(0, int(ms))
+        return self
+
+    def getStartDelay(self):
+        return self.__dict__.get("_delay", 0)
+
     def setInterpolator(self, i):
+        self.__dict__["_interpolator"] = i
+        return self
+
+    def getInterpolator(self):
+        return self.__dict__.get("_interpolator")
+
+    def setListener(self, listener):
+        self.__dict__["_listener"] = listener
+        return self
+
+    def setUpdateListener(self, listener):
+        self.__dict__["_update"] = listener
+        return self
+
+    def withStartAction(self, action):
+        self.__dict__["_start_action"] = action
+        return self
+
+    def withEndAction(self, action):
+        self.__dict__["_end_action"] = action
         return self
 
     def withLayer(self):
         return self
 
+    def __getattr__(self, item):
+        # scaleX/rotation/... are animated by the client only for alpha and
+        # translation; other properties are accepted and ignored.
+        if item.startswith("_"):
+            raise AttributeError(item)
+        return lambda *args, **kwargs: self
+
     def start(self):
-        self._view._apply({
-            "op": "animate",
-            "alpha": self._alpha,
-            "tx": self._tx,
-            "ty": self._ty,
-            "duration": self._duration if self._duration is not None else 200,
-        })
+        import android_animation as anim
+        delay = self.getStartDelay()
+        duration = self.getDuration()
+        listener = self.__dict__.get("_listener")
+        token = object()
+        self.__dict__["_token"] = token
+
+        def begin():
+            if self.__dict__.get("_token") is not token:
+                return
+            anim._call(self.__dict__.get("_start_action"), "run")
+            anim._call(listener, "onAnimationStart", self)
+            self._view._apply({
+                "op": "animate",
+                "alpha": self._alpha,
+                "tx": self._tx,
+                "ty": self._ty,
+                "duration": duration,
+            })
+
+            def finish():
+                if self.__dict__.get("_token") is not token:
+                    return
+                self.__dict__["_token"] = None
+                anim._call(self.__dict__.get("_update"), "onAnimationUpdate", self)
+                anim._call(listener, "onAnimationEnd", self)
+                anim._call(self.__dict__.get("_end_action"), "run")
+            anim._later(finish, duration)
+
+        if delay:
+            anim._later(begin, delay)
+        else:
+            begin()
 
     def cancel(self):
+        import android_animation as anim
+        running = self.__dict__.get("_token") is not None
+        self.__dict__["_token"] = None
         self._view._apply({"op": "animate_cancel"})
+        if running:
+            listener = self.__dict__.get("_listener")
+            anim._call(listener, "onAnimationCancel", self)
+            anim._call(listener, "onAnimationEnd", self)
 
 
 class View(metaclass=_UiClassMeta):
@@ -646,6 +746,49 @@ class View(metaclass=_UiClassMeta):
 
         def onTouch(self, view, event):
             return False
+
+    _java_name = "android.view.View"
+
+    @property
+    def _live(self):
+        return self.__dict__.get("_live_flag", False)
+
+    @_live.setter
+    def _live(self, value):
+        value = bool(value)
+        old = self.__dict__.get("_live_flag", False)
+        self.__dict__["_live_flag"] = value
+        listeners = self.__dict__.get("_attach_listeners")
+        if value == old or not listeners:
+            return
+        import android_animation as anim
+        method = "onViewAttachedToWindow" if value else "onViewDetachedFromWindow"
+        # Deliver outside the view lock the caller may hold.
+        for listener in list(listeners):
+            anim._later((lambda l: lambda: anim._call(l, method, self))(listener), 0)
+
+    def addOnAttachStateChangeListener(self, listener):
+        if listener is None:
+            return
+        listeners = self.__dict__.setdefault("_attach_listeners", [])
+        if listener not in listeners:
+            listeners.append(listener)
+
+    def removeOnAttachStateChangeListener(self, listener):
+        listeners = self.__dict__.get("_attach_listeners") or []
+        if listener in listeners:
+            listeners.remove(listener)
+
+    def isAttachedToWindow(self):
+        return self._live
+
+    def getViewTreeObserver(self):
+        observer = self.__dict__.get("_tree_observer")
+        if observer is None:
+            import android_animation as anim
+            observer = anim.ViewTreeObserver(self)
+            self.__dict__["_tree_observer"] = observer
+        return observer
 
     def __init__(self, context=None):
         self._id = _nid()
@@ -1024,14 +1167,7 @@ class TextWatcher:
         pass
 
 
-class DecelerateInterpolator:
-    def __init__(self, *args):
-        pass
-
-
-class OvershootInterpolator:
-    def __init__(self, *args):
-        pass
+from android_animation import DecelerateInterpolator, OvershootInterpolator  # noqa: E402,F401
 
 
 def _child(entry):
@@ -1163,6 +1299,7 @@ def _android_listener(listener):
 
 
 class AlertDialog(metaclass=_UiClassMeta):
+    _java_name = "org.telegram.ui.ActionBar.AlertDialog"
     BUTTON_POSITIVE = -1
     BUTTON_NEGATIVE = -2
     BUTTON_NEUTRAL = -3

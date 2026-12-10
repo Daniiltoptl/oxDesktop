@@ -57,62 +57,15 @@ def _missing(name):
     return _compat.Missing(name)
 
 
-class JavaClassInfo:
-    def __init__(self, name, python_class=None):
-        self._name = name
-        self._class = python_class
+def JavaClassInfo(name, python_class=None):
+    import android_api
+    return android_api.ClassRef(name, python_class)
 
-    def getName(self):
-        return self._name
 
-    def getSimpleName(self):
-        return self._name.split(".")[-1].split("$")[-1]
-
-    def getCanonicalName(self):
-        return self._name.replace("$", ".")
-
-    def isInstance(self, value):
-        return self._class is not None and isinstance(value, self._class)
-
-    def newInstance(self, *args):
-        return self._class(*args) if self._class else None
-
-    def getSuperclass(self):
-        if self._class is None:
-            return None
-        for base in self._class.__mro__[1:]:
-            name = base.__dict__.get("_java_name")
-            if name and name != self._name:
-                return JavaClassInfo(name, base)
-        return None
-
-    def getDeclaredMethods(self):
-        return []
-
-    def getDeclaredFields(self):
-        return []
-
-    def getMethods(self):
-        return []
-
-    def getFields(self):
-        return []
-
-    def getInterfaces(self):
-        return []
-
-    def __call__(self, *args, **kwargs):
-        if self._class is None:
-            raise TypeError("class %s is not available on desktop" % self._name)
-        return self._class(*args, **kwargs)
-
-    def __getattr__(self, item):
-        if item.startswith("__") or self._class is None:
-            raise AttributeError(item)
-        return getattr(self._class, item)
-
-    def __repr__(self):
-        return "<class %s>" % self._name
+def _class_ref(target):
+    import android_api
+    cls = target if isinstance(target, type) else type(target)
+    return android_api.ClassRef(getattr(cls, "_java_name", cls.__name__), cls)
 
 
 class _LenientJavaMeta(type):
@@ -132,8 +85,15 @@ class JavaObject(metaclass=_LenientJavaMeta):
 
     @hybridmethod
     def getClass(target):
-        cls = target if isinstance(target, type) else type(target)
-        return JavaClassInfo(getattr(cls, "_java_name", cls.__name__), cls)
+        return _class_ref(target)
+
+    @hybridmethod
+    def getSuperclass(target):
+        return _class_ref(target).getSuperclass()
+
+    @hybridmethod
+    def getMethods(target):
+        return _class_ref(target).getMethods()
 
     @hybridmethod
     def getDeclaredMethod(target, name, *args):
@@ -157,11 +117,11 @@ class JavaObject(metaclass=_LenientJavaMeta):
 
     @hybridmethod
     def getDeclaredMethods(target):
-        return []
+        return _class_ref(target).getDeclaredMethods()
 
     @hybridmethod
     def getDeclaredFields(target):
-        return []
+        return _class_ref(target).getDeclaredFields()
 
     def hashCode(self):
         return hash(self) & 0x7FFFFFFF
@@ -575,6 +535,59 @@ class Math(JavaObject):
     def cos(a):
         import math
         return math.cos(a)
+
+
+class Objects(JavaObject):
+    _java_name = "java.util.Objects"
+
+    @staticmethod
+    def equals(a, b):
+        return a == b
+
+    @staticmethod
+    def hash(*values):
+        result = 1
+        for value in values:
+            result = (31 * result + (0 if value is None else hash(value) & 0x7FFFFFFF)) & 0xFFFFFFFF
+        return result - (1 << 32) if result & 0x80000000 else result
+
+    @staticmethod
+    def hashCode(value):
+        return 0 if value is None else hash(value) & 0x7FFFFFFF
+
+    @staticmethod
+    def isNull(value):
+        return value is None
+
+    @staticmethod
+    def nonNull(value):
+        return value is not None
+
+    @staticmethod
+    def toString(value, default="null"):
+        return default if value is None else str(value)
+
+    @staticmethod
+    def requireNonNull(value, message=None):
+        if value is None:
+            raise TypeError(str(message() if callable(message) else message or "NullPointerException"))
+        return value
+
+    @staticmethod
+    def requireNonNullElse(value, default):
+        return default if value is None else value
+
+
+class ReflectiveOperationException(Exception):
+    _java_name = "java.lang.ReflectiveOperationException"
+
+
+class NoSuchMethodException(ReflectiveOperationException):
+    _java_name = "java.lang.NoSuchMethodException"
+
+
+class NoSuchFieldException(ReflectiveOperationException):
+    _java_name = "java.lang.NoSuchFieldException"
 
 
 class Class(JavaObject):
@@ -1946,7 +1959,7 @@ _register(Object, Runnable, Integer, Long, Short, Byte, Float, Double, Boolean, 
           Random, UUID, Collections, Arrays, File, Calendar, ByteOrder, ByteBuffer, Color, _BuildVersion,
           _BuildCodes, Build, Looper, Handler, Bundle, SystemClock, TypedValue, MotionEvent, Log,
           Base64, TextUtils, UserObject, ChatObject, BuildVars, FileLog, Utilities, LocaleController,
-          MessageObject)
+          MessageObject, Objects, ReflectiveOperationException, NoSuchMethodException, NoSuchFieldException)
 for _alias, _cls in (("java.util.LinkedList", ArrayList), ("java.util.List", ArrayList),
                      ("java.util.Vector", ArrayList), ("java.util.LinkedHashMap", HashMap),
                      ("java.util.TreeMap", HashMap), ("java.util.Map", HashMap),
@@ -2160,22 +2173,28 @@ def _ensure_reflection(cls, name):
     except TypeError:
         return
     simple = name.split(".")[-1].split("$")[-1]
+
+    def ref():
+        import android_api
+        return android_api.ClassRef(name, cls)
+
     defaults = {
-        "getDeclaredMethods": lambda *a: [],
-        "getMethods": lambda *a: [],
-        "getDeclaredFields": lambda *a: [],
-        "getFields": lambda *a: [],
-        "getDeclaredConstructors": lambda *a: [],
-        "getInterfaces": lambda *a: [],
-        "getDeclaredMethod": lambda method="", *a: shim_method(cls, method) or _missing("%s.%s" % (name, method)),
-        "getMethod": lambda method="", *a: shim_method(cls, method) or _missing("%s.%s" % (name, method)),
+        "getDeclaredMethods": lambda *a: ref().getDeclaredMethods(),
+        "getMethods": lambda *a: ref().getMethods(),
+        "getDeclaredFields": lambda *a: ref().getDeclaredFields(),
+        "getFields": lambda *a: ref().getFields(),
+        "getDeclaredConstructors": lambda *a: ref().getDeclaredConstructors(),
+        "getInterfaces": lambda *a: ref().getInterfaces(),
+        "getDeclaredMethod": lambda method="", *a: shim_method(cls, method) or _db_method(ref(), method, a),
+        "getMethod": lambda method="", *a: shim_method(cls, method) or _db_method(ref(), method, a),
         "getDeclaredField": lambda field="", *a: _missing("%s.%s" % (name, field)),
         "getField": lambda field="", *a: _missing("%s.%s" % (name, field)),
         "getDeclaredConstructor": lambda *a: _missing("%s.<init>" % name),
         "getName": lambda *a: name,
         "getSimpleName": lambda *a: simple,
         "getCanonicalName": lambda *a: name.replace("$", "."),
-        "getSuperclass": lambda *a: None,
+        "getSuperclass": lambda *a: ref().getSuperclass(),
+        "getClass": lambda *a: ref(),
         "getClassLoader": lambda *a: _missing("ClassLoader"),
         "isInstance": lambda value=None, *a: isinstance(value, cls),
     }
@@ -2185,7 +2204,7 @@ def _ensure_reflection(cls, name):
         except Exception:
             pass
     for key, value in defaults.items():
-        named = key in ("getName", "getSimpleName", "getCanonicalName", "getDeclaredMethod", "getMethod",
+        named = key in ("getName", "getSimpleName", "getCanonicalName", "getDeclaredMethod", "getMethod", "getClass",
                         "getDeclaredField", "getField", "getDeclaredConstructor", "isInstance")
         inherited = any(key in base.__dict__ and not base.__dict__.get("_oxd_reflection")
                         for base in cls.__mro__[1:] if base is not object)
@@ -2203,6 +2222,13 @@ def _ensure_reflection(cls, name):
         cls._oxd_reflection = True
     except Exception:
         pass
+
+
+def _db_method(ref, method, types):
+    try:
+        return ref.getDeclaredMethod(method, *types)
+    except Exception:
+        return _missing("%s.%s" % (ref.getName(), method))
 
 
 def lookup(name):
@@ -2231,11 +2257,12 @@ def lookup(name):
 
 def install(shims):
     import tgnet_bridge
-    tgnet_bridge.ChatActivity.getClass = hybridmethod(
-        lambda target: tl_runtime._ClassInfo("ChatActivity"))
-    for _fragment in ("ProfileActivity", "DialogsActivity"):
-        getattr(tgnet_bridge, _fragment).getClass = hybridmethod(
-            (lambda name: lambda target: tl_runtime._ClassInfo(name))(_fragment))
+    import android_api
+    for _fragment in ("ChatActivity", "ProfileActivity", "DialogsActivity"):
+        _cls = getattr(tgnet_bridge, _fragment)
+        _cls._java_name = "org.telegram.ui." + _fragment
+        _cls.getClass = hybridmethod(
+            (lambda cls: lambda target: android_api.ClassRef(cls._java_name, cls))(_cls))
     original = tl_runtime.TLObject.getClass
 
     def tl_get_class(target):
@@ -2246,8 +2273,11 @@ def install(shims):
     tl_runtime.TLObject.getClass = hybridmethod(tl_get_class)
 
     def class_info_getattr(self, item):
-        if item.startswith("__") and item.endswith("__"):
+        if item.startswith("_"):
             raise AttributeError(item)
+        ref = android_api.ClassRef(self.getName())
+        if android_api.known(ref.getName()):
+            return getattr(ref, item)
         import _compat
         return _compat.Missing("class." + item)
 

@@ -7,6 +7,15 @@ def find_class(name: str) -> Any:
     found = oxd_java.lookup(str(name))
     if found is not None:
         return found
+    # A class that exists in Telegram-Android: hand out a class object for
+    # reflection (getDeclaredMethods, getSuperclass...) as on Android. Hooks
+    # on it are reported as unsupported unless a desktop shim implements them.
+    import android_api
+    resolved = android_api.resolve(str(name)) if "." in str(name) else None
+    if resolved is not None:
+        if android_api.is_interface(resolved):
+            return android_api.interface_type(resolved)
+        return _compat.Stub(resolved)
     return _compat.Missing(str(name))
 
 
