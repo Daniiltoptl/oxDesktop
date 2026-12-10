@@ -279,20 +279,65 @@ class SimpleSettingFactory:
 PluginItemFactory = SimpleSettingFactory
 
 
-def _flatten_items(items: List[Any]) -> List[Any]:
+# A settings page never needs more rows than this. The limit stops a plugin
+# that returns an endless iterator (or a Java-backed list stub) from hanging
+# or exhausting memory inside the client.
+MAX_SETTINGS_ITEMS = 1000
+_MAX_CATEGORY_DEPTH = 8
+
+
+def _take_items(items: Any, limit: int) -> List[Any]:
+    if items is None:
+        return []
+    if isinstance(items, (str, bytes)) or not hasattr(items, "__iter__"):
+        return [items]
+    import itertools
+    return list(itertools.islice(iter(items), max(0, limit)))
+
+
+def _flatten_items(items: List[Any], depth: int = 0, seen=None) -> List[Any]:
+    seen = set() if seen is None else seen
     flat = []
     for it in items:
+        if len(flat) >= MAX_SETTINGS_ITEMS:
+            break
         if type(it).__name__.lower() == "category":
-            flat.append(Header(it.text))
-            if hasattr(it, "items") and isinstance(it.items, (list, tuple)):
-                flat.extend(_flatten_items(it.items))
+            if id(it) in seen or depth >= _MAX_CATEGORY_DEPTH:
+                continue
+            seen.add(id(it))
+            flat.append(Header(getattr(it, "text", "")))
+            children = getattr(it, "items", None)
+            if isinstance(children, (list, tuple)):
+                flat.extend(_flatten_items(
+                    _take_items(children, MAX_SETTINGS_ITEMS - len(flat)),
+                    depth + 1,
+                    seen))
         else:
             flat.append(it)
-    return flat
+    return flat[:MAX_SETTINGS_ITEMS]
 
 
 def flatten_items(items: List[Any]) -> List[Any]:
-    return _flatten_items(list(items or []))
+    return _flatten_items(_take_items(items, MAX_SETTINGS_ITEMS))
+
+
+def json_safe(value: Any, depth: int = 0) -> Any:
+    """Plain JSON value for the C++ UI: Java stubs and other objects become
+    text, so one odd field cannot break the whole settings page."""
+    if value is None or isinstance(value, (bool, int, float, str)):
+        if isinstance(value, float) and value != value:
+            return 0.0
+        return value
+    if depth > 4:
+        return str(value)
+    if isinstance(value, dict):
+        return {str(k): json_safe(v, depth + 1) for k, v in list(value.items())[:256]}
+    if isinstance(value, (list, tuple)):
+        return [json_safe(v, depth + 1) for v in list(value)[:256]]
+    try:
+        return str(value)
+    except Exception:
+        return ""
 
 
 def register_items(plugin_id: str, items: List[Any]) -> List[Any]:

@@ -5,6 +5,7 @@ Run with the client's embedded Python (3.11):
     python tests/test_plugin_settings.py
 """
 
+import json
 import os
 import shutil
 import sys
@@ -203,6 +204,50 @@ class SubpageAndCustomTests(unittest.TestCase):
         self.assertTrue(extera_host._setting_click({"id": "sub_test", "index": 1}))
         self.assertEqual(self.events, ["custom"])
         self.assertEqual(root[2]["kind"], "unsupported")
+
+
+class HostileSettingsTests(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="oxd_settings_bad_")
+        self.addCleanup(shutil.rmtree, self.root, True)
+        plugin_settings.configure(self.root)
+        plugin_settings.invalidate()
+        extera_host._records.clear()
+        ui_settings._registered.clear()
+        extera_host.SETTINGS_DIR = self.root
+
+    def install(self, factory):
+        source = os.path.join(self.root, "bad.plugin")
+        with open(source, "w", encoding="utf-8") as handle:
+            handle.write('__id__ = "bad"\n')
+        record = extera_host.Record(source, {"id": "bad"})
+
+        class Instance:
+            def create_settings(self):
+                return factory()
+        record.instance = Instance()
+        extera_host._records["bad"] = record
+        return record
+
+    def test_endless_iterator_is_capped(self):
+        import itertools
+        self.install(lambda: (ui_settings.Text(text=str(i)) for i in itertools.count()))
+        rows = extera_host._settings_items("bad")
+        self.assertEqual(len(rows), ui_settings.MAX_SETTINGS_ITEMS)
+
+    def test_broken_row_and_odd_values_do_not_break_page(self):
+        class Broken:
+            def __getattr__(self, name):
+                raise RuntimeError("java view")
+        self.install(lambda: [
+            Broken(),
+            ui_settings.Text(text=object()),
+            ui_settings.Switch(key="ok", text="Ok"),
+        ])
+        rows = extera_host._settings_items("bad")
+        json.dumps(rows)
+        self.assertEqual(rows[-1]["kind"], "switch")
+        self.assertIsNone(extera_host._records["bad"].error)
 
 
 class ResourcesTests(unittest.TestCase):

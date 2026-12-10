@@ -1191,15 +1191,29 @@ def _settings_items(plugin_id, page=None):
     try:
         with _plugin_context(plugin_id):
             items = _page_source_items(record, plugin_id, page or "")
+            flat = settings.register_items(
+                settings.page_key(plugin_id, page), items)
     except Exception:
         _disable_after_crash(record, "settings creation")
         return []
-    flat = settings.register_items(settings.page_key(plugin_id, page), items)
     result = []
     for index, item in enumerate(flat):
-        data = settings.describe(item, index)
+        try:
+            with _plugin_context(plugin_id):
+                data = settings.describe(item, index)
+        except Exception as error:
+            # One broken row (for example a Java-only view) must not take
+            # the page or the client down with it.
+            log(f"settings row {index} of {plugin_id} failed: {error!r}")
+            data = {
+                "index": index,
+                "kind": "unsupported",
+                "api": type(item).__name__,
+                "text": "",
+            }
         if data is None:
             continue
+        data = settings.json_safe(data)
         unsupported_api = data.get("api")
         if unsupported_api and unsupported_api not in record.unsupported:
             if len(record.unsupported) < 64:
