@@ -7,6 +7,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "core/sandbox.h"
 
+#include "extera/extera_crash_handler.h"
+
 #include "base/platform/base_platform_info.h"
 #include "base/platform/base_platform_process.h"
 #include "platform/platform_specific.h"
@@ -514,6 +516,9 @@ void Sandbox::singleInstanceChecked() {
 		new NotStartedWindow();
 		return;
 	}
+#ifdef TDESKTOP_DISABLE_CRASH_REPORTS
+	Extera::CrashHandler::Install(cWorkingDir());
+#endif // TDESKTOP_DISABLE_CRASH_REPORTS
 	const auto result = CrashReports::Start();
 	v::match(result, [&](CrashReports::Status status) {
 		if (status == CrashReports::CantOpen) {

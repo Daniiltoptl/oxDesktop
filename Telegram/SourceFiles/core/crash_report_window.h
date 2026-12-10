@@ -132,6 +132,7 @@ private:
 	QByteArray _dumpraw;
 
 	PreLaunchLabel _label, _pleaseSendReport, _yourReportName, _minidump;
+	QString _crashSummary;
 	PreLaunchLog _report;
 	PreLaunchButton _send, _sendSkip, _networkSettings, _continue, _showReport, _saveReport, _getApp;
 	PreLaunchCheckbox _includeUsername;
