@@ -1,6 +1,12 @@
-7.5.1 (06.12.2026)
+7.5.1 (10.12.2026)
 
 Ru:
+- Плагины: подстраницы настроек (`create_sub_fragment`), строки `ui.settings.Custom` и `applicationContext.getResources()`/`getIdentifier`; тонкие разделители в настройках; сломанная строка или бесконечный список настроек больше не роняют клиент. ([Плагины](tg://settings/extera/plugins?=plugins))
+- Плагины: описание в MD3 свёрнуто в раскрывающуюся карточку; окно ошибки API показывает список вызовов и кнопку запроса поддержки; экспорт вынесен в отдельную карточку и предупреждает, если плагинов нет; повторная установка из неизвестных источников без 30-секундного ожидания.
+- MD3: сообщения видны сквозь шапку чата, панели закрепа/бота и поле ввода при включённых «Свечение и полупрозрачность». ([Оформление](tg://settings/extera/appearance?=material_design))
+- Бейджи: в окне бейджа — цветная плашка роли (владелец, разработчик, официальный, багхантер, донатер); исправлены тексты бейджей exteraGram и поддержки проекта.
+- oxWsProxy: прямые TCP-подключения идут на IP своего дата-центра, а сбой одного адреса больше не отключает прямой TCP для всех DC. ([Прокси](tg://settings/proxy))
+- Исправлен assertion `Application::Instance` при показе окна о прошлом сбое.
 - Плагины: починены действия и кнопки карточек; улучшены установка зависимостей `.plugin`/`.elyx`, проверка совместимости пакетов и поддержка ID премиум-эмодзи в `.icons`. ([Плагины](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
 - Чаты и бейджи: восстановлен рендер бейджей; добавлено отдельное управление цитатой локально сохранённого удалённого сообщения; экспорт истории завершается до подтверждения удаления для собеседника. ([Бейджи](tg://settings/extera/other?=badges), [Чаты](tg://settings/extera/chats))
 - Чаты: двойной щелчок по ссылке больше не срабатывает повторно; перетаскивание и переход по ссылке после раскрытия спойлера работают корректно.
@@ -14,6 +20,12 @@ Ru:
 - Исправлена компиляция окна запланированной отправки и OCR-перевода; FFmpeg 8.1 закреплён на сборке официального Telegram Desktop 7.5.1 с его патчами безопасности, а ключи кэшей Windows-библиотек и Linux Docker-образа учитывают входы сборки.
 
 En:
+- Plugins: settings subpages (`create_sub_fragment`), `ui.settings.Custom` rows and `applicationContext.getResources()`/`getIdentifier`; thin settings dividers; a broken row or an endless settings list no longer crashes the client. ([Plugins](tg://settings/extera/plugins?=plugins))
+- Plugins: MD3 folds the description into an expandable card; the API error box lists the calls and has a support request button; export has its own card and warns when no plugins are installed; reinstalling from unknown sources skips the 30-second wait.
+- MD3: messages show through the chat header, pinned/bot bars and composer with "Glow and Translucency" on. ([Appearance](tg://settings/extera/appearance?=material_design))
+- Badges: the badge box shows a coloured role chip (owner, developer, official, bughunter, donor); fixed exteraGram badge and project support texts.
+- oxWsProxy: direct TCP uses the IPs of its own data center, and one failing address no longer disables direct TCP for every DC. ([Proxy](tg://settings/proxy))
+- Fixed the `Application::Instance` assertion when the previous-crash notice is shown.
 - Fixed compilation of the scheduled-message window and OCR translation; FFmpeg 8.1 now uses the official Telegram Desktop 7.5.1 pin with its security patches, and keyed the Windows library and Linux Docker image caches to build inputs.
 - Plugins: fixed settings actions and card controls; improved `.plugin`/`.elyx` dependency handling, package compatibility checks and premium emoji IDs in `.icons`. ([Plugins](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
 - Chats and badges: restored badge rendering; added separate control for quoting locally saved deleted-message text; chat-history export completes before confirming deletion for the other participant. ([Badges](tg://settings/extera/other?=badges), [Chats](tg://settings/extera/chats))
