@@ -2,7 +2,9 @@
 
 #include "base/timer.h"
 
+#include <QtCore/QHash>
 #include <QtCore/QJsonObject>
+#include <QtCore/QJsonValue>
 
 namespace Extera {
 
@@ -42,6 +44,9 @@ private:
 
 	QString _path;
 	QJsonObject _values;
+	// Hash index of _values. Qt 6 QJsonObject finds keys by a linear scan,
+	// and settings are read on every paint of every message.
+	QHash<QString, QJsonValue> _index;
 	rpl::event_stream<QString> _changes;
 	base::Timer _saveTimer;
 	bool _loaded = false;

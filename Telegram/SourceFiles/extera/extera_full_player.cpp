@@ -949,7 +949,7 @@ void View::contextMenuEvent(QContextMenuEvent *e) {
 	auto line = -1;
 	if (buttonAt(e->pos(), &line) == Button::Line && line >= 0 && line < int(_lines.size())) {
 		const auto lineText = _lines[line].text;
-		const auto menu = Ui::CreateChild<Ui::PopupMenu>(this, st::defaultPopupMenu);
+		const auto menu = Ui::CreateChild<Ui::PopupMenu>(this, st::popupMenuWithIcons);
 		menu->addAction(tr::lng_context_copy_text(tr::now), [=] {
 			QGuiApplication::clipboard()->setText(lineText);
 			_controller->showToast(tr::lng_oxd_player_lyrics_copied(tr::now));
@@ -982,7 +982,7 @@ void View::contextMenuEvent(QContextMenuEvent *e) {
 		e->accept();
 		return;
 	}
-	const auto menu = Ui::CreateChild<Ui::PopupMenu>(this, st::defaultPopupMenu);
+	const auto menu = Ui::CreateChild<Ui::PopupMenu>(this, st::popupMenuWithIcons);
 	if (Extera::Bool(u"local_audio_player"_q)) {
 		menu->addAction(tr::lng_oxd_open_local_audio(tr::now), [=] {
 			FileDialog::GetOpenPath(

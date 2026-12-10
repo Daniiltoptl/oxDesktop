@@ -32,6 +32,13 @@ public:
 	explicit Arrow3DWidget(QWidget *parent = nullptr);
 	~Arrow3DWidget() override;
 
+	enum class Model {
+		ExteraArrow,
+		OxDelta,
+	};
+	// Call before the widget is shown: the mesh is uploaded once.
+	void setModel(Model model);
+
 	void setSupporterNumber(int number);
 	void setSupporterText(const QString &text);
 	[[nodiscard]] int supporterNumber() const;
@@ -106,6 +113,9 @@ private:
 	void startNextIdleAnimation();
 
 	[[nodiscard]] static QImage createEngravingMask(const QString &text);
+	static void BuildDeltaModel(std::vector<Vertex> &outVertices);
+
+	Model _model = Model::ExteraArrow;
 
 	std::unique_ptr<QOpenGLContext> _context;
 	std::unique_ptr<QOffscreenSurface> _surface;

@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/history_view_chat_section.h"
+#include "extera/extera_see_through.h"
 #include "extera/extera_config.h"
 #include "ui/widgets/fields/input_field.h"
 
@@ -4937,6 +4938,17 @@ void ChatWidget::paintEvent(QPaintEvent *e) {
 	const auto bg = e->rect().intersected(
 		QRect(0, aboveHeight, width(), height() - aboveHeight));
 	SectionWidget::PaintBackground(controller(), _theme.get(), this, bg);
+	if (seeThroughBars()) {
+		auto p = QPainter(this);
+		Extera::PaintSeeThroughBands(
+			p,
+			_inner.data(),
+			_scroll->geometry(),
+			_scroll->scrollTop(),
+			width(),
+			height(),
+			e->rect());
+	}
 
 	if (_suggestOptions && !_bottom->isButtonActive()) {
 		auto p = Painter(this);
@@ -4954,6 +4966,13 @@ void ChatWidget::paintEvent(QPaintEvent *e) {
 			width());
 		_suggestOptions->paintBar(p, 0, backy, width());
 	}
+}
+
+bool ChatWidget::seeThroughBars() const {
+	return _inner
+		&& !_inner->isHidden()
+		&& !_scroll->isHidden()
+		&& Extera::SeeThroughBars();
 }
 
 bool ChatWidget::emptyShown() const {
@@ -4995,6 +5014,16 @@ void ChatWidget::updateInnerVisibleArea() {
 	}
 	const auto scrollTop = _scroll->scrollTop();
 	_inner->setVisibleTopBottom(scrollTop, scrollTop + _scroll->height());
+	if (seeThroughBars()) {
+		// The bars float over the chat: repaint the messages under them.
+		const auto viewport = _scroll->geometry();
+		update(0, 0, width(), viewport.y());
+		update(
+			0,
+			viewport.y() + viewport.height(),
+			width(),
+			height() - viewport.y() - viewport.height());
+	}
 	updatePinnedVisibility();
 	_topControls->updatePinnedViewer();
 	_cornerButtons.updateJumpDownVisibility();

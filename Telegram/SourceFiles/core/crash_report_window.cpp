@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "core/crash_report_window.h"
 
+#include "extera/extera_crash_handler.h"
 #include "core/crash_reports.h"
 #include "core/application.h"
 #include "core/sandbox.h"
@@ -26,7 +27,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include <QtGui/QScreen>
 #include <QtGui/QDesktopServices>
 #include <QtCore/QStandardPaths>
+#include <QtCore/QLocale>
+#include <algorithm>
 #include <QtCore/QTimer>
+#include <QtCore/QUrl>
 
 namespace {
 
@@ -390,10 +394,27 @@ LastCrashedWindow::LastCrashedWindow(
 		&QPushButton::clicked,
 		[=] { networkSettings(); });
 
+	// The language pack is not loaded yet: pick Russian or English from
+	// the system locale, like the rest of the pre-launch windows do.
+	const auto ru = (QLocale::system().language() == QLocale::Russian)
+		|| (QLocale::system().language() == QLocale::Ukrainian)
+		|| (QLocale::system().language() == QLocale::Belarusian);
+	const auto text = [&](const char *en, const char *russian) {
+		return ru ? QString::fromUtf8(russian) : QString::fromUtf8(en);
+	};
+	_crashSummary = Extera::CrashHandler::TakeLastCrashSummary(cWorkingDir());
 	if (_sendingState == SendingNoReport) {
-		_label.setText(u"Last time Telegram Desktop was not closed properly."_q);
+		_label.setText(_crashSummary.isEmpty()
+			? text(
+				"oxDesktop was not closed properly last time.",
+				"oxDesktop в прошлый раз завершился некорректно.")
+			: text(
+				"oxDesktop crashed last time.",
+				"oxDesktop в прошлый раз аварийно завершился."));
 	} else {
-		_label.setText(u"Last time Telegram Desktop crashed :("_q);
+		_label.setText(text(
+			"oxDesktop crashed last time :(",
+			"oxDesktop в прошлый раз аварийно завершился :("));
 	}
 
 	if (_updaterData) {
@@ -462,7 +483,12 @@ LastCrashedWindow::LastCrashedWindow(
 		cSetLastUpdateCheck(0);
 		checker.start();
 	} else {
-		_updating.setText(u"Please check if there is a new version available."_q);
+		const auto first = _crashSummary.section('\n', 0, 0).trimmed();
+		_updating.setText(first.isEmpty()
+			? text(
+				"Details are in log.txt in the logs folder.",
+				"Подробности — в log.txt в папке с логами.")
+			: first);
 		if (_sendingState != SendingNoReport) {
 			_sendingState = SendingNone;
 		}
@@ -484,9 +510,11 @@ LastCrashedWindow::LastCrashedWindow(
 	});
 	_saveReport.setText(u"SAVE TO FILE"_q);
 	connect(&_saveReport, &QPushButton::clicked, [=] { saveReport(); });
-	_getApp.setText(u"GET THE LATEST OFFICIAL VERSION OF TELEGRAM DESKTOP"_q);
+	// log.txt, tdata/last_crash_shown.txt and tdata/dumps live here; the
+	// old button sent oxDesktop users to the official Telegram site.
+	_getApp.setText(text("OPEN LOGS FOLDER", "ОТКРЫТЬ ПАПКУ С ЛОГАМИ"));
 	connect(&_getApp, &QPushButton::clicked, [=] {
-		QDesktopServices::openUrl(u"https://desktop.telegram.org"_q);
+		QDesktopServices::openUrl(QUrl::fromLocalFile(cWorkingDir()));
 	});
 
 	_send.setText(u"SEND CRASH REPORT"_q);
@@ -494,7 +522,7 @@ LastCrashedWindow::LastCrashedWindow(
 
 	_sendSkip.setText(u"SKIP"_q);
 	connect(&_sendSkip, &QPushButton::clicked, [=] { processContinue(); });
-	_continue.setText(u"CONTINUE"_q);
+	_continue.setText(text("CONTINUE", "ПРОДОЛЖИТЬ"));
 	connect(&_continue, &QPushButton::clicked, [=] { processContinue(); });
 
 	QRect scr(QApplication::primaryScreen()->availableGeometry());
@@ -912,7 +940,13 @@ void LastCrashedWindow::updateControls() {
 		h += _networkSettings.height() + padding;
 	}
 
-	QSize s(2 * padding + QFontMetrics(_label.font()).horizontalAdvance(u"Last time Telegram Desktop was not closed properly."_q) + padding + _networkSettings.width(), h);
+	const auto metrics = QFontMetrics(_label.font());
+	const auto textWidth = std::max({
+		metrics.horizontalAdvance(_label.text()),
+		QFontMetrics(_updating.font()).horizontalAdvance(_updating.text()),
+		_getApp.width(),
+	});
+	QSize s(2 * padding + textWidth + padding + _networkSettings.width(), h);
 	if (s == size()) {
 		resizeEvent(0);
 	} else {

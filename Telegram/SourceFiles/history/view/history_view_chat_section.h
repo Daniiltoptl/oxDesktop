@@ -538,6 +538,7 @@ private:
 	void updateTopBarChooseForReport();
 	[[nodiscard]] bool isChoosingTheme() const;
 	[[nodiscard]] bool emptyShown() const;
+	[[nodiscard]] bool seeThroughBars() const;
 	[[nodiscard]] bool showSlowmodeError();
 	[[nodiscard]] bool showScheduleSendError();
 

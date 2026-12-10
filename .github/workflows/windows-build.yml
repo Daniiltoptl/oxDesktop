@@ -479,6 +479,15 @@ jobs:
         shell: cmd
         run: cd /d %GITHUB_WORKSPACE%\tdesktop && python tools\sync_version.py
 
+      - name: Keep unchanged sources older than the restored build tree
+        # Checkout stamps every file with the current time, which makes
+        # Ninja rebuild the whole restored tree. Files whose content matches
+        # the last successful build get an old time, so only real changes
+        # (and their dependants) are compiled.
+        if: steps.diff_check.outputs.skip_cpp_build != 'true' && steps.build_tree.outputs.cache-matched-key != ''
+        shell: cmd
+        run: python tdesktop\tools\ci_source_mtimes.py apply tdesktop tdesktop\out\ox_src_manifest.json
+
       - name: Configure and build
         id: build
         if: steps.diff_check.outputs.skip_cpp_build != 'true'
@@ -488,6 +497,10 @@ jobs:
           API_HASH: ${{ secrets.TDESKTOP_API_HASH }}
         run: |
           call "%VCVARS64%" -vcvars_ver=14.44
+          rem Identical-code folding over the whole binary is the slowest part
+          rem of the link; keep it for releases only. _LINK_ is appended to
+          rem every link.exe command line.
+          if not "%GITHUB_EVENT_NAME%"=="release" set "_LINK_=/OPT:NOICF"
           set "SCCACHE_CACHE_SIZE=8G"
           sccache --start-server
           sccache --show-stats
@@ -552,6 +565,12 @@ jobs:
         with:
           path: .sccache
           key: windows-sccache-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Record source hashes for the next incremental build
+        if: always() && steps.build.outcome == 'success' && steps.build_tree.outputs.cache-hit != 'true'
+        continue-on-error: true
+        shell: cmd
+        run: python tdesktop\tools\ci_source_mtimes.py save tdesktop tdesktop\out\ox_src_manifest.json
 
       - name: Save incremental CMake build tree
         if: always() && steps.build.outcome == 'success' && steps.build_tree.outputs.cache-hit != 'true'

@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "data/data_session.h"
 
+#include "extera/extera_bot_account.h"
 #include "extera/extera_config.h"
 #include "extera/extera_plugins.h"
 #include "main/main_session.h"
@@ -689,6 +690,7 @@ ChannelData *Session::channelLoaded(ChannelId id) const {
 }
 
 not_null<UserData*> Session::processUser(const MTPUser &data) {
+	Extera::BotAccount::CacheUser(_session, data);
 	const auto result = user(data.match([](const auto &data) {
 		return data.vid().v;
 	}));
@@ -987,6 +989,7 @@ not_null<UserData*> Session::processUser(const MTPUser &data) {
 }
 
 not_null<PeerData*> Session::processChat(const MTPChat &data) {
+	Extera::BotAccount::CacheChat(_session, data);
 	const auto result = data.match([&](const MTPDchat &data) {
 		return peer(peerFromChat(data.vid().v));
 	}, [&](const MTPDchatForbidden &data) {
@@ -3151,6 +3154,7 @@ bool Session::updateExistingMessage(const MTPDmessage &data) {
 }
 
 void Session::updateEditedMessage(const MTPMessage &data) {
+	Extera::BotAccount::CacheMessage(_session, data);
 	const auto existing = data.match([](const MTPDmessageEmpty &)
 			-> HistoryItem* {
 		return nullptr;
@@ -3719,6 +3723,7 @@ HistoryItem *Session::addNewMessage(
 	if (!peerId || data.type() == mtpc_messageEmpty) {
 		return nullptr;
 	}
+	Extera::BotAccount::CacheMessage(_session, data);
 
 	if (type == NewMessageType::Unread
 		&& data.type() == mtpc_message) {

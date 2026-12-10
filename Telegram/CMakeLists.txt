@@ -2173,6 +2173,8 @@ PRIVATE
     extera/extera_changelog.h
     extera/extera_cross_send.cpp
     extera/extera_cross_send.h
+    extera/extera_crash_handler.cpp
+    extera/extera_crash_handler.h
     extera/extera_menu.cpp
     extera/extera_menu.h
     extera/extera_shot.cpp

@@ -627,6 +627,9 @@ TopBar::TopBar(
 					const auto hero = box->addRow(
 						object_ptr<Ui::FixedHeightWidget>(box, 192));
 					const auto model = Ui::CreateChild<Extera::Arrow3DWidget>(hero);
+					if (ours) {
+						model->setModel(Extera::Arrow3DWidget::Model::OxDelta);
+					}
 					model->setSupporterNumber(number);
 					model->setAccentColor(roleColor, st::boxBg->c);
 					hero->widthValue() | rpl::on_next([=](int width) {

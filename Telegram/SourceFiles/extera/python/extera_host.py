@@ -1727,7 +1727,7 @@ def _setting_click(args):
         return False
     try:
         with _plugin_context(plugin_id):
-            view = _compat.Stub("view")
+            view = _compat.ClickedView("view")
             try:
                 signature = inspect.signature(callback)
             except (TypeError, ValueError, AttributeError):
@@ -1826,11 +1826,33 @@ def _metadata(args):
     return result
 
 
+_fault_log = None
+
+
+def _enable_fault_log():
+    """Python stacks of every thread are written to python_faults.log when
+    the process dies in native code, so a crash inside a plugin call (a
+    context menu hook, a settings page) can be traced to the plugin."""
+    global _fault_log
+    if _fault_log is not None or not PLUGINS_DIR:
+        return
+    try:
+        import faulthandler
+        path = os.path.join(PLUGINS_DIR, "python_faults.log")
+        if os.path.exists(path) and os.path.getsize(path) > 512 * 1024:
+            os.replace(path, path + ".old")
+        _fault_log = open(path, "a", encoding="utf-8")
+        faulthandler.enable(file=_fault_log, all_threads=True)
+    except Exception as error:
+        log(f"fault log unavailable: {error!r}")
+
+
 def _init(args):
     global PLUGINS_DIR, SETTINGS_DIR, _safe_mode
     PLUGINS_DIR = args["plugins"]
     SETTINGS_DIR = args["settings"]
     _safe_mode = bool(args.get("safe_mode"))
+    _enable_fault_log()
     if not OS_LEVEL_PLUGIN_ISOLATION_SUPPORTED:
         log(
             "[Plugin security] OS-level isolation is unsupported; plugins run "

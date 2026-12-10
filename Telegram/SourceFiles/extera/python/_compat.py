@@ -911,6 +911,23 @@ class SendMessageParams:
         }
 
 
+class ClickedView(Stub):
+    """The view a settings callback receives. Plugins mostly ask it for
+    its context to show a dialog or a toast."""
+
+    def getContext(self):
+        return _Context("applicationContext")
+
+    def getTag(self):
+        return None
+
+    def getId(self):
+        return 0
+
+    def isEnabled(self):
+        return True
+
+
 class _ReplyStub(Stub):
     def __init__(self, msg_id: Any, text: str = "", dialog_id: int = 0, from_id: int = 0):
         super().__init__("replyToMsg")

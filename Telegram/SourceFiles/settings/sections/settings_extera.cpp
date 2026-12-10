@@ -977,6 +977,7 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 			style::margins(16, 2, 16, 2));
 
 		const auto arrowWidget = Ui::CreateChild<Extera::Arrow3DWidget>(header);
+		arrowWidget->setModel(Extera::Arrow3DWidget::Model::OxDelta);
 		arrowWidget->setSupporterNumber(
 			(selfNumber > 0) ? selfNumber : (isTeam ? 1 : 0));
 		arrowWidget->setGeometry(6, (kHeaderHeight - 96) / 2, 96, 96);

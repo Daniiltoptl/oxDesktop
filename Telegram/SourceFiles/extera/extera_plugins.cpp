@@ -1205,6 +1205,8 @@ PyObject *NativeAppVersionFull(PyObject *self, PyObject *args) {
 
 QMutex gUiOverridesMutex;
 base::flat_map<QString, base::flat_map<QString, UiOverride>> gUiOverrides;
+// Lets paint code skip the mutex while no plugin overrides any UI.
+std::atomic<bool> gHasUiOverrides = false;
 
 [[nodiscard]] std::optional<QColor> ParseHexColor(const QString &hex) {
 	if (hex.isEmpty()) {
@@ -1990,23 +1992,27 @@ void SetUiOverride(
 	}
 	QMutexLocker lock(&gUiOverridesMutex);
 	gUiOverrides[pluginId][target] = props;
+	gHasUiOverrides = true;
 }
 
 void ClearUiOverrides(const QString &pluginId, const QString &target) {
 	QMutexLocker lock(&gUiOverridesMutex);
 	if (target.isEmpty()) {
 		gUiOverrides.remove(pluginId);
-		return;
-	}
-	if (auto it = gUiOverrides.find(pluginId); it != end(gUiOverrides)) {
+	} else if (auto it = gUiOverrides.find(pluginId)
+		; it != end(gUiOverrides)) {
 		it->second.remove(target);
 		if (it->second.empty()) {
 			gUiOverrides.erase(it);
 		}
 	}
+	gHasUiOverrides = !gUiOverrides.empty();
 }
 
 std::optional<UiOverride> GetUiOverride(const QString &target) {
+	if (!gHasUiOverrides) {
+		return std::nullopt;
+	}
 	QMutexLocker lock(&gUiOverridesMutex);
 	for (const auto &[pluginId, targets] : gUiOverrides) {
 		if (const auto it = targets.find(target); it != end(targets)) {

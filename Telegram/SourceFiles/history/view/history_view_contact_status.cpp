@@ -1456,7 +1456,9 @@ void BusinessBotStatus::Bar::paintEvent(QPaintEvent *e) {
 	p.setRenderHint(QPainter::Antialiasing);
 	p.setPen(Qt::NoPen);
 	auto fill = st::historyContactStatusButton.bgColor->c;
-	fill.setAlpha(176);
+	// With "Glow and Translucency" the chat paints the (blurred) messages
+	// scrolled under this bar, so keep the surface see-through.
+	fill.setAlpha(Extera::Bool(u"ox_md3_glow"_q, true) ? 124 : 176);
 	p.setBrush(fill);
 	p.drawRoundedRect(surface, radius, radius);
 
