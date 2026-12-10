@@ -671,6 +671,7 @@ private:
 	void sendInlineResult(InlineBots::ResultSelected result);
 
 	void drawField(Painter &p, const QRect &rect);
+	[[nodiscard]] bool seeThroughBars() const;
 	void paintEditHeader(
 		Painter &p,
 		const QRect &rect,
