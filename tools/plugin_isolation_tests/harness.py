@@ -485,7 +485,11 @@ def check_compat(plugin_root):
     thread = threading.Thread(target=loop, daemon=True)
     thread.start()
     deadline = time.monotonic() + 20
-    while "LOADED" not in logs and time.monotonic() < deadline and not errors:
+    def loaded():
+        # The compat shim prefixes plugin logs with "[plugin_id] ".
+        return any(line.endswith("LOADED") for line in logs)
+
+    while not loaded() and time.monotonic() < deadline and not errors:
         time.sleep(0.1)
 
     def expect(label, got, want):
@@ -494,11 +498,11 @@ def check_compat(plugin_root):
             failures.append("compat %s: expected %r, got %r" % (label, want, got))
 
     try:
-        if "LOADED" not in logs:
+        if not loaded():
             failures.append("compat: plugin did not load: %r %r" % (logs[-5:], errors))
             return failures
         for line in logs:
-            if line.startswith("ALLOWED"):
+            if "] ALLOWED " in line or line.startswith("ALLOWED"):
                 failures.append("compat: forbidden action succeeded: " + line)
         expect("hooks", worker.hooks, {"send": True, "updates": True, "settings": True})
         expect("send-default", worker.call_event("send_message", {
