@@ -38,9 +38,10 @@ _trusted_cache = None
 _observers = {}
 _plugin_stack = []
 
-# Full OS-level plugin isolation remains unavailable. Experimental platform
-# workers are implemented below, but the Python guards are only
-# best-effort compatibility restrictions and do not provide containment.
+# Full isolation of every plugin remains unavailable. Verified Linux/Windows
+# worker policies provide containment only for plugins admitted to the narrow
+# worker APIs below. The in-process Python guards remain best-effort and are
+# not a security boundary.
 OS_LEVEL_PLUGIN_ISOLATION_SUPPORTED = False
 OS_LEVEL_PLUGIN_ISOLATION_ENABLED = False
 
@@ -468,8 +469,12 @@ class Record:
             "app_version": self.meta.get("app_version"),
             "capabilities": self.capabilities or {},
             "format": "elyx" if self.elyx else "plugin",
-            "isolation": ("worker" if self.meta.get("isolation") == "worker-v1"
-                          else "compat" if self.worker_mode == "compat"
+            # Report the effective state, not the plugin's requested mode.
+            # A worker-v1 manifest is not evidence that an OS sandbox was
+            # successfully created, and compat mode is set while startup is
+            # still pending.
+            "isolation": ("compat" if worker_running and self.worker_mode == "compat"
+                          else "worker" if worker_running
                           else "none"),
             "isolation_reasons": list(self.isolation_reasons or []),
             "desktop": bool(self.meta.get("desktop")),
@@ -991,21 +996,17 @@ def _worker_finished(record, worker, failure, clean_exit, stop):
     record.worker_stop = None
     record.worker_starting = False
     if failure and worker is None and record.worker_mode == "compat" and not was_stopping:
-        # The OS could not start the worker (no bwrap, AppContainer API
-        # refused...). The plugin itself never ran: keep it working
-        # in-process as before and show why it is not isolated.
+        # A compatible plugin was routed here specifically to keep it outside
+        # the client process. Never downgrade to in-process execution when
+        # OS policy setup fails: that would silently remove the requested
+        # security boundary.
         record.worker_mode = None
         record.isolation_reasons = [failure]
-        record.error = None
-        log("plugin %s runs without isolation: %s" % (record.id, failure))
-        if is_enabled(record.id) and not _safe_mode:
-            _activate(record)
-        try:
-            _extera.plugins_changed()
-        except Exception:
-            pass
-        return
-    if failure:
+        record.error = failure
+        _set_enabled_state(record.id, False)
+        log("plugin %s disabled because its OS worker could not start: %s"
+            % (record.id, failure))
+    elif failure:
         record.error = failure
         _set_enabled_state(record.id, False)
         log("plugin %s worker stopped: %s" % (record.id, failure))
@@ -2091,16 +2092,18 @@ def _init(args):
     _safe_mode = bool(args.get("safe_mode"))
     _auto_isolation = bool(args.get("auto_isolation", True))
     _enable_fault_log()
-    if not OS_LEVEL_PLUGIN_ISOLATION_SUPPORTED:
+    if _worker_platform_verified():
         log(
-            "[Plugin security] OS-level isolation is unsupported; plugins run "
-            "inside the client process. Python guards are best-effort and are "
-            "not a security boundary."
+            "[Plugin security] OS worker isolation is enabled for compatible "
+            "plugins only. Other plugins may run inside the client process; "
+            "Python guards are best-effort and are not a security boundary."
         )
-    elif not OS_LEVEL_PLUGIN_ISOLATION_ENABLED:
+    else:
         log(
-            "[Plugin security] OS-level isolation is supported but disabled; "
-            "plugins run inside the client process."
+            "[Plugin security] OS worker isolation is unavailable on this "
+            "platform. Plugins not explicitly rejected by the manager may run "
+            "inside the client process; Python guards are best-effort and are "
+            "not a security boundary."
         )
     global _unknown_allowed
     _unknown_allowed = bool(args.get("unknown_sources"))
