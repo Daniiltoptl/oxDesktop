@@ -18,6 +18,7 @@
 #include <QtCore/QRandomGenerator>
 #include <QtNetwork/QNetworkAccessManager>
 #include <QtNetwork/QNetworkProxy>
+#include <QtNetwork/QNetworkProxyFactory>
 #include <QtNetwork/QNetworkRequest>
 #include <QtNetwork/QTcpServer>
 
@@ -519,24 +520,61 @@ void HandleConnectionState(int32 connectionState) {
 	}
 }
 
+bool AlwaysDirectHost(const QString &host) {
+	const auto value = host.toLower();
+	const auto matches = [&](QStringView domain) {
+		return value == domain
+			|| (value.endsWith(domain)
+				&& value.size() > domain.size()
+				&& value[value.size() - domain.size() - 1] == QChar('.'));
+	};
+	return matches(u"github.com")
+		|| matches(u"githubusercontent.com")
+		|| matches(u"github.io")
+		|| matches(u"exteragram.app");
+}
+
+namespace {
+
+// Per-manager proxy: the local WebSocket proxy (or none) for every host
+// except GitHub / exteraGram, which always go directly.
+class ManagerProxyFactory final : public QNetworkProxyFactory {
+public:
+	explicit ManagerProxyFactory(QNetworkProxy proxy)
+	: _proxy(std::move(proxy)) {
+	}
+
+	QList<QNetworkProxy> queryProxy(const QNetworkProxyQuery &query) override {
+		if (AlwaysDirectHost(query.peerHostName())) {
+			return { QNetworkProxy(QNetworkProxy::NoProxy) };
+		}
+		return { _proxy };
+	}
+
+private:
+	const QNetworkProxy _proxy;
+
+};
+
+} // namespace
+
 void ApplyHttpProxy(QNetworkAccessManager *manager) {
 	if (!manager) {
 		return;
 	}
-	if (!Core::IsAppLaunched()) {
-		manager->setProxy(QNetworkProxy(QNetworkProxy::NoProxy));
-		return;
+	auto proxy = QNetworkProxy(QNetworkProxy::NoProxy);
+	if (Core::IsAppLaunched()) {
+		const auto &settings = Core::App().settings().proxy();
+		if (gProxyActive.load(std::memory_order_acquire)
+			&& settings.isEnabled() && IsOurs(settings.selected())) {
+			proxy = QNetworkProxy(
+				QNetworkProxy::HttpProxy,
+				u"127.0.0.1"_q,
+				quint16(gProxyPort.load(std::memory_order_relaxed)));
+		}
 	}
-	const auto &settings = Core::App().settings().proxy();
-	if (gProxyActive.load(std::memory_order_acquire)
-		&& settings.isEnabled() && IsOurs(settings.selected())) {
-		manager->setProxy(QNetworkProxy(
-			QNetworkProxy::HttpProxy,
-			u"127.0.0.1"_q,
-			quint16(gProxyPort.load(std::memory_order_relaxed))));
-	} else {
-		manager->setProxy(QNetworkProxy(QNetworkProxy::NoProxy));
-	}
+	// The manager owns the factory and replaces the previous one.
+	manager->setProxyFactory(new ManagerProxyFactory(std::move(proxy)));
 }
 
 void PrepareFrontedRequest(QNetworkRequest &request) {
@@ -548,8 +586,7 @@ void PrepareFrontedRequest(QNetworkRequest &request) {
 	if (host.isEmpty()
 		|| host == u"127.0.0.1"_q
 		|| host == u"localhost"_q
-		|| host.contains(u"github.com"_q)
-		|| host.contains(u"githubusercontent.com"_q)) {
+		|| AlwaysDirectHost(host)) {
 		return;
 	}
 }

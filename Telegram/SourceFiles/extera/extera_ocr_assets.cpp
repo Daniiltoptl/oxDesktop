@@ -537,17 +537,32 @@ public:
 		if (cancelled) {
 			return;
 		}
+		// The archive has several builds of RapidOcrOnnx.exe (x86, x64,
+		// GPU) and directory iteration order is unspecified: take the 64-bit
+		// CPU one, the same that tools/prepare_ocr.py packages.
 		auto source = QString();
+		auto fallback = QString();
 		auto iterator = QDirIterator(
 			extractDir,
 			QDir::Files,
 			QDirIterator::Subdirectories);
 		while (iterator.hasNext()) {
 			const auto path = iterator.next();
-			if (QFileInfo(path).fileName().compare(u"RapidOcrOnnx.exe"_q, Qt::CaseInsensitive) == 0) {
+			if (QFileInfo(path).fileName().compare(u"RapidOcrOnnx.exe"_q, Qt::CaseInsensitive) != 0) {
+				continue;
+			}
+			const auto normalized = QDir::fromNativeSeparators(path);
+			if (normalized.contains(u"/win-BIN-CPU-x64/"_q, Qt::CaseInsensitive)) {
 				source = path;
 				break;
+			} else if (fallback.isEmpty()
+				&& normalized.contains(u"x64"_q, Qt::CaseInsensitive)
+				&& !normalized.contains(u"GPU"_q, Qt::CaseInsensitive)) {
+				fallback = path;
 			}
+		}
+		if (source.isEmpty()) {
+			source = fallback;
 		}
 		const auto target = TargetPath(u"RapidOcrOnnx.exe"_q);
 		QDir().mkpath(QFileInfo(target).absolutePath());

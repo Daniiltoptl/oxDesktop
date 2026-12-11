@@ -32,3 +32,12 @@
 "ox_py_worker_exited" = "Изолированный процесс плагина завершился.";
 "ox_py_requirements_failed" = "Не удалось установить зависимости плагина: {problems}";
 "ox_py_worker_still_stopping" = "Предыдущий процесс плагина ещё завершается. Попробуйте установить ещё раз.";
+"ox_py_iso_android" = "Android-интерфейс и Java-классы ({items}): в песочнице нет Android-окон";
+"ox_py_iso_telegram" = "Внутренние классы Telegram ({items})";
+"ox_py_iso_hooks" = "Перехватывает методы клиента (hook_method)";
+"ox_py_iso_requests" = "Отправляет или перехватывает запросы Telegram API напрямую";
+"ox_py_iso_menu" = "Добавляет пункты в меню клиента";
+"ox_py_iso_internals" = "Внутренности клиента: {items}";
+"ox_py_iso_modules" = "Модули, которых нет в песочнице: {items}";
+"ox_py_iso_dynamic" = "Выполняет код, созданный на лету (eval/exec)";
+"ox_py_iso_async" = "Использует асинхронный код";

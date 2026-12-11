@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/sandbox.h"
 
 #include "extera/extera_crash_handler.h"
+#include "extera/extera_ws_proxy.h"
 
 #include "base/platform/base_platform_info.h"
 #include "base/platform/base_platform_process.h"
@@ -42,6 +43,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #endif // Q_OS_MACOS
 
 #include <QtCore/QLockFile>
+#include <QtNetwork/QNetworkProxyFactory>
 #include <QtGui/QSessionManager>
 #include <QtGui/QScreen>
 
@@ -110,6 +112,38 @@ constexpr auto kCleanupQuitTimeout = 30 * crl::time(1000);
 	}
 	return result;
 }
+
+// oxDesktop services (GitHub releases/raw files, exteraGram API) are always
+// reached directly: a Telegram proxy is often slow or blocks them, and
+// badges, updates and plugins must not depend on it.
+using Extera::WsProxy::AlwaysDirectHost;
+
+class ProxyFactory final : public QNetworkProxyFactory {
+public:
+	enum class Mode {
+		Direct,
+		System,
+		Fixed,
+	};
+	ProxyFactory(Mode mode, QNetworkProxy proxy = QNetworkProxy())
+	: _mode(mode)
+	, _proxy(std::move(proxy)) {
+	}
+
+	QList<QNetworkProxy> queryProxy(const QNetworkProxyQuery &query) override {
+		if (_mode == Mode::Direct || AlwaysDirectHost(query.peerHostName())) {
+			return { QNetworkProxy(QNetworkProxy::NoProxy) };
+		} else if (_mode == Mode::Fixed) {
+			return { _proxy };
+		}
+		return QNetworkProxyFactory::systemProxyForQuery(query);
+	}
+
+private:
+	const Mode _mode;
+	const QNetworkProxy _proxy;
+
+};
 
 } // namespace
 
@@ -738,15 +772,20 @@ void Sandbox::refreshGlobalProxy() {
 		: Core::App().settings().proxy().isEnabled()
 		? Core::App().settings().proxy().selected()
 		: MTP::ProxyData();
+	// The factory replaces the application proxy for every
+	// QNetworkAccessManager and keeps GitHub / exteraGram direct.
 	if (proxy.type == MTP::ProxyData::Type::Socks5
 		|| proxy.type == MTP::ProxyData::Type::Http) {
-		QNetworkProxy::setApplicationProxy(
-			MTP::ToNetworkProxy(MTP::ToDirectIpProxy(proxy)));
+		QNetworkProxyFactory::setApplicationProxyFactory(new ProxyFactory(
+			ProxyFactory::Mode::Fixed,
+			MTP::ToNetworkProxy(MTP::ToDirectIpProxy(proxy))));
 	} else if (!Core::IsAppLaunched()
 		|| Core::App().settings().proxy().isSystem()) {
-		QNetworkProxyFactory::setUseSystemConfiguration(true);
+		QNetworkProxyFactory::setApplicationProxyFactory(
+			new ProxyFactory(ProxyFactory::Mode::System));
 	} else {
-		QNetworkProxy::setApplicationProxy(QNetworkProxy::NoProxy);
+		QNetworkProxyFactory::setApplicationProxyFactory(
+			new ProxyFactory(ProxyFactory::Mode::Direct));
 	}
 }
 

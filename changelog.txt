@@ -1,6 +1,12 @@
 7.5.1 (10.12.2026)
 
 Ru:
+- Запросы к GitHub и exteraGram (бейджи, обновления, плагины) всегда идут напрямую, даже при включённом прокси в Telegram или WS-прокси.
+- Быстрые действия в меню сообщения: перенесённые в нижний ряд пункты больше не остаются в меню серыми и не перекрывают соседние пункты при наведении.
+- OCR: при загрузке выбирается 64-битная CPU-сборка RapidOcrOnnx (в архиве их несколько).
+- Плагины: если интерфейс не отвечает 20 секунд, следующий запуск идёт в безопасном режиме плагинов; сторож запускается до загрузки плагинов.
+- Настройки oxDesktop восстанавливаются из резервной копии, если extera.json повреждён или пропал.
+- Причины, по которым плагин не изолирован, сгруппированы и написаны понятным языком.
 - Плагины: хук StarGiftSheet.set срабатывает при открытии окна подарка, строки из TableView.addRow (с кнопкой, например «копировать») добавляются в таблицу окна. Плагин Gift ID показывает ID подарка. Добавлены BulletinHelper.show_copied_to_clipboard и show_link_copied.
 - Плагины: рефлексия по классам Telegram для Android (getClass().getDeclaredMethods(), getSuperclass() и вся цепочка, _java_name, вложенные интерфейсы) по базе из исходников Telegram и exteraGram (10 тыс. классов). Добавлены Animator, ValueAnimator, ObjectAnimator, AnimatorSet и их слушатели, ViewTreeObserver (OnPreDrawListener, OnGlobalLayoutListener), View.OnAttachStateChangeListener, AlertDialog.OnButtonClickListener, интерполяторы (Linear, Accelerate, CubicBezierInterpolator.EASE_OUT/EASE_OUT_QUINT и др.), AccountInstance, java.util.Objects.
 - Изоляция плагинов: обычные плагины (.plugin), которым хватает хуков отправки и новых сообщений, настроек и уведомлений, теперь автоматически запускаются в песочнице ОС (AppContainer в Windows, bwrap+seccomp в Linux) без доступа к аккаунту, файлам и сети. Остальные помечены «Работает без изоляции» с причинами. Переключатель «Изолировать совместимые плагины» в настройках движка плагинов.
@@ -33,6 +39,12 @@ Ru:
 - Исправлена компиляция окна запланированной отправки и OCR-перевода; FFmpeg 8.1 закреплён на сборке официального Telegram Desktop 7.5.1 с его патчами безопасности, а ключи кэшей Windows-библиотек и Linux Docker-образа учитывают входы сборки.
 
 En:
+- Requests to GitHub and exteraGram (badges, updates, plugins) always go directly, even with a Telegram proxy or the WS proxy enabled.
+- Message menu quick actions: items moved to the bottom row no longer stay in the menu greyed out or overlap their neighbours under the mouse.
+- OCR: the download picks the 64-bit CPU build of RapidOcrOnnx (the archive has several).
+- Plugins: if the interface does not respond for 20 seconds, the next launch starts plugins in safe mode; the watchdog starts before plugins load.
+- oxDesktop settings are restored from a backup when extera.json is damaged or missing.
+- Reasons why a plugin is not isolated are grouped and written in plain words.
 - Plugins: StarGiftSheet.set hooks run when the gift info box opens; rows from TableView.addRow (with a button such as "copy") are added to the box's table. The Gift ID plugin shows the gift ID. Added BulletinHelper.show_copied_to_clipboard and show_link_copied.
 - Plugins: reflection over Telegram for Android classes (getClass().getDeclaredMethods(), getSuperclass() and the whole chain, _java_name, nested interfaces) from a database built from the Telegram and exteraGram sources (10k classes). Added Animator, ValueAnimator, ObjectAnimator, AnimatorSet and their listeners, ViewTreeObserver (OnPreDrawListener, OnGlobalLayoutListener), View.OnAttachStateChangeListener, AlertDialog.OnButtonClickListener, interpolators (Linear, Accelerate, CubicBezierInterpolator.EASE_OUT/EASE_OUT_QUINT and more), AccountInstance, java.util.Objects.
 - Plugin isolation: ordinary plugins (.plugin) that only need send/new-message hooks, settings and notifications now run automatically in the OS sandbox (Windows AppContainer, Linux bwrap+seccomp) with no access to the account, files or network. The rest are marked "Runs without isolation" with the reasons. Toggle: "Isolate compatible plugins" in the plugin engine settings.

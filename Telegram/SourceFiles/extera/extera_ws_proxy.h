@@ -26,6 +26,9 @@ void Stop();
 void Restart();
 void StartAutoTimer();
 void HandleConnectionState(int32 state);
+// GitHub and exteraGram hosts: always connected directly, never through
+// the Telegram proxy or the local WebSocket proxy.
+[[nodiscard]] bool AlwaysDirectHost(const QString &host);
 void ApplyHttpProxy(QNetworkAccessManager *manager);
 void PrepareFrontedRequest(QNetworkRequest &request);
 void SetEnabled(bool enabled);

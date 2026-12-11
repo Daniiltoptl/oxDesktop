@@ -471,7 +471,7 @@ class Record:
             "isolation": ("worker" if self.meta.get("isolation") == "worker-v1"
                           else "compat" if self.worker_mode == "compat"
                           else "none"),
-            "isolation_reasons": list(self.isolation_reasons or []),
+            "isolation_reasons": _readable_isolation_reasons(self.isolation_reasons),
             "desktop": bool(self.meta.get("desktop")),
             "ported_from": self.meta.get("ported_from") or "",
             "unsupported": list(dict.fromkeys(
@@ -787,6 +787,16 @@ def _worker_platform_verified():
     if os.name == "nt":
         return WINDOWS_PLUGIN_WORKER_RUNTIME_VERIFIED
     return False
+
+
+def _readable_isolation_reasons(reasons):
+    if not reasons:
+        return []
+    try:
+        import isolation_classifier
+        return isolation_classifier.describe(reasons, oxd_i18n.tr)
+    except Exception:
+        return list(reasons)[:12]
 
 
 def _auto_isolation_compatible(record):

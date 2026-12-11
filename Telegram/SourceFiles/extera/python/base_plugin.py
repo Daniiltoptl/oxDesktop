@@ -195,6 +195,7 @@ _VIRTUAL_HOOKS = {
     ("ChatActivity", "createView"): "chat_open",
     ("ChatActivity", "onFragmentCreate"): "chat_open",
     ("ChatActivity", "onBecomeFullyVisible"): "chat_open",
+    ("ChatActivity", "onTransitionAnimationStart"): "chat_open",
     ("ChatActivity", "onPause"): "chat_close",
     ("ChatActivity", "onFragmentDestroy"): "chat_close",
     ("ProfileActivity", "onResume"): "profile_open",

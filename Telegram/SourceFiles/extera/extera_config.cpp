@@ -6,6 +6,10 @@
 #include <QtCore/QFileInfo>
 #include <QtCore/QDir>
 
+#include "logs.h"
+
+#include <optional>
+
 namespace Extera {
 namespace {
 
@@ -251,14 +255,35 @@ void Config::load() {
 	}
 	_loaded = true;
 	_values = Defaults();
-	auto file = QFile(path());
-	if (!file.open(QIODevice::ReadOnly)) {
-		return;
+	// A missing or damaged extera.json (killed mid-write by an older build,
+	// disk errors) used to reset every setting; take the newest readable
+	// backup instead.
+	const auto read = [](const QString &path) -> std::optional<QJsonObject> {
+		auto file = QFile(path);
+		if (!file.open(QIODevice::ReadOnly)) {
+			return std::nullopt;
+		}
+		const auto document = QJsonDocument::fromJson(file.readAll());
+		if (!document.isObject() || document.object().isEmpty()) {
+			return std::nullopt;
+		}
+		return document.object();
+	};
+	auto loaded = read(path());
+	if (!loaded) {
+		const auto dir = QFileInfo(path()).dir().absolutePath();
+		for (const auto index : { 1, 2, 3 }) {
+			const auto backup = dir
+				+ u"/extera_config.backup.%1.json"_q.arg(index);
+			if ((loaded = read(backup))) {
+				LOG(("Extera Config: restored settings from %1.").arg(backup));
+				_saveTimer.callOnce(kSaveDelay);
+				break;
+			}
+		}
 	}
-	const auto document = QJsonDocument::fromJson(file.readAll());
-	if (document.isObject()) {
-		const auto loaded = document.object();
-		for (auto i = loaded.constBegin(); i != loaded.constEnd(); ++i) {
+	if (loaded) {
+		for (auto i = loaded->constBegin(); i != loaded->constEnd(); ++i) {
 			_values.insert(i.key(), i.value());
 		}
 	}
@@ -401,7 +426,12 @@ bool Config::saveNow() {
 		return false;
 	}
 	const auto p = path();
-	if (QFile::exists(p)) {
+	const auto readable = [&] {
+		auto file = QFile(p);
+		return file.open(QIODevice::ReadOnly)
+			&& QJsonDocument::fromJson(file.readAll()).isObject();
+	};
+	if (QFile::exists(p) && readable()) {
 		const auto dir = QFileInfo(p).dir().absolutePath();
 		const auto b1 = dir + u"/extera_config.backup.1.json"_q;
 		const auto b2 = dir + u"/extera_config.backup.2.json"_q;

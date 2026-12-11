@@ -138,7 +138,81 @@ def check(source, meta=None):
     for reason in reasons:
         if reason not in seen:
             seen.append(reason)
-    return not seen, seen[:12]
+    return not seen, seen[:64]
+
+
+_ANDROID_PREFIXES = ("android", "androidx", "java", "javax", "dalvik", "kotlin", "com.")
+_HOOKS = frozenset(("hook_method", "hook_all_methods", "hook_all_constructors"))
+_REQUESTS = frozenset(("send_request", "request hook", "method pre_request_hook",
+                       "method post_request_hook", "method on_updates_hook"))
+_DYNAMIC = frozenset(("eval", "exec", "compile", "__import__"))
+_JAVA_BRIDGE = frozenset(("find_class", "jclass", "dynamic_proxy"))
+
+
+def _short_list(items, limit=4):
+    items = list(dict.fromkeys(items))
+    if len(items) <= limit:
+        return ", ".join(items)
+    return ", ".join(items[:limit]) + " +%d" % (len(items) - limit)
+
+
+def describe(reasons, tr):
+    """Group raw reasons into a few readable lines.
+
+    tr(key, **kwargs) returns the localized template (oxd_i18n.tr).
+    """
+    android, telegram, modules, internals, other = [], [], [], [], []
+    flags = set()
+    for reason in reasons:
+        module = None
+        if reason.startswith("import from "):
+            module = reason[len("import from "):]
+        elif reason.startswith("import "):
+            module = reason[len("import "):]
+        if module is not None:
+            root = module.lstrip(".")
+            if root == "java" or root.startswith(_ANDROID_PREFIXES):
+                android.append(root)
+            elif root.startswith("org.telegram"):
+                telegram.append(root[len("org.telegram."):] or root)
+            else:
+                modules.append(module)
+        elif reason in _HOOKS:
+            flags.add("hooks")
+        elif reason in _REQUESTS:
+            flags.add("requests")
+        elif reason in _DYNAMIC:
+            flags.add("dynamic")
+        elif reason in _JAVA_BRIDGE:
+            android.append(reason)
+        elif reason == "add_menu_item":
+            flags.add("menu")
+        elif reason == "async code":
+            flags.add("async")
+        elif reason.startswith("get_") or "." in reason:
+            internals.append(reason)
+        else:
+            other.append(reason)
+    lines = []
+    if android:
+        lines.append(tr("ox_py_iso_android", items=_short_list(android)))
+    if telegram:
+        lines.append(tr("ox_py_iso_telegram", items=_short_list(telegram)))
+    if "hooks" in flags:
+        lines.append(tr("ox_py_iso_hooks"))
+    if "requests" in flags:
+        lines.append(tr("ox_py_iso_requests"))
+    if "menu" in flags:
+        lines.append(tr("ox_py_iso_menu"))
+    if internals:
+        lines.append(tr("ox_py_iso_internals", items=_short_list(internals)))
+    if modules:
+        lines.append(tr("ox_py_iso_modules", items=_short_list(modules)))
+    if "dynamic" in flags:
+        lines.append(tr("ox_py_iso_dynamic"))
+    if "async" in flags:
+        lines.append(tr("ox_py_iso_async"))
+    return lines + other[:4]
 
 
 def check_file(path, meta=None):
