@@ -25,6 +25,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      force_build:
+        description: Build C++ even if only CI, Python or docs changed
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -92,7 +97,8 @@ jobs:
           $needBuild = $true
           try {
             $lastRuns = gh run list --workflow="Windows build" --status=success --limit=1 -R "$env:GH_REPO" --json databaseId,headSha | ConvertFrom-Json
-            if ($lastRuns -and $lastRuns.Count -gt 0 -and '${{ github.event_name }}' -ne 'release') {
+            if ($lastRuns -and $lastRuns.Count -gt 0 -and '${{ github.event_name }}' -ne 'release' -and
+                '${{ inputs.force_build }}' -ne 'true') {
               $lastSha = $lastRuns[0].headSha
               $lastRunId = $lastRuns[0].databaseId
               Write-Host "Last successful build: Run ID $lastRunId @ $lastSha"
