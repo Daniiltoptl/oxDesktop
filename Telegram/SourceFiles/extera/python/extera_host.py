@@ -45,16 +45,11 @@ _plugin_stack = []
 OS_LEVEL_PLUGIN_ISOLATION_SUPPORTED = False
 OS_LEVEL_PLUGIN_ISOLATION_ENABLED = False
 
-# Experimental worker launchers exist for Linux and Windows, but both remain
-# unreachable until their OS filesystem/network policies pass negative runtime
-# checks. An environment variable must not enable an unverified boundary.
-# Linux: negative-access, hostile-IPC, fail-closed input and lifecycle checks
-# pass on the packaged client (tools/plugin_isolation_tests, see
-# PLUGIN_ISOLATION_STATUS.md). Applies only to opt-in "worker-v1" plugins.
-LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED = True
-# Windows: the same checks pass for the AppContainer + Job worker started
-# from a non-elevated LUA token (see PLUGIN_ISOLATION_STATUS.md).
-WINDOWS_PLUGIN_WORKER_RUNTIME_VERIFIED = True
+# Worker launchers exist for Linux and Windows, but the runtime workflow has
+# no recorded runs. Keep them fail-closed until the packaged workers pass the
+# negative-access, IPC, and lifecycle checks on both platforms.
+LINUX_PLUGIN_WORKER_RUNTIME_VERIFIED = False
+WINDOWS_PLUGIN_WORKER_RUNTIME_VERIFIED = False
 PLUGIN_WORKER_SETTINGS_LIMIT = 256 * 1024
 
 
@@ -718,9 +713,14 @@ def _activate(record):
     if isolation == "worker-v1":
         _activate_isolated_worker(record)
         return
-    if not isolation and _auto_isolation_compatible(record):
-        _activate_isolated_worker(record, mode="compat")
-        return
+    if not isolation:
+        compatible = _auto_isolation_compatible(record)
+        if compatible and _auto_isolation:
+            _activate_isolated_worker(record, mode="compat")
+            return
+        if compatible:
+            record.isolation_reasons = [
+                _text("ox_py_auto_isolation_disabled")]
     if isolation:
         record.error = _text("ox_py_isolation_unsupported", mode=str(isolation))
         _set_enabled_state(record.id, False)
@@ -779,9 +779,9 @@ def _activate(record):
             pass
 
 
-# Ordinary plugins that only use the API subset the worker can serve run
-# isolated automatically. Users can turn this off (plugins_auto_isolation).
-_auto_isolation = True
+# Automatic isolation is opt-in until the packaged OS workers pass runtime
+# checks. Enabling it never permits an in-process fallback.
+_auto_isolation = False
 # Messages an isolated plugin may send, per minute.
 WORKER_SEND_LIMIT_PER_MINUTE = 20
 
@@ -807,7 +807,7 @@ def _auto_isolation_compatible(record):
         record.isolation_reasons = [] if compatible else reasons
     if record.isolation_reasons:
         return False
-    if not _auto_isolation or record.library or not _worker_platform_verified():
+    if record.library:
         return False
     return record.path.lower().endswith(".plugin")
 
@@ -854,8 +854,7 @@ def _activate_isolated_worker(record, mode="v1"):
     if not runtime_verified:
         _reject_worker_activation(
             record,
-            platform_name + " worker isolation is unavailable until its OS "
-            "policy has passed runtime security checks.")
+            _text("ox_py_isolation_runtime_unverified", platform=platform_name))
         return
     if _safe_mode:
         record.error = "OXD_PLUGIN_SAFE_MODE"
@@ -2090,7 +2089,7 @@ def _init(args):
     PLUGINS_DIR = args["plugins"]
     SETTINGS_DIR = args["settings"]
     _safe_mode = bool(args.get("safe_mode"))
-    _auto_isolation = bool(args.get("auto_isolation", True))
+    _auto_isolation = bool(args.get("auto_isolation", False))
     _enable_fault_log()
     if _worker_platform_verified():
         log(
@@ -2100,8 +2099,9 @@ def _init(args):
         )
     else:
         log(
-            "[Plugin security] OS worker isolation is unavailable on this "
-            "platform. Plugins not explicitly rejected by the manager may run "
+            "[Plugin security] OS worker isolation has not passed runtime "
+            "checks on this platform. Plugins not explicitly rejected "
+            "by the manager may run "
             "inside the client process; Python guards are best-effort and are "
             "not a security boundary."
         )

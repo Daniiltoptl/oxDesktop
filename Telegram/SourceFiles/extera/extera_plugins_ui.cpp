@@ -1402,9 +1402,9 @@ void FillPluginsList(
 				}
 			}
 			{
-				// Whether the plugin runs in the OS sandbox. Ordinary plugins
-				// that only use the API subset the sandbox serves are isolated
-				// automatically; the rest are marked so users can tell.
+				// Whether the plugin actually runs in the OS sandbox. Ordinary
+				// plugins are eligible only when automatic isolation is enabled
+				// and the platform worker gate has passed its runtime checks.
 				const auto isolation = info.value(u"isolation"_q).toString();
 				const auto isolated = (isolation == u"compat"_q)
 					|| (isolation == u"worker"_q);

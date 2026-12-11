@@ -33,3 +33,5 @@
 "ox_py_worker_exited" = "The isolated plugin process has exited.";
 "ox_py_requirements_failed" = "Could not install the plugin's requirements: {problems}";
 "ox_py_worker_still_stopping" = "The previous plugin process is still shutting down. Try installing again.";
+"ox_py_isolation_runtime_unverified" = "The {platform} plugin sandbox is disabled until its OS security checks pass.";
+"ox_py_auto_isolation_disabled" = "Automatic OS isolation is turned off in plugin settings.";
