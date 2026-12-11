@@ -34,6 +34,7 @@ jobs:
     name: Rocky Linux 8
     if: github.event_name != 'release' || (!startsWith(github.event.release.tag_name, 'ci-cache') && !contains(github.event.release.tag_name, 'cache'))
     runs-on: ubuntu-latest
+    timeout-minutes: 240
 
     env:
       IMAGE_TAG: oxdesktop:centos_env
@@ -129,6 +130,9 @@ jobs:
         uses: jlumbroso/free-disk-space@v1.3.1
         with:
           tool-cache: true
+          # apt-get removal of the large packages took ~3 min and frees
+          # little next to the tool cache, Android SDK and .NET.
+          large-packages: false
 
       - name: Set up Docker Buildx
         if: steps.diff_check.outputs.skip_cpp_build != 'true'
@@ -154,6 +158,10 @@ jobs:
             echo "DOCKER_CACHE_HIT=false" >> "$GITHUB_ENV"
           fi
 
+      - name: Mark libraries build start
+        if: steps.diff_check.outputs.skip_cpp_build != 'true' && env.DOCKER_CACHE_HIT != 'true'
+        run: echo "LIBS_BUILD_START=$(date +%s)" >> "$GITHUB_ENV"
+
       - name: Libraries
         if: steps.diff_check.outputs.skip_cpp_build != 'true' && env.DOCKER_CACHE_HIT != 'true'
         uses: docker/build-push-action@v6
@@ -163,8 +171,18 @@ jobs:
           tags: ${{ env.IMAGE_TAG }}
           cache-from: type=gha,scope=docker-centos
 
+      # Every layer from the GitHub Actions cache finishes in seconds: the
+      # image already exists there, so exporting and uploading it is skipped.
+      - name: Measure libraries build
+        if: steps.diff_check.outputs.skip_cpp_build != 'true' && env.DOCKER_CACHE_HIT != 'true'
+        run: |
+          SECONDS_TAKEN=$(( $(date +%s) - LIBS_BUILD_START ))
+          echo "Libraries took ${SECONDS_TAKEN} s."
+          [ "$SECONDS_TAKEN" -lt 15 ] && echo "Under 15 s: nothing was built, publishing is skipped."
+          echo "LIBS_BUILD_SECONDS=$SECONDS_TAKEN" >> "$GITHUB_ENV"
+
       - name: Publish Docker environment to Release (one-time)
-        if: steps.diff_check.outputs.skip_cpp_build != 'true' && success() && env.DOCKER_CACHE_HIT != 'true'
+        if: steps.diff_check.outputs.skip_cpp_build != 'true' && success() && env.DOCKER_CACHE_HIT != 'true' && fromJSON(env.LIBS_BUILD_SECONDS || '0') >= 15
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -509,6 +527,7 @@ jobs:
           retention-days: 7
 
       - name: Generate Demo Screenshots
+        if: github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/main' && github.event_name == 'push')
         timeout-minutes: 10
         continue-on-error: true
         run: |
@@ -598,6 +617,7 @@ jobs:
           ls -la screenshots/
 
       - name: Upload screenshots artifact
+        if: github.event_name == 'workflow_dispatch' || (github.ref == 'refs/heads/main' && github.event_name == 'push')
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:

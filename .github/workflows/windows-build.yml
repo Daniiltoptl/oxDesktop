@@ -322,6 +322,11 @@ jobs:
           }
           if (-not (Test-Path $header)) { throw "ATL for 14.44 was not installed at $header." }
 
+      - name: Mark ThirdParty build start
+        if: steps.diff_check.outputs.skip_cpp_build != 'true'
+        shell: pwsh
+        run: '"LIBS_BUILD_START=$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())" >> $env:GITHUB_ENV'
+
       - name: Build ThirdParty libraries
         if: steps.diff_check.outputs.skip_cpp_build != 'true'
         shell: cmd
@@ -338,8 +343,20 @@ jobs:
           :skipAtlValidation
           tdesktop\Telegram\build\prepare\win.bat silent
 
+      # prepare finishes in a few seconds when every library came from a
+      # cache; such a tree is already published somewhere, so packing and
+      # uploading 6.5 GB again (~16 min) gains nothing.
+      - name: Measure ThirdParty build
+        if: steps.diff_check.outputs.skip_cpp_build != 'true'
+        shell: pwsh
+        run: |
+          $seconds = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - [int64]$env:LIBS_BUILD_START
+          Write-Host "Build ThirdParty libraries took $seconds s (source: $env:LIBS_SOURCE)."
+          if ($seconds -lt 15) { Write-Host 'Under 15 s: nothing was built, publishing is skipped.' }
+          "LIBS_BUILD_SECONDS=$seconds" >> $env:GITHUB_ENV
+
       - name: Publish ThirdParty libraries to Release (one-time)
-        if: steps.diff_check.outputs.skip_cpp_build != 'true' && success() && env.LIBS_SOURCE != 'release'
+        if: steps.diff_check.outputs.skip_cpp_build != 'true' && success() && env.LIBS_SOURCE != 'release' && fromJSON(env.LIBS_BUILD_SECONDS || '0') >= 15
         continue-on-error: true
         shell: pwsh
         env:
