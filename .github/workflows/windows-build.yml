@@ -150,7 +150,9 @@ jobs:
           }
           $libsCacheKey = $cacheKeyParts -join '-'
           "libs_cache_key=$libsCacheKey" >> $env:GITHUB_OUTPUT
-          "libs_cache_archive=oxDesktop-ThirdParty-win64-$libsCacheKey.7z" >> $env:GITHUB_OUTPUT
+          # ".mt": LZMA2 in independent 64 MB solid blocks, so extraction runs
+          # on every core (the old single solid block took ~6 min on 1 core).
+          "libs_cache_archive=oxDesktop-ThirdParty-win64-$libsCacheKey.mt.7z" >> $env:GITHUB_OUTPUT
           if ($needBuild) {
             Write-Host "Full C++ compilation will run."
             "skip_cpp_build=false" >> $env:GITHUB_OUTPUT
@@ -178,14 +180,22 @@ jobs:
           $sources += @("$env:CI_CACHE_FALLBACK_REPOS".Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
           $sources = @($sources | Select-Object -Unique)
           $archiveSource = $null
+          # Same key in the single-solid-block format of older workflows:
+          # used when the parallel one is not published yet, and then
+          # republished in the parallel format by the publish step.
+          $singleBlock = $archive -replace '\.mt\.7z$', '.7z'
           foreach ($source in $sources) {
-            Get-ChildItem -Filter "$archive.*" -File | Remove-Item -Force
-            $null = & gh release download ci-cache -R $source --pattern "$archive.*" --dir . 2>&1
-            if (Test-Path "$archive.complete") {
-              $archiveSource = if ($source -eq $env:GH_REPO) { 'release' } else { "release:$source" }
-              Write-Host "Found ThirdParty cache in $source."
-              break
+            foreach ($candidate in @($archive, $singleBlock)) {
+              Get-ChildItem -Filter "$candidate.*" -File | Remove-Item -Force
+              $null = & gh release download ci-cache -R $source --pattern "$candidate.*" --dir . 2>&1
+              if (Test-Path "$candidate.complete") {
+                $archiveSource = if ($candidate -ne $archive) { 'release-single-block' } elseif ($source -eq $env:GH_REPO) { 'release' } else { "release:$source" }
+                $archive = $candidate
+                Write-Host "Found ThirdParty cache $candidate in $source."
+                break
+              }
             }
+            if ($archiveSource) { break }
             Write-Host "No ThirdParty cache for this key in $source."
           }
           if (-not $archiveSource) {
@@ -212,8 +222,10 @@ jobs:
             $volumes = @(Get-ChildItem -Filter "$archive.*" -File | Where-Object { $_.Extension -match '^\.\d{3}$' })
             if ($volumes.Count -ne $expectedVolumes) { throw "ThirdParty cache is missing volumes" }
             Write-Host "Found prebuilt libraries in release! Extracting..."
-            7z x "$archive.001" -y | Out-Null
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            7z x "$archive.001" -y -mmt=on | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "Failed to extract ThirdParty cache" }
+            Write-Host "Extracted in $([int]$sw.Elapsed.TotalSeconds) s."
             Get-ChildItem -Filter "$archive.*" -File | Remove-Item -Force
             $qtDir = Join-Path $env:GITHUB_WORKSPACE 'Libraries\win64\Qt-6.12.0'
             if (Test-Path $qtDir) {
@@ -329,10 +341,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           $archive = "${{ steps.diff_check.outputs.libs_cache_archive }}"
-          Write-Host "Packaging prebuilt libraries to $archive with fast solid LZMA2 (non-destructive file exclusion list)..."
+          Write-Host "Packaging prebuilt libraries to $archive with fast LZMA2 in 64 MB solid blocks (parallel extraction)..."
           $excludes = @('.git', '*.pdb', '*.zip', '*.tar.gz', '*.tgz', '*.7z', '*.crate')
           $excludes | Set-Content -Path 'exclude_libs.txt' -Encoding utf8
-          7z a -v1900m -mx=1 -ms=on '-xr@exclude_libs.txt' $archive Libraries ThirdParty | Out-Null
+          7z a -v1900m -mx=1 -ms=64m -mmt=on '-xr@exclude_libs.txt' $archive Libraries ThirdParty | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "Failed to create ThirdParty cache archive" }
           $volumes = @(Get-ChildItem -Filter "$archive.*" -File | Sort-Object Name)
           if ($volumes.Count -gt 0) {
@@ -353,6 +365,10 @@ jobs:
             if ($LASTEXITCODE -eq 0) {
               foreach ($oldAsset in $oldAssets) {
                 if ($oldAsset -eq "$archive.complete" -or $oldAsset -like "$archive.*") { continue }
+                # Keep the same key in the old format for branches whose
+                # workflow predates the parallel archive.
+                $singleBlock = $archive -replace '\.mt\.7z$', '.7z'
+                if ($oldAsset -like "$singleBlock.*") { continue }
                 & gh release delete-asset ci-cache $oldAsset -R $env:GH_REPO --yes
                 if ($LASTEXITCODE -ne 0) { Write-Warning "Could not prune stale ThirdParty cache asset $oldAsset" }
               }
