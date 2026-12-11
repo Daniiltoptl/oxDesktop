@@ -18,7 +18,7 @@
     },
     "bughelper": {
       "emoji": "5258023599419171861",
-      "text": "Помощник по багам oxDesktop"
+      "text": "Помощник по багам и идеям для oxDesktop"
     },
     "donor": {
       "emoji": "5258079378159453410",
@@ -73,13 +73,11 @@
     {
       "id": 5788828979,
       "type": "official"
-    }
-  ],
-  "trusted": [
+    },
     {
       "id": 4469639949,
-      "username": "oxDesktop",
-      "name": "oxDesktop"
+      "type": "official"
     }
-  ]
+  ],
+  "trusted": []
 }
