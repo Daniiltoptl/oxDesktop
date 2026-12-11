@@ -79,6 +79,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "styles/style_boxes.h"
 #include "styles/style_chat_helpers.h"
 #include "styles/style_credits.h"
+#include "extera/extera_plugins.h"
 #include "styles/style_giveaway.h"
 #include "styles/style_info.h"
 #include "styles/style_layers.h"
@@ -221,6 +222,37 @@ using SpinnerState = Data::GiftUpgradeSpinner::State;
 		return false;
 	});
 	return result;
+}
+
+// Rows from plugins hooking the Android gift sheet (StarGiftSheet.set).
+void AddPluginTableRows(
+		not_null<Ui::TableLayout*> table,
+		const QString &screen,
+		QJsonObject args) {
+	for (const auto &row : Extera::Plugins::CollectTableRows(screen, args)) {
+		auto label = object_ptr<Ui::FlatLabel>(
+			table,
+			rpl::single(row.value),
+			table->st().defaultValue);
+		label->setSelectable(true);
+		if (row.button.isEmpty() || row.token.isEmpty()) {
+			Ui::AddTableRow(table, rpl::single(row.label), std::move(label));
+			continue;
+		}
+		const auto raw = label.release();
+		const auto token = row.token;
+		auto made = MakeValueWithSmallButton(
+			table,
+			raw,
+			rpl::single(row.button),
+			[=](not_null<Ui::RpWidget*>) {
+				Extera::Plugins::ClickTableRow(token);
+			});
+		Ui::AddTableRow(
+			table,
+			rpl::single(row.label),
+			std::move(made.widget));
+	}
 }
 
 [[nodiscard]] object_ptr<Ui::RpWidget> MakePriceWithChangePercentValue(
@@ -1822,6 +1854,14 @@ void AddStarGiftTable(
 			st::giveawayGiftCodeLabelMargin,
 			st::giveawayGiftCodeValueMargin);
 	}
+	AddPluginTableRows(table, u"gift"_q, QJsonObject{
+		{ u"gift_id"_q, QString::number(unique
+			? uint64(unique->id)
+			: entry.stargiftId) },
+		{ u"unique"_q, (unique != nullptr) },
+		{ u"slug"_q, unique ? unique->slug : QString() },
+		{ u"title"_q, unique ? unique->title : QString() },
+	});
 }
 
 void AddTransferGiftTable(

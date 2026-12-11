@@ -219,6 +219,9 @@ _VIRTUAL_HOOKS = {
     ("DialogsActivity", "onBecomeFullyVisible"): "dialogs_open",
     ("DialogsActivity", "onFragmentCreate"): "dialogs_open",
     ("ProfileActivity", "onBecomeFullyVisible"): "profile_open",
+    # Fired while the desktop gift info box is built; rows added to
+    # thisObject.tableView become rows of the box (oxd_tables.py).
+    ("StarGiftSheet", "set"): "gift_sheet",
 }
 
 
@@ -693,6 +696,12 @@ class BasePlugin:
             return None
         handlers = self.__dict__.setdefault("_oxd_virtual_" + kind, [])
         handlers.append(handler_obj)
+        # Overload hooked (from getDeclaredMethod), so a hook on
+        # set(SavedStarGift, ...) does not also run for set(TL_starGiftUnique, ...).
+        params = getattr(target, "_param_names", None)
+        if isinstance(params, (list, tuple)):
+            self.__dict__.setdefault("_oxd_virtual_params", {})[id(handler_obj)] = tuple(
+                str(p).replace("$", ".").rsplit(".", 1)[-1] for p in params)
         if kind == "send":
             _host.add_send_hook(self.id, int(priority or 0))
         hook_id = "oxd_virtual_%s_%d" % (kind, len(handlers))

@@ -2030,6 +2030,46 @@ int ExportAll(const QString &folder) {
 	return state.anyActive;
 }
 
+std::vector<TableRow> CollectTableRows(
+		const QString &screen,
+		const QJsonObject &args) {
+	auto &state = Instance();
+	if (!state.started || state.eventInFlight || !AnyPluginActive()) {
+		return {};
+	}
+	auto request = args;
+	request.insert(u"screen"_q, screen);
+	state.eventInFlight = true;
+	const auto value = Call(u"table_rows"_q, request);
+	state.eventInFlight = false;
+	auto result = std::vector<TableRow>();
+	for (const auto &entry : value.toArray()) {
+		const auto row = entry.toObject();
+		const auto label = row.value(u"label"_q).toString().left(64);
+		const auto text = row.value(u"value"_q).toString().left(256);
+		if (label.isEmpty() && text.isEmpty()) {
+			continue;
+		}
+		result.push_back({
+			.label = label,
+			.value = text,
+			.button = row.value(u"button"_q).toString().left(32),
+			.token = row.value(u"token"_q).toString(),
+		});
+		if (result.size() >= 8) {
+			break;
+		}
+	}
+	return result;
+}
+
+void ClickTableRow(const QString &token) {
+	if (token.isEmpty() || !Instance().started) {
+		return;
+	}
+	Call(u"table_row_click"_q, QJsonObject{ { u"token"_q, token } });
+}
+
 void NotifyNewMessage(not_null<HistoryItem*> item) {
 	auto &state = Instance();
 	if (!state.started || state.eventInFlight || !AnyPluginActive()) {

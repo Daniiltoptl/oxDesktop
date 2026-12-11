@@ -1460,6 +1460,60 @@ def _virtual_screen(kind, fragment, name, args=()):
                 break
 
 
+def _table_rows(args):
+    """Rows plugins add to a desktop info table via Android sheet hooks."""
+    import oxd_tables
+    screen = str(args.get("screen") or "")
+    if screen != "gift":
+        return []
+    first, call_args = oxd_tables.gift_args(args)
+    base = _base()
+    rows = []
+    for record in list(_records.values()):
+        if not record.instance:
+            continue
+        handlers = list(record.instance.__dict__.get("_oxd_virtual_gift_sheet") or ())
+        params = record.instance.__dict__.get("_oxd_virtual_params") or {}
+        for handler in handlers:
+            signature = params.get(id(handler))
+            if signature and signature[0] != first:
+                continue
+            sheet = oxd_tables.StarGiftSheet()
+            param = base.VirtualParam(list(call_args), sheet, _compat.Missing("StarGiftSheet.set"))
+            try:
+                with _plugin_context(record.id):
+                    before = getattr(handler, "before_hooked_method", None)
+                    after = getattr(handler, "after_hooked_method", None)
+                    if callable(before):
+                        before(param)
+                    if callable(after) and not param.returnEarly:
+                        after(param)
+            except Exception:
+                _disable_after_crash(record, "StarGiftSheet.set hook")
+                break
+            rows.extend(oxd_tables.rows_of(sheet.tableView, record.id))
+    return rows[:8]
+
+
+def _table_row_click(args):
+    import oxd_tables
+    found = oxd_tables.take_action(args.get("token"))
+    if not found:
+        return False
+    plugin_id, action = found
+    record = _records.get(plugin_id)
+    if record is None or not record.instance:
+        return False
+    try:
+        with _plugin_context(plugin_id):
+            run = getattr(action, "run", None)
+            (run if callable(run) else action)()
+    except Exception:
+        _disable_after_crash(record, "table row action")
+        return False
+    return True
+
+
 def _fire_app_create(record):
     import _compat
     base = _base()
@@ -2128,6 +2182,8 @@ _METHODS = {
     "capability_lines": _capability_lines,
     "list": lambda args: [r.info() for r in _records.values()],
     "active_count": lambda args: sum(1 for r in _records.values() if r.instance or r.worker),
+    "table_rows": _table_rows,
+    "table_row_click": _table_row_click,
     "send_hook": _send_hook,
     "settings": lambda args: _settings_items(args["id"], args.get("page")),
     "setting_changed": _setting_changed,

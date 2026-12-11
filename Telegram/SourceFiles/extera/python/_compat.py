@@ -818,8 +818,12 @@ def install() -> None:
         for mod_name, mappings in _build_widget_shims().items():
             SHIMS.setdefault(mod_name, {}).update(mappings)
         import android_animation
+        import oxd_tables
         for mod_name, mappings in android_animation.shims().items():
             SHIMS.setdefault(mod_name, {}).update(mappings)
+        for mod_name, mappings in oxd_tables.shims().items():
+            for attr, value in mappings.items():
+                SHIMS.setdefault(mod_name, {}).setdefault(attr, value)
         # Shim classes report their Java name to getClass()/reflection.
         for mod_name, mappings in list(SHIMS.items()):
             for attr, value in list(mappings.items()):

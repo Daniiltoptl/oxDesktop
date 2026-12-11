@@ -57,6 +57,19 @@ QJsonValue Call(
 [[nodiscard]] std::vector<MenuItem> MenuItems(const QString &type);
 void ClickMenuItem(const QString &id, QJsonObject context);
 
+// Rows plugins add to a desktop info table through Android table hooks
+// (StarGiftSheet.set -> TableView.addRow). Empty when no plugin is active.
+struct TableRow {
+	QString label;
+	QString value;
+	QString button;
+	QString token;
+};
+[[nodiscard]] std::vector<TableRow> CollectTableRows(
+	const QString &screen,
+	const QJsonObject &args);
+void ClickTableRow(const QString &token);
+
 void NotifyNewMessage(not_null<HistoryItem*> item);
 void NotifyAppEvent(const QString &name);
 [[nodiscard]] bool InterceptLocalUrl(const QString &url);
