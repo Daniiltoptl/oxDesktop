@@ -1,7 +1,6 @@
-﻿#include "extera/extera_ocr_assets.h"
+#include "extera/extera_ocr_assets.h"
 
 #include "core/application.h"
-#include "extera/extera_ws_proxy.h"
 #include "lang/lang_keys.h"
 #include "ui/layers/generic_box.h"
 #include "ui/painter.h"
@@ -26,6 +25,7 @@
 #include <QtCore/QTemporaryDir>
 #include <QtCore/QUrl>
 #include <QtNetwork/QNetworkAccessManager>
+#include <QtNetwork/QNetworkProxy>
 #include <QtNetwork/QNetworkReply>
 #include <QtNetwork/QNetworkRequest>
 
@@ -339,7 +339,7 @@ public:
 		count->setText(QString());
 		speed->setText(QString());
 		manager = new QNetworkAccessManager(QCoreApplication::instance());
-		Extera::WsProxy::ApplyHttpProxy(manager);
+		manager->setProxy(QNetworkProxy(QNetworkProxy::NoProxy));
 		downloadNext();
 	}
 
@@ -378,6 +378,7 @@ public:
 		}
 		const auto temporary = temp.filePath(
 			QString::number(index) + u"-"_q + component.target);
+		QDir().mkpath(QFileInfo(temporary).absolutePath());
 		file = new QSaveFile(temporary);
 		if (!file->open(QIODevice::WriteOnly)) {
 			finish(false);
@@ -391,7 +392,6 @@ public:
 		request.setAttribute(
 			QNetworkRequest::RedirectPolicyAttribute,
 			QNetworkRequest::NoLessSafeRedirectPolicy);
-		Extera::WsProxy::PrepareFrontedRequest(request);
 		reply = manager->get(request);
 		const auto weak = this->weak;
 		QObject::connect(reply, &QNetworkReply::readyRead, [weak] {

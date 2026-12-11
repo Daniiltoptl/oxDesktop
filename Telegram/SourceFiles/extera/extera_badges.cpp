@@ -1,6 +1,5 @@
 #include "extera/extera_badges.h"
 
-#include "extera/extera_ws_proxy.h"
 #include "data/data_changes.h"
 #include "data/data_peer.h"
 #include "data/data_session.h"
@@ -397,7 +396,7 @@ void FetchJsonWithEtag(
 }
 
 void RefreshProfiles(QNetworkAccessManager *manager) {
-	Extera::WsProxy::ApplyHttpProxy(manager);
+	manager->setProxy(QNetworkProxy(QNetworkProxy::NoProxy));
 	FetchJsonWithEtag(
 		manager,
 		u"https://raw.githubusercontent.com/nanodevmc/oxDesktop/main/badges.json"_q,
@@ -467,14 +466,13 @@ void MaybeFetchProfile(not_null<PeerData*> peer) {
 	state.requestedIds.insert(bare);
 	if (!state.manager) {
 		state.manager = new QNetworkAccessManager(qApp);
+		state.manager->setProxy(QNetworkProxy(QNetworkProxy::NoProxy));
 	}
-	Extera::WsProxy::ApplyHttpProxy(state.manager);
 	const auto url = u"https://api.exteragram.app/api/v1/profiles/"_q + QString::number(bare);
 	auto request = QNetworkRequest(QUrl(url));
 	request.setRawHeader("User-Agent", "oxDesktop/" APP_VERSION);
 	request.setRawHeader("Accept", "application/json");
 	request.setTransferTimeout(8000);
-	Extera::WsProxy::PrepareFrontedRequest(request);
 	const auto reply = state.manager->get(request);
 	const auto weakSession = base::make_weak(&peer->session());
 	QObject::connect(reply, &QNetworkReply::finished, [reply, peer, weakSession, bare] {
@@ -757,8 +755,8 @@ void RequestNowPlaying(
 	auto &state = State();
 	if (!state.manager) {
 		state.manager = new QNetworkAccessManager(qApp);
+		state.manager->setProxy(QNetworkProxy(QNetworkProxy::NoProxy));
 	}
-	Extera::WsProxy::ApplyHttpProxy(state.manager);
 	auto request = QNetworkRequest(QUrl(
 		u"https://api.exteragram.app/api/v1/profiles/"_q
 		+ QString::number(bare)
@@ -766,7 +764,6 @@ void RequestNowPlaying(
 	request.setRawHeader("User-Agent", "oxDesktop/" APP_VERSION);
 	request.setRawHeader("Accept", "application/json");
 	request.setTransferTimeout(6000);
-	Extera::WsProxy::PrepareFrontedRequest(request);
 	const auto reply = state.manager->get(request);
 	QObject::connect(reply, &QNetworkReply::finished, [reply, done = std::move(done)] {
 		reply->deleteLater();
