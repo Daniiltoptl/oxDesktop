@@ -971,29 +971,42 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 					? tr::lng_oxd_badge_status_active(tr::now)
 					: tr::lng_oxd_badge_status_inactive(tr::now)));
 
-		constexpr auto kHeaderHeight = 108;
+		constexpr auto kHeaderHeight = 164;
+		constexpr auto kModelSize = 96;
 		const auto header = box->addRow(
 			object_ptr<Ui::FixedHeightWidget>(box, kHeaderHeight),
 			style::margins(16, 2, 16, 2));
 
+		const auto title = tr::lng_oxd_badge_get(tr::now);
+		const auto status = tr::lng_oxd_badge_status_label(tr::now)
+			+ u": "_q
+			+ badgeStatusStr;
 		const auto arrowWidget = Ui::CreateChild<Extera::Arrow3DWidget>(header);
 		arrowWidget->setModel(Extera::Arrow3DWidget::Model::OxDelta);
 		arrowWidget->setSupporterNumber(
 			(selfNumber > 0) ? selfNumber : (isTeam ? 1 : 0));
-		arrowWidget->setGeometry(6, (kHeaderHeight - 96) / 2, 96, 96);
+		header->widthValue() | rpl::on_next([=](int width) {
+			arrowWidget->setGeometry(
+				(width - kModelSize) / 2,
+				4,
+				kModelSize,
+				kModelSize);
+		}, arrowWidget->lifetime());
 		arrowWidget->show();
 
 		header->paintRequest() | rpl::on_next([=] {
 			auto p = QPainter(header);
 			auto hq = PainterHighQualityEnabler(p);
-			[[maybe_unused]] const auto w = header->width();
-			const auto h = header->height();
-
-			const auto textX = 112;
-			const auto centerY = h / 2;
+			const auto width = header->width();
+			const auto textWidth = std::max(0, width - 32);
+			const auto textRect = QRect(16, 104, textWidth, 24);
+			const auto statusRect = QRect(16, 130, textWidth, 24);
 			p.setFont(st::semiboldFont);
 			p.setPen(st::windowActiveTextFg->c);
-			p.drawText(textX, centerY - 6, tr::lng_oxd_badge_get(tr::now));
+			p.drawText(
+				textRect,
+				Qt::AlignCenter,
+				st::semiboldFont->elided(title, textRect.width()));
 
 			p.setFont(st::normalFont);
 			p.setPen(apiError
@@ -1002,11 +1015,9 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 					? st::boxTextFgGood->c
 					: st::attentionButtonFg->c));
 			p.drawText(
-				textX,
-				centerY + 18,
-				tr::lng_oxd_badge_status_label(tr::now)
-					+ u": "_q
-					+ badgeStatusStr);
+				statusRect,
+				Qt::AlignCenter,
+				st::normalFont->elided(status, statusRect.width()));
 		}, header->lifetime());
 
 		box->addRow(
