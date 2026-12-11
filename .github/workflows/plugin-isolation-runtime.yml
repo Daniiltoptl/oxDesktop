@@ -28,6 +28,7 @@ permissions:
 jobs:
   targets:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       linux: ${{ steps.t.outputs.linux }}
       windows: ${{ steps.t.outputs.windows }}
