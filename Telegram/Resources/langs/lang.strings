@@ -10426,6 +10426,12 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_oxd_plugins_sort_enabled" = "Enabled first";
 "lng_oxd_plugin_unsupported_title" = "Some plugin APIs are unsupported";
 "lng_oxd_plugin_unsupported" = "These API calls are not implemented in the desktop version of oxDesktop:";
+"lng_oxd_plugin_isolated" = "Isolated: no access to your account or files";
+"lng_oxd_plugin_isolated_about" = "This plugin runs in a separate sandboxed process (Windows AppContainer / Linux namespaces). It cannot read your chats, files or session and cannot use the network. It only gets what oxDesktop passes to it: the messages it hooks, its own settings, notifications, and sending text to chats it was shown (up to 20 messages a minute).";
+"lng_oxd_plugin_not_isolated" = "Runs without isolation";
+"lng_oxd_plugin_not_isolated_about" = "This plugin needs APIs that the sandbox cannot provide, so it runs inside oxDesktop with the same rights as the client: it can read your chats, files and session. Keep it only if you trust its author.\n\nWhy it is not isolated:";
+"lng_oxd_plugins_auto_isolation" = "Isolate compatible plugins";
+"lng_oxd_plugins_auto_isolation_about" = "Plugins that only use hooks, settings and notifications run in a sandbox with no access to your account or files. Others are marked \"Runs without isolation\". Applies after a plugin or client restart.";
 "lng_oxd_plugin_request_button" = "Request support";
 "lng_oxd_plugin_request_sent" = "Request sent to @oxsup_bot.";
 "lng_oxd_plugin_request_failed" = "Couldn't send the request to @oxsup_bot.";

@@ -30,6 +30,25 @@ _MAX_PLUGIN_SOURCE = 16 * 1024 * 1024
 _MAX_WORKER_REQUESTS = 4096
 _MAX_WORKER_RUNTIME = 180.0
 _MAX_WORKER_STARTUP = 15.0
+# A compat worker hosts an ordinary plugin for as long as it is enabled, so
+# it has no lifetime or total-request cap. Requests are rate-limited instead.
+_COMPAT_MAX_REQUESTS_PER_SECOND = 100
+_COMPAT_MAX_REQUESTS_PER_MINUTE = 3000
+_COMPAT_EVENT_QUEUE = 64
+_COMPAT_EVENT_TIMEOUT = {"send_message": 2.0}
+_COMPAT_DEFAULT_EVENT_TIMEOUT = 5.0
+_WAKE = object()
+
+
+class _PendingEvent:
+    __slots__ = ("name", "data", "done", "ok", "result")
+
+    def __init__(self, name, data):
+        self.name = name
+        self.data = data
+        self.done = threading.Event()
+        self.ok = False
+        self.result = None
 
 
 class IsolationUnavailable(RuntimeError):
@@ -55,10 +74,22 @@ def _signal_worker_group(process, sig):
 class WorkerProcess:
     """Owns the worker process and bounded IPC stream."""
 
-    def __init__(self, process, deadline):
+    def __init__(self, process, deadline, compat=False):
         self.process = process
-        self._deadline = deadline
+        self._compat = bool(compat)
+        self._deadline = float("inf") if self._compat else deadline
         self._requests_handled = 0
+        self._request_times = []
+        self._events = queue.Queue(maxsize=_COMPAT_EVENT_QUEUE)
+        self._next_event_id = 1
+        self._ready_for_events = False
+        self.hooks = {"send": False, "updates": False, "settings": False}
+        self._wake_read = None
+        self._wake_write = None
+        if self._compat and os.name != "nt":
+            self._wake_read, self._wake_write = os.pipe()
+            os.set_blocking(self._wake_read, False)
+            os.set_blocking(self._wake_write, False)
         self._startup_deadline = time.monotonic() + _MAX_WORKER_STARTUP
         self._read_buffer = bytearray()
         self._io_lock = threading.RLock()
@@ -111,14 +142,27 @@ class WorkerProcess:
                     chunk = self._windows_incoming.get(timeout=remaining)
                 except queue.Empty:
                     return None
+                if chunk is _WAKE:
+                    return None
                 if chunk is None:
                     raise IsolationUnavailable("plugin worker closed IPC unexpectedly")
                 self._read_buffer.extend(chunk)
                 continue
             descriptor = self.process.stdout.fileno()
-            ready, _, _ = select.select([descriptor], [], [], remaining)
+            watched = [descriptor]
+            if self._wake_read is not None:
+                watched.append(self._wake_read)
+            ready, _, _ = select.select(watched, [], [], remaining)
             if not ready:
                 return None
+            if self._wake_read is not None and self._wake_read in ready:
+                try:
+                    while os.read(self._wake_read, 64):
+                        pass
+                except (BlockingIOError, OSError):
+                    pass
+                if descriptor not in ready:
+                    return None
             try:
                 chunk = os.read(descriptor, min(8192, protocol.MAX_FRAME_BYTES + 2 - len(self._read_buffer)))
             except BlockingIOError:
@@ -219,11 +263,164 @@ class WorkerProcess:
                 close_resources = getattr(self.process, "close", None)
                 if close_resources is not None:
                     close_resources()
+                for descriptor in (self._wake_read, self._wake_write):
+                    if descriptor is not None:
+                        try:
+                            os.close(descriptor)
+                        except OSError:
+                            pass
+                self._wake_read = self._wake_write = None
+                self._fail_pending_events()
+
+    # Events (compat workers only). Any thread may post; the supervisor
+    # thread that runs handle_next_frame() delivers them in order.
+
+    def _wake(self):
+        if self._windows_incoming is not None:
+            try:
+                self._windows_incoming.put_nowait(_WAKE)
+            except queue.Full:
+                pass  # The reader is busy with data; the loop cycles anyway.
+        elif self._wake_write is not None:
+            try:
+                os.write(self._wake_write, b"!")
+            except (BlockingIOError, OSError):
+                pass
+
+    def post_event(self, name, data):
+        """Queue an event. Returns a waiter, or None if it was not queued."""
+        if not self._compat or self._closed or name not in protocol.EVENTS:
+            return None
+        pending = _PendingEvent(name, data)
+        try:
+            self._events.put_nowait(pending)
+        except queue.Full:
+            return None
+        self._wake()
+        return pending
+
+    def call_event(self, name, data, timeout):
+        """Post an event and wait for its result. (ok, result)."""
+        pending = self.post_event(name, data)
+        if pending is None or not pending.done.wait(timeout):
+            return False, None
+        return pending.ok, pending.result
+
+    def _fail_pending_events(self):
+        while True:
+            try:
+                pending = self._events.get_nowait()
+            except queue.Empty:
+                return
+            pending.done.set()
+
+    def _count_request(self):
+        now = time.monotonic()
+        if not self._compat:
+            self._requests_handled += 1
+            return
+        times = self._request_times
+        times.append(now)
+        while times and now - times[0] > 60.0:
+            times.pop(0)
+        last_second = sum(1 for value in times if now - value <= 1.0)
+        if (last_second > _COMPAT_MAX_REQUESTS_PER_SECOND
+                or len(times) > _COMPAT_MAX_REQUESTS_PER_MINUTE):
+            self.close()
+            raise IsolationUnavailable("plugin worker exceeded its request rate limit")
+
+    def _dispatch_request(self, raw, callbacks):
+        self._count_request()
+        try:
+            response = protocol.dispatch_capability(raw, **callbacks)
+        except protocol.ProtocolError as error:
+            self.close()
+            raise IsolationUnavailable("plugin worker sent an invalid capability request") from error
+        try:
+            self._write_frame(response)
+        except (OSError, IsolationUnavailable) as error:
+            self.close()
+            raise IsolationUnavailable("plugin worker IPC write failed") from error
+
+    def _accept_idle(self, message):
+        """Validate an idle frame; compat idles may report hooks."""
+        if message == {"version": protocol.PROTOCOL_VERSION, "kind": "idle"}:
+            return True
+        if not self._compat or set(message) != {"version", "kind", "hooks"}:
+            return False
+        hooks = message.get("hooks")
+        if (message.get("version") != protocol.PROTOCOL_VERSION
+                or isinstance(message.get("version"), bool)
+                or message.get("kind") != "idle"
+                or not isinstance(hooks, dict)
+                or set(hooks) != {"send", "updates", "settings"}
+                or any(not isinstance(value, bool) for value in hooks.values())):
+            return False
+        self.hooks = dict(hooks)
+        return True
+
+    def _deliver_events(self, callbacks):
+        while self._ready_for_events:
+            try:
+                pending = self._events.get_nowait()
+            except queue.Empty:
+                return
+            event_id = self._next_event_id
+            self._next_event_id += 1
+            try:
+                self._write_frame(protocol.event(event_id, pending.name, pending.data))
+            except (OSError, IsolationUnavailable, protocol.ProtocolError) as error:
+                pending.done.set()
+                self.close()
+                raise IsolationUnavailable("plugin worker event write failed") from error
+            deadline = time.monotonic() + _COMPAT_EVENT_TIMEOUT.get(
+                pending.name, _COMPAT_DEFAULT_EVENT_TIMEOUT)
+            try:
+                while True:
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        self.close()
+                        raise IsolationUnavailable(
+                            "plugin worker did not answer the %s event in time" % pending.name)
+                    try:
+                        raw = self._read_frame(remaining)
+                    except (OSError, IsolationUnavailable) as error:
+                        self.close()
+                        raise IsolationUnavailable("plugin worker IPC read failed") from error
+                    if raw is None:
+                        continue
+                    try:
+                        message = protocol.decode_frame(raw)
+                    except protocol.ProtocolError as error:
+                        self.close()
+                        raise IsolationUnavailable("plugin worker sent a malformed IPC frame") from error
+                    kind = message.get("kind")
+                    if kind == "event_result":
+                        try:
+                            message = protocol.validate_event_result(message, event_id)
+                        except protocol.ProtocolError as error:
+                            self.close()
+                            raise IsolationUnavailable("plugin worker sent an invalid event result") from error
+                        pending.ok = message["ok"]
+                        pending.result = message["result"]
+                        break
+                    if kind == "idle":
+                        if not self._accept_idle(message):
+                            self.close()
+                            raise IsolationUnavailable("invalid plugin worker idle frame")
+                        continue
+                    if kind == "request":
+                        self._dispatch_request(raw, callbacks)
+                        continue
+                    self.close()
+                    raise IsolationUnavailable("unexpected frame while handling an event")
+            finally:
+                pending.done.set()
 
     def handle_next_frame(
         self, *, timeout=10.0, plugin_id, allowed_capabilities,
         log_callback, setting_get_callback, setting_set_callback,
-        return_on_timeout=False,
+        return_on_timeout=False, toast_callback=None, send_callback=None,
     ):
         with self._io_lock:
             if self._closed:
@@ -236,16 +433,29 @@ class WorkerProcess:
                 setting_get_callback=setting_get_callback,
                 setting_set_callback=setting_set_callback,
                 return_on_timeout=return_on_timeout,
+                toast_callback=toast_callback,
+                send_callback=send_callback,
             )
 
     def _handle_next_frame_locked(
         self, *, timeout, plugin_id, allowed_capabilities,
         log_callback, setting_get_callback, setting_set_callback,
-        return_on_timeout,
+        return_on_timeout, toast_callback=None, send_callback=None,
     ):
         """Handle one bounded worker request or return its exit frame."""
+        callbacks = {
+            "plugin_id": plugin_id,
+            "allowed_capabilities": allowed_capabilities,
+            "log_callback": log_callback,
+            "setting_get_callback": setting_get_callback,
+            "setting_set_callback": setting_set_callback,
+            "toast_callback": toast_callback,
+            "send_callback": send_callback,
+        }
+        self._deliver_events(callbacks)
         remaining = self._deadline - time.monotonic()
-        if remaining <= 0 or self._requests_handled >= _MAX_WORKER_REQUESTS:
+        if remaining <= 0 or (
+                not self._compat and self._requests_handled >= _MAX_WORKER_REQUESTS):
             self.close()
             raise IsolationUnavailable("plugin worker exceeded its runtime/request limit")
         if not self._idle and time.monotonic() >= self._startup_deadline:
@@ -287,29 +497,22 @@ class WorkerProcess:
                 self.close()
                 raise IsolationUnavailable("invalid plugin worker exit frame")
             return message
-        if message == {"version": protocol.PROTOCOL_VERSION, "kind": "idle"}:
-            self._idle = True
-            return message
-        self._idle = False
-        self._requests_handled += 1
-        try:
-            response = protocol.dispatch_capability(
-                raw,
-                plugin_id=plugin_id,
-                allowed_capabilities=allowed_capabilities,
-                log_callback=log_callback,
-                setting_get_callback=setting_get_callback,
-                setting_set_callback=setting_set_callback,
-            )
-        except protocol.ProtocolError as error:
-            self.close()
-            raise IsolationUnavailable("plugin worker sent an invalid capability request") from error
-        with self._io_lock:
-            try:
-                self._write_frame(response)
-            except (OSError, IsolationUnavailable) as error:
+        if message.get("kind") == "idle":
+            if not self._accept_idle(message):
                 self.close()
-                raise IsolationUnavailable("plugin worker IPC write failed") from error
+                raise IsolationUnavailable("invalid plugin worker idle frame")
+            self._idle = True
+            if self._compat:
+                # From now on the plugin is loaded and takes events.
+                self._ready_for_events = True
+                self._deliver_events(callbacks)
+            return message
+        if not self._compat:
+            self._idle = False
+        if message.get("kind") != "request":
+            self.close()
+            raise IsolationUnavailable("unexpected plugin worker frame")
+        self._dispatch_request(raw, callbacks)
         return None
 
 
@@ -325,8 +528,8 @@ def _read_plugin_snapshot(path, plugin_root):
             raise IsolationUnavailable("plugin is outside the broker-approved plugin root")
     except ValueError as error:
         raise IsolationUnavailable("plugin path is outside the broker-approved root") from error
-    if not source.lower().endswith(".py"):
-        raise IsolationUnavailable("isolated API v1 accepts only a .py entry point")
+    if not source.lower().endswith((".py", ".plugin")):
+        raise IsolationUnavailable("isolated worker accepts only a .py or .plugin entry point")
     required_flags = ("O_NOFOLLOW", "O_DIRECTORY")
     if any(not hasattr(os, flag) for flag in required_flags):
         raise IsolationUnavailable("safe plugin snapshot is unavailable on this platform")
@@ -462,13 +665,26 @@ def _linux_command(plugin_fd, app_executable, app_dir, runtime_dir,
     return args
 
 
-def _start_windows_worker(plugin_path, plugin_root, plugin_id, capabilities, cancel_event):
+def _init_frame(plugin_id, capabilities, mode):
+    init = {
+        "version": protocol.PROTOCOL_VERSION,
+        "kind": "init",
+        "plugin_id": plugin_id,
+        "capabilities": capabilities,
+    }
+    if mode != "v1":
+        init["mode"] = mode
+    return protocol.encode_frame(init)
+
+
+def _start_windows_worker(plugin_path, plugin_root, plugin_id, capabilities, cancel_event, mode):
     import isolation_windows_launcher
 
     snapshot = _read_plugin_snapshot(plugin_path, plugin_root)
     process = isolation_windows_launcher.launch(os.sys.executable, snapshot)
     try:
-        worker = WorkerProcess(process, time.monotonic() + _MAX_WORKER_RUNTIME)
+        worker = WorkerProcess(
+            process, time.monotonic() + _MAX_WORKER_RUNTIME, compat=(mode == "compat"))
     except Exception:
         process.terminate()
         try:
@@ -479,12 +695,7 @@ def _start_windows_worker(plugin_path, plugin_root, plugin_id, capabilities, can
         process.close()
         raise
     try:
-        worker._write_frame(protocol.encode_frame({
-            "version": protocol.PROTOCOL_VERSION,
-            "kind": "init",
-            "plugin_id": plugin_id,
-            "capabilities": capabilities,
-        }))
+        worker._write_frame(_init_frame(plugin_id, capabilities, mode))
         ready_deadline = time.monotonic() + 5.0
         raw_ready = None
         while raw_ready is None and time.monotonic() < ready_deadline:
@@ -531,7 +742,8 @@ def _start_windows_worker(plugin_path, plugin_root, plugin_id, capabilities, can
         raise
 
 
-def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_event=None):
+def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_event=None,
+                 mode="v1"):
     """Start one Python entry point inside an OS-restricted worker.
 
     The returned process speaks bounded JSON-lines over its private IPC pipes.
@@ -543,14 +755,18 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
         raise IsolationUnavailable("OS-level plugin worker is not enabled on this platform")
     if not isinstance(plugin_id, str) or not _PLUGIN_ID.fullmatch(plugin_id):
         raise IsolationUnavailable("invalid plugin id")
+    if mode not in protocol.WORKER_MODES:
+        raise IsolationUnavailable("unsupported worker mode")
     capabilities = list(capabilities)
+    allowed = (protocol.COMPAT_CAPABILITIES if mode == "compat"
+               else protocol.BASE_CAPABILITIES)
     if len(capabilities) != len(set(capabilities)) or any(
-        value not in protocol.CAPABILITIES for value in capabilities
+        value not in allowed for value in capabilities
     ):
         raise IsolationUnavailable("unsupported or duplicate capability grant")
     if os.name == "nt":
         return _start_windows_worker(
-            plugin_path, plugin_root, plugin_id, capabilities, cancel_event)
+            plugin_path, plugin_root, plugin_id, capabilities, cancel_event, mode)
     if os.geteuid() == 0:
         raise IsolationUnavailable("isolated plugin workers must not run as root")
 
@@ -647,14 +863,8 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
         plugin_fd = None
         os.set_blocking(process.stdout.fileno(), False)
         os.set_blocking(process.stdin.fileno(), False)
-        init = {
-            "version": protocol.PROTOCOL_VERSION,
-            "kind": "init",
-            "plugin_id": plugin_id,
-            "capabilities": capabilities,
-        }
         descriptor = process.stdin.fileno()
-        frame = memoryview(protocol.encode_frame(init))
+        frame = memoryview(_init_frame(plugin_id, capabilities, mode))
         while frame:
             _, writable, _ = select.select([], [descriptor], [], 1.0)
             if not writable:
@@ -664,7 +874,8 @@ def start_worker(plugin_path, plugin_root, plugin_id, capabilities=(), cancel_ev
                 raise IsolationUnavailable("plugin worker initialization pipe closed")
             frame = frame[written:]
         worker = WorkerProcess(
-            process, time.monotonic() + _MAX_WORKER_RUNTIME)
+            process, time.monotonic() + _MAX_WORKER_RUNTIME,
+            compat=(mode == "compat"))
         ready_deadline = time.monotonic() + 5.0
         raw_ready = None
         while raw_ready is None and time.monotonic() < ready_deadline:

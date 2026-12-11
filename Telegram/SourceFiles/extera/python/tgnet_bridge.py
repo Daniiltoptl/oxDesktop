@@ -657,6 +657,51 @@ class MediaController(_Instance):
         return None
 
 
+class AccountInstance(_Instance):
+    """Per-account accessor; each getter returns the existing desktop shim."""
+    _instances = {}
+
+    @classmethod
+    def getInstance(cls, account=0):
+        account = int(account or 0)
+        if account not in cls._instances:
+            cls._instances[account] = cls(account)
+        return cls._instances[account]
+
+    def getCurrentAccount(self):
+        return self.currentAccount
+
+    def getMessagesController(self):
+        return MessagesController.getInstance(self.currentAccount)
+
+    def getConnectionsManager(self):
+        return ConnectionsManager.getInstance(self.currentAccount)
+
+    def getUserConfig(self):
+        return UserConfig.getInstance(self.currentAccount)
+
+    def getContactsController(self):
+        return ContactsController.getInstance(self.currentAccount)
+
+    def getMediaDataController(self):
+        return MediaDataController.getInstance(self.currentAccount)
+
+    def getSendMessagesHelper(self):
+        return SendMessagesHelper.getInstance(self.currentAccount)
+
+    def getFileLoader(self):
+        return FileLoader.getInstance(self.currentAccount)
+
+    def getDownloadController(self):
+        return DownloadController.getInstance(self.currentAccount)
+
+    def getNotificationCenter(self):
+        return NotificationCenter.getInstance(self.currentAccount)
+
+    def getMessagesStorage(self):
+        return MessagesStorage.getInstance(self.currentAccount)
+
+
 def install(shims):
     tgnet = shims.setdefault("org.telegram.tgnet", {})
     tgnet.update({
@@ -683,6 +728,7 @@ def install(shims):
     messenger["NotificationCenter"] = NotificationCenter
     messenger["MessagesStorage"] = MessagesStorage
     messenger["MediaController"] = MediaController
+    messenger["AccountInstance"] = AccountInstance
     shims.setdefault("org.telegram.ui", {})["ChatActivity"] = ChatActivity
     shims["org.telegram.ui"]["ProfileActivity"] = ProfileActivity
     shims["org.telegram.ui"]["DialogsActivity"] = DialogsActivity

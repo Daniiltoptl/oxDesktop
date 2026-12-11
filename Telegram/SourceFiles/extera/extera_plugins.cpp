@@ -1,3 +1,4 @@
+#include "extera/extera_box_buttons.h"
 #include "extera/extera_plugins.h"
 #include "extera/extera_menu.h"
 
@@ -94,6 +95,14 @@ namespace {
 
 struct State {
 	bool started = false;
+	// Python is started lazily when no plugin is installed: the runtime
+	// costs tens of MB of RAM and a GIL round trip for every new message.
+	bool deferred = false;
+	bool starting = false;
+	// Whether any plugin instance is loaded, re-read at most every 2s:
+	// with none, new messages are not serialized and sent to Python.
+	bool anyActive = true;
+	crl::time activeCheckedAt = 0;
 	bool available = false;
 	QString error;
 	PyThreadState *mainThread = nullptr;
@@ -690,15 +699,56 @@ void ShowAlert(const QString &payload) {
 				box->closeBox();
 			});
 		}
+		// Plugin dialogs (AlertDialog) may have up to three buttons with long
+		// texts. Widen the box to fit them in one row, or stack them as
+		// full-width buttons when even a wide box is too narrow.
+		auto entries = std::vector<std::pair<QString, int>>();
+		auto natural = st::defaultBox.buttonPadding.left()
+			+ st::defaultBox.buttonPadding.right();
 		for (const auto &value : buttons) {
 			const auto entry = value.toObject();
-			const auto which = entry.value(u"which"_q).toInt();
-			box->addButton(
-				rpl::single(entry.value(u"text"_q).toString()),
-				[=] {
+			const auto text = entry.value(u"text"_q).toString();
+			entries.emplace_back(text, entry.value(u"which"_q).toInt());
+			const auto probe = Ui::RoundButton(
+				box,
+				rpl::single(text),
+				st::defaultBoxButton);
+			natural += probe.width() + st::defaultBox.buttonPadding.left();
+		}
+		const auto maxWidth = st::boxWideWidth * 3 / 2;
+		box->setWidth(std::clamp(natural, int(st::boxWideWidth), maxWidth));
+		if (natural > maxWidth) {
+			const auto padding = st::boxRowPadding;
+			Ui::AddSkip(box->verticalLayout());
+			for (const auto &[text, which] : entries) {
+				const auto button = box->addRow(
+					object_ptr<Ui::RoundButton>(
+						box,
+						rpl::single(text),
+						st::defaultActiveButton),
+					style::margins(
+						padding.left(),
+						0,
+						padding.right(),
+						st::defaultBox.buttonPadding.top()));
+				button->setTextTransform(
+					Ui::RoundButtonTextTransform::NoTransform);
+				button->setClickedCallback([=, which = which] {
 					answer(which);
 					box->closeBox();
 				});
+				box->widthValue() | rpl::on_next([=](int width) {
+					button->setFullWidth(
+						width - padding.left() - padding.right());
+				}, button->lifetime());
+			}
+		} else {
+			for (const auto &[text, which] : entries) {
+				box->addButton(rpl::single(text), [=, which = which] {
+					answer(which);
+					box->closeBox();
+				});
+			}
 		}
 		if (buttons.isEmpty()) {
 			box->addButton(tr::lng_close(), [=] { box->closeBox(); });
@@ -1599,7 +1649,10 @@ int RunIsolatedWorker() {
         return exitCode;
 }
 
+void StartDeferred();
+
 bool Started() {
+	StartDeferred();
 	return Instance().started;
 }
 
@@ -1632,11 +1685,46 @@ void VerifyInstalledPlugins() {
 	}
 }
 
+[[nodiscard]] bool HasInstalledPlugins() {
+	auto dir = QDir(DataPath() + u"plugins"_q);
+	return dir.exists()
+		&& !dir.entryList(QDir::Files | QDir::NoDotAndDotDot)
+			.isEmpty();
+}
+
+void StartNow();
+
 void Start() {
 	auto &state = Instance();
 	if (state.started || !Extera::Bool(u"plugins_enabled"_q)) {
 		return;
 	}
+	if (!HasInstalledPlugins()) {
+		state.deferred = true;
+		LOG(("Plugins: no plugins installed, Python runtime start deferred."));
+		return;
+	}
+	StartNow();
+}
+
+void StartDeferred() {
+	auto &state = Instance();
+	if (!state.deferred || state.started || state.starting) {
+		return;
+	}
+	state.deferred = false;
+	if (Extera::Bool(u"plugins_enabled"_q)) {
+		StartNow();
+	}
+}
+
+void StartNow() {
+	auto &state = Instance();
+	if (state.started || state.starting) {
+		return;
+	}
+	state.starting = true;
+	const auto guard = gsl::finally([&] { state.starting = false; });
 	if (!Available()) {
 		state.error = u"Python runtime not found"_q;
 		return;
@@ -1698,6 +1786,7 @@ void Start() {
 		{ u"lang"_q, PythonLanguageCode() },
 		{ u"safe_mode"_q, Extera::Bool(u"plugins_safe_mode"_q) },
 		{ u"unknown_sources"_q, Extera::Bool(u"plugins_unknown_sources"_q) },
+		{ u"auto_isolation"_q, Extera::Bool(u"plugins_auto_isolation"_q, true) },
 	});
 	Lang::GetInstance().idChanges() | rpl::on_next([=](const QString&) {
 		Call(u"language_changed"_q, QJsonObject{
@@ -1744,7 +1833,13 @@ void Shutdown() {
 QJsonValue Call(const QString &method, const QJsonObject &args) {
 	auto &state = Instance();
 	if (!state.started) {
-		return QJsonValue();
+		// Explicit calls (plugin settings, install, metadata) come from
+		// the user: start a deferred runtime for them. Event hooks check
+		// `started` themselves and never wake it up.
+		StartDeferred();
+		if (!state.started) {
+			return QJsonValue();
+		}
 	}
 	const auto payload = QJsonDocument(args).toJson(QJsonDocument::Compact);
 	auto response = QString();
@@ -1923,9 +2018,61 @@ int ExportAll(const QString &folder) {
 	};
 }
 
+[[nodiscard]] bool AnyPluginActive() {
+	auto &state = Instance();
+	const auto now = crl::now();
+	if (!state.activeCheckedAt || now - state.activeCheckedAt > 2000) {
+		state.activeCheckedAt = now;
+		const auto value = Call(u"active_count"_q, QJsonObject());
+		// Unknown answer (older host, error): keep delivering events.
+		state.anyActive = value.isDouble() ? (value.toInt() > 0) : true;
+	}
+	return state.anyActive;
+}
+
+std::vector<TableRow> CollectTableRows(
+		const QString &screen,
+		const QJsonObject &args) {
+	auto &state = Instance();
+	if (!state.started || state.eventInFlight || !AnyPluginActive()) {
+		return {};
+	}
+	auto request = args;
+	request.insert(u"screen"_q, screen);
+	state.eventInFlight = true;
+	const auto value = Call(u"table_rows"_q, request);
+	state.eventInFlight = false;
+	auto result = std::vector<TableRow>();
+	for (const auto &entry : value.toArray()) {
+		const auto row = entry.toObject();
+		const auto label = row.value(u"label"_q).toString().left(64);
+		const auto text = row.value(u"value"_q).toString().left(256);
+		if (label.isEmpty() && text.isEmpty()) {
+			continue;
+		}
+		result.push_back({
+			.label = label,
+			.value = text,
+			.button = row.value(u"button"_q).toString().left(32),
+			.token = row.value(u"token"_q).toString(),
+		});
+		if (result.size() >= 8) {
+			break;
+		}
+	}
+	return result;
+}
+
+void ClickTableRow(const QString &token) {
+	if (token.isEmpty() || !Instance().started) {
+		return;
+	}
+	Call(u"table_row_click"_q, QJsonObject{ { u"token"_q, token } });
+}
+
 void NotifyNewMessage(not_null<HistoryItem*> item) {
 	auto &state = Instance();
-	if (!state.started || state.eventInFlight) {
+	if (!state.started || state.eventInFlight || !AnyPluginActive()) {
 		return;
 	}
 	const auto json = MessageToJson(item);

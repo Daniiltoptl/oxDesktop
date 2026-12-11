@@ -740,6 +740,12 @@
 "lng_oxd_plugins_sort_enabled" = "Activados primero";
 "lng_oxd_plugin_unsupported_title" = "Algunas API de plugins no son compatibles";
 "lng_oxd_plugin_unsupported" = "Estas llamadas a la API no están implementadas en la versión de escritorio de oxDesktop:";
+"lng_oxd_plugin_isolated" = "Aislado: sin acceso a tu cuenta ni a tus archivos";
+"lng_oxd_plugin_isolated_about" = "Este plugin se ejecuta en un proceso aislado (AppContainer en Windows, namespaces en Linux). No puede leer tus chats, archivos ni sesión y no tiene acceso a la red. Solo recibe lo que oxDesktop le pasa: los mensajes que intercepta, sus ajustes, notificaciones y el envío de texto a chats que se le mostraron (hasta 20 mensajes por minuto).";
+"lng_oxd_plugin_not_isolated" = "Se ejecuta sin aislamiento";
+"lng_oxd_plugin_not_isolated_about" = "Este plugin necesita API que el aislamiento no puede ofrecer, así que se ejecuta dentro de oxDesktop con los mismos permisos que el cliente: puede leer tus chats, archivos y sesión. Consérvalo solo si confías en su autor.\n\nPor qué no está aislado:";
+"lng_oxd_plugins_auto_isolation" = "Aislar plugins compatibles";
+"lng_oxd_plugins_auto_isolation_about" = "Los plugins que solo usan hooks, ajustes y notificaciones se ejecutan aislados, sin acceso a tu cuenta ni a tus archivos. Los demás se marcan como «Se ejecuta sin aislamiento». Se aplica al reiniciar el plugin o el cliente.";
 "lng_oxd_plugin_request_button" = "Solicitar soporte";
 "lng_oxd_plugin_request_sent" = "Solicitud enviada a @oxsup_bot.";
 "lng_oxd_plugin_request_failed" = "No se pudo enviar la solicitud a @oxsup_bot.";

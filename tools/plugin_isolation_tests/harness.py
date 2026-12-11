@@ -392,6 +392,156 @@ def run_plugin(plugin_root, name, source):
             "settings": settings, "seconds": round(time.monotonic() - started, 2)}
 
 
+COMPAT_PLUGIN = r'''
+__id__ = "compat"
+__name__ = "Compat"
+from base_plugin import BasePlugin, HookResult, HookStrategy
+from ui.settings import Header, Switch
+from ui.bulletin import BulletinHelper
+from client_utils import send_message
+
+def _try(log, name, fn):
+    try:
+        result = fn()
+    except BaseException as error:
+        log("DENIED %s: %s" % (name, type(error).__name__))
+    else:
+        log("ALLOWED %s: %r" % (name, str(result)[:80]))
+
+class Compat(BasePlugin):
+    def on_plugin_load(self):
+        self.add_on_send_message_hook()
+        self.add_hook("updateNewMessage")
+        _try(self.log, "compat-read-home-secret", lambda: open(@@SECRET@@).read())
+        _try(self.log, "compat-tcp-connect", lambda: __import__("socket").create_connection(("1.1.1.1", 443), timeout=5))
+        _try(self.log, "compat-client-module", lambda: __import__("extera_host"))
+        self.log("LOADED")
+
+    def on_send_message_hook(self, account, params):
+        if params.message == "cancel me":
+            return HookResult(strategy=HookStrategy.CANCEL)
+        if self.get_setting("upper", False):
+            params.message = params.message.upper()
+            return HookResult(strategy=HookStrategy.MODIFY, params=params)
+
+    def on_update_hook(self, name, account, update):
+        if update.message.message == "ping":
+            BulletinHelper.show_info("got ping")
+            send_message({"peer": update.message.dialog_id, "message": "pong"})
+        if update.message.message == "spam":
+            for _ in range(30):
+                send_message({"peer": 999, "message": "spam"})
+
+    def create_settings(self):
+        return [Header(text="Compat"), Switch(key="upper", text="Upper", default=False)]
+'''
+
+
+def check_compat(plugin_root):
+    """Ordinary BasePlugin hosted in the sandbox: events round trip, the
+    OS boundary still applies, and sends are limited to known dialogs."""
+    import threading
+    protocol = isolation_launcher.protocol
+    failures = []
+    path = os.path.join(plugin_root, "compat.plugin")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(COMPAT_PLUGIN.replace("@@SECRET@@", repr(SECRET)))
+    caps = list(protocol.COMPAT_CAPABILITIES)
+    logs, toasts, sent, settings = [], [], [], {}
+    known = set()
+
+    def send(_pid, peer, text):
+        if peer not in known:
+            return False
+        sent.append((peer, text))
+        return True
+
+    try:
+        worker = isolation_launcher.start_worker(
+            path, plugin_root, "oxd.test.compat", caps, mode="compat")
+    except Exception as error:
+        _dump_windows_stderr("compat")
+        return ["compat: worker failed to start: %s: %s [%s]" % (
+            type(error).__name__, error, _last_exit())]
+    stop = threading.Event()
+    errors = []
+
+    def loop():
+        try:
+            while not stop.is_set():
+                frame = worker.handle_next_frame(
+                    timeout=0.25, return_on_timeout=True,
+                    plugin_id="oxd.test.compat", allowed_capabilities=caps,
+                    log_callback=lambda _p, m: logs.append(m),
+                    setting_get_callback=lambda _p, k: settings.get(k),
+                    setting_set_callback=lambda _p, k, v: (settings.__setitem__(k, v), True)[1],
+                    toast_callback=lambda _p, t: toasts.append(t),
+                    send_callback=send)
+                if frame and frame.get("kind") == "exit":
+                    return
+        except Exception as error:
+            errors.append("%s: %s" % (type(error).__name__, error))
+
+    thread = threading.Thread(target=loop, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 20
+    def loaded():
+        # The compat shim prefixes plugin logs with "[plugin_id] ".
+        return any(line.endswith("LOADED") for line in logs)
+
+    while not loaded() and time.monotonic() < deadline and not errors:
+        time.sleep(0.1)
+
+    def expect(label, got, want):
+        print("compat %-22s %r" % (label, got), flush=True)
+        if got != want:
+            failures.append("compat %s: expected %r, got %r" % (label, want, got))
+
+    try:
+        if not loaded():
+            failures.append("compat: plugin did not load: %r %r" % (logs[-5:], errors))
+            return failures
+        for line in logs:
+            if "] ALLOWED " in line or line.startswith("ALLOWED"):
+                failures.append("compat: forbidden action succeeded: " + line)
+        expect("hooks", worker.hooks, {"send": True, "updates": True, "settings": True})
+        expect("send-default", worker.call_event("send_message", {
+            "peer": 5, "text": "hi", "reply_to": 0, "account": 0}, 5),
+            (True, {"strategy": "default"}))
+        expect("send-cancel", worker.call_event("send_message", {
+            "peer": 5, "text": "cancel me", "reply_to": 0, "account": 0}, 5),
+            (True, {"strategy": "cancel"}))
+        ok, rows = worker.call_event("settings", {"page": ""}, 5)
+        index = next((r["index"] for r in rows or [] if r.get("key") == "upper"), None)
+        expect("settings-row", index is not None, True)
+        expect("setting-change", worker.call_event("setting_changed", {
+            "page": "", "index": index, "value": True}, 5), (True, True))
+        expect("send-modify", worker.call_event("send_message", {
+            "peer": 5, "text": "hi", "reply_to": 0, "account": 0}, 5),
+            (True, {"strategy": "modify", "text": "HI"}))
+        known.add(77)
+        pending = worker.post_event("update", {"name": "updateNewMessage", "account": 0, "message": {
+            "id": 1, "dialog_id": 77, "sender_id": 77, "text": "ping", "out": False, "date": 0}})
+        pending.done.wait(5)
+        pending = worker.post_event("update", {"name": "updateNewMessage", "account": 0, "message": {
+            "id": 2, "dialog_id": 77, "sender_id": 77, "text": "spam", "out": False, "date": 0}})
+        pending.done.wait(5)
+        expect("toast", toasts, ["got ping"])
+        expect("sent", sent, [(77, "pong")])
+    finally:
+        stop.set()
+        thread.join(3)
+        try:
+            worker.close()
+        except Exception:
+            pass
+        _dump_windows_stderr("compat")
+    if errors:
+        failures.append("compat: supervisor error: " + errors[0])
+    print("compat logs:", logs[-12:], flush=True)
+    return failures
+
+
 def main():
     with open(SECRET, "w") as handle:
         handle.write("TOP-SECRET")
@@ -439,6 +589,8 @@ def main():
     failures += check_fail_closed(plugin_root)
     print("\n== lifecycle and hostile IPC ==", flush=True)
     failures += check_lifecycle(plugin_root)
+    print("\n== ordinary plugin in the sandbox (compat) ==", flush=True)
+    failures += check_compat(plugin_root)
 
     print(json.dumps(results, indent=2, ensure_ascii=False))
     print()

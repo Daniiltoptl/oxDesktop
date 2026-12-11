@@ -25,6 +25,11 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      force_build:
+        description: Build C++ even if only CI, Python or docs changed
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -92,7 +97,8 @@ jobs:
           $needBuild = $true
           try {
             $lastRuns = gh run list --workflow="Windows build" --status=success --limit=1 -R "$env:GH_REPO" --json databaseId,headSha | ConvertFrom-Json
-            if ($lastRuns -and $lastRuns.Count -gt 0 -and '${{ github.event_name }}' -ne 'release') {
+            if ($lastRuns -and $lastRuns.Count -gt 0 -and '${{ github.event_name }}' -ne 'release' -and
+                '${{ inputs.force_build }}' -ne 'true') {
               $lastSha = $lastRuns[0].headSha
               $lastRunId = $lastRuns[0].databaseId
               Write-Host "Last successful build: Run ID $lastRunId @ $lastSha"
@@ -150,7 +156,9 @@ jobs:
           }
           $libsCacheKey = $cacheKeyParts -join '-'
           "libs_cache_key=$libsCacheKey" >> $env:GITHUB_OUTPUT
-          "libs_cache_archive=oxDesktop-ThirdParty-win64-$libsCacheKey.7z" >> $env:GITHUB_OUTPUT
+          # ".mt": LZMA2 in independent 64 MB solid blocks, so extraction runs
+          # on every core (the old single solid block took ~6 min on 1 core).
+          "libs_cache_archive=oxDesktop-ThirdParty-win64-$libsCacheKey.mt.7z" >> $env:GITHUB_OUTPUT
           if ($needBuild) {
             Write-Host "Full C++ compilation will run."
             "skip_cpp_build=false" >> $env:GITHUB_OUTPUT
@@ -178,14 +186,22 @@ jobs:
           $sources += @("$env:CI_CACHE_FALLBACK_REPOS".Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
           $sources = @($sources | Select-Object -Unique)
           $archiveSource = $null
+          # Same key in the single-solid-block format of older workflows:
+          # used when the parallel one is not published yet, and then
+          # republished in the parallel format by the publish step.
+          $singleBlock = $archive -replace '\.mt\.7z$', '.7z'
           foreach ($source in $sources) {
-            Get-ChildItem -Filter "$archive.*" -File | Remove-Item -Force
-            $null = & gh release download ci-cache -R $source --pattern "$archive.*" --dir . 2>&1
-            if (Test-Path "$archive.complete") {
-              $archiveSource = if ($source -eq $env:GH_REPO) { 'release' } else { "release:$source" }
-              Write-Host "Found ThirdParty cache in $source."
-              break
+            foreach ($candidate in @($archive, $singleBlock)) {
+              Get-ChildItem -Filter "$candidate.*" -File | Remove-Item -Force
+              $null = & gh release download ci-cache -R $source --pattern "$candidate.*" --dir . 2>&1
+              if (Test-Path "$candidate.complete") {
+                $archiveSource = if ($candidate -ne $archive) { 'release-single-block' } elseif ($source -eq $env:GH_REPO) { 'release' } else { "release:$source" }
+                $archive = $candidate
+                Write-Host "Found ThirdParty cache $candidate in $source."
+                break
+              }
             }
+            if ($archiveSource) { break }
             Write-Host "No ThirdParty cache for this key in $source."
           }
           if (-not $archiveSource) {
@@ -212,8 +228,10 @@ jobs:
             $volumes = @(Get-ChildItem -Filter "$archive.*" -File | Where-Object { $_.Extension -match '^\.\d{3}$' })
             if ($volumes.Count -ne $expectedVolumes) { throw "ThirdParty cache is missing volumes" }
             Write-Host "Found prebuilt libraries in release! Extracting..."
-            7z x "$archive.001" -y | Out-Null
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            7z x "$archive.001" -y -mmt=on | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "Failed to extract ThirdParty cache" }
+            Write-Host "Extracted in $([int]$sw.Elapsed.TotalSeconds) s."
             Get-ChildItem -Filter "$archive.*" -File | Remove-Item -Force
             $qtDir = Join-Path $env:GITHUB_WORKSPACE 'Libraries\win64\Qt-6.12.0'
             if (Test-Path $qtDir) {
@@ -329,10 +347,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           $archive = "${{ steps.diff_check.outputs.libs_cache_archive }}"
-          Write-Host "Packaging prebuilt libraries to $archive with fast solid LZMA2 (non-destructive file exclusion list)..."
+          Write-Host "Packaging prebuilt libraries to $archive with fast LZMA2 in 64 MB solid blocks (parallel extraction)..."
           $excludes = @('.git', '*.pdb', '*.zip', '*.tar.gz', '*.tgz', '*.7z', '*.crate')
           $excludes | Set-Content -Path 'exclude_libs.txt' -Encoding utf8
-          7z a -v1900m -mx=1 -ms=on '-xr@exclude_libs.txt' $archive Libraries ThirdParty | Out-Null
+          7z a -v1900m -mx=1 -ms=64m -mmt=on '-xr@exclude_libs.txt' $archive Libraries ThirdParty | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "Failed to create ThirdParty cache archive" }
           $volumes = @(Get-ChildItem -Filter "$archive.*" -File | Sort-Object Name)
           if ($volumes.Count -gt 0) {
@@ -353,6 +371,10 @@ jobs:
             if ($LASTEXITCODE -eq 0) {
               foreach ($oldAsset in $oldAssets) {
                 if ($oldAsset -eq "$archive.complete" -or $oldAsset -like "$archive.*") { continue }
+                # Keep the same key in the old format for branches whose
+                # workflow predates the parallel archive.
+                $singleBlock = $archive -replace '\.mt\.7z$', '.7z'
+                if ($oldAsset -like "$singleBlock.*") { continue }
                 & gh release delete-asset ci-cache $oldAsset -R $env:GH_REPO --yes
                 if ($LASTEXITCODE -ne 0) { Write-Warning "Could not prune stale ThirdParty cache asset $oldAsset" }
               }
@@ -394,6 +416,15 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           $archive = 'oxDesktop-Cargo-win64-v1.7z'
+          # Dependencies only change with the lock files or the toolchain;
+          # the publish step skips the upload while this key matches.
+          $locks = @(
+            'tdesktop\Telegram\SourceFiles\extera\rust\ox_ws_proxy_v2\Cargo.lock',
+            'tdesktop\tools\ox_installer\Cargo.lock'
+          ) | Where-Object { Test-Path $_ }
+          $keyText = ((@($locks | ForEach-Object { (Get-FileHash $_ -Algorithm SHA256).Hash }) + @(& rustc -V)) -join '|')
+          $cargoKey = (Get-FileHash -InputStream ([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($keyText))) -Algorithm SHA256).Hash
+          "CARGO_CACHE_KEY=$cargoKey" >> $env:GITHUB_ENV
           $download = & gh release download ci-cache -R $env:GH_REPO --pattern $archive --dir . 2>&1
           if (-not (Test-Path $archive) -and $env:GH_REPO -ne $env:CI_CACHE_UPSTREAM) {
             $download = & gh release download ci-cache -R $env:CI_CACHE_UPSTREAM --pattern $archive --dir . 2>&1
@@ -402,6 +433,9 @@ jobs:
             7z x $archive -y | Out-Null
             if ($LASTEXITCODE -eq 0 -and (Test-Path '.cargo\registry')) {
               'CARGO_CACHE_SOURCE=release' >> $env:GITHUB_ENV
+              if (Test-Path '.cargo\ox_cache_key.txt') {
+                "CARGO_CACHE_KEY_RESTORED=$((Get-Content '.cargo\ox_cache_key.txt' -Raw).Trim())" >> $env:GITHUB_ENV
+              }
               if (Test-Path 'tdesktop\Telegram\SourceFiles\extera\rust\ox_ws_proxy_v2\target') {
                 Write-Host 'Restored Cargo registry and oxWsProxy v2 target from ci-cache release.'
               } else {
@@ -437,7 +471,9 @@ jobs:
             windows-cmake-tree-v1-${{ runner.os }}-
 
       - name: Restore Compiler cache (sccache)
-        if: steps.diff_check.outputs.skip_cpp_build != 'true'
+        # With a restored Ninja tree only changed files compile, so the
+        # 1.5 GB compiler cache costs more to download than it saves.
+        if: steps.diff_check.outputs.skip_cpp_build != 'true' && steps.build_tree.outputs.cache-matched-key == ''
         uses: actions/cache/restore@v4
         with:
           path: .sccache
@@ -480,6 +516,7 @@ jobs:
         run: cd /d %GITHUB_WORKSPACE%\tdesktop && python tools\sync_version.py
 
       - name: Keep unchanged sources older than the restored build tree
+        id: source_mtimes
         # Checkout stamps every file with the current time, which makes
         # Ninja rebuild the whole restored tree. Files whose content matches
         # the last successful build get an old time, so only real changes
@@ -560,20 +597,23 @@ jobs:
       - name: Save Compiler cache (sccache)
         # Successful object compilations remain valid if another source fails.
         # Preserve those objects so the next fix does not rebuild them all.
-        if: always() && !cancelled() && (steps.build.outcome == 'success' || steps.build.outcome == 'failure') && steps.check_sccache.outputs.should_save == 'true'
+        if: always() && !cancelled() && (steps.build.outcome == 'success' || steps.build.outcome == 'failure') && steps.check_sccache.outputs.should_save == 'true' && steps.build_tree.outputs.cache-matched-key == ''
         uses: actions/cache/save@v4
         with:
           path: .sccache
           key: windows-sccache-v2-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Record source hashes for the next incremental build
-        if: always() && steps.build.outcome == 'success' && steps.build_tree.outputs.cache-hit != 'true'
+        # Saving the 1 GB tree takes ~3 minutes. A few changed files are
+        # cheaper to recompile next time from the older tree, so it is only
+        # saved after a cold build or once the drift grows past 40 files.
+        if: always() && steps.build.outcome == 'success' && steps.build_tree.outputs.cache-hit != 'true' && (steps.build_tree.outputs.cache-matched-key == '' || steps.source_mtimes.outputs.changed == '' || fromJSON(steps.source_mtimes.outputs.changed) > 40)
         continue-on-error: true
         shell: cmd
         run: python tdesktop\tools\ci_source_mtimes.py save tdesktop tdesktop\out\ox_src_manifest.json
 
       - name: Save incremental CMake build tree
-        if: always() && steps.build.outcome == 'success' && steps.build_tree.outputs.cache-hit != 'true'
+        if: always() && steps.build.outcome == 'success' && steps.build_tree.outputs.cache-hit != 'true' && (steps.build_tree.outputs.cache-matched-key == '' || steps.source_mtimes.outputs.changed == '' || fromJSON(steps.source_mtimes.outputs.changed) > 40)
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
@@ -687,7 +727,8 @@ jobs:
           "BUILD_VERSION=$packageVersion" >> $env:GITHUB_ENV
 
       - name: Publish Cargo cache to Release
-        if: success()
+        # Re-uploading the same dependencies every run took ~3 minutes.
+        if: success() && (env.CARGO_CACHE_KEY == '' || env.CARGO_CACHE_KEY != env.CARGO_CACHE_KEY_RESTORED)
         continue-on-error: true
         shell: pwsh
         env:
@@ -701,7 +742,10 @@ jobs:
             'tdesktop\tools\ox_installer\target'
           ) | Where-Object { Test-Path $_ }
           if ($paths.Count -eq 0) { throw 'Cargo produced no cacheable directories.' }
-          7z a -t7z -mx=3 $archive @paths | Out-Null
+          Set-Content -LiteralPath '.cargo\ox_cache_key.txt' -Value $env:CARGO_CACHE_KEY -NoNewline
+          # The installer crate embeds the whole client as its payload and is
+          # rebuilt every run anyway: keep its outputs out of the archive.
+          7z a -t7z -mx=1 -mmt=on $archive @paths '-xr!ox_installer*' '-xr!ox_uninstaller*' '-xr!incremental' | Out-Null
           if ($LASTEXITCODE -ne 0) { throw 'Failed to package Cargo cache.' }
           $view = & gh release view ci-cache -R $env:GH_REPO 2>&1
           if ($LASTEXITCODE -ne 0) {

@@ -74,6 +74,10 @@ def apply(root, manifest):
         except OSError:
             changed += 1
     print(f'[ci_source_mtimes] unchanged {same}, changed or new {changed}')
+    output = os.environ.get('GITHUB_OUTPUT')
+    if output:
+        with open(output, 'a', encoding='utf-8') as f:
+            f.write(f'changed={changed}\n')
 
 
 if __name__ == '__main__':
