@@ -35,3 +35,12 @@
 "ox_py_worker_still_stopping" = "The previous plugin process is still shutting down. Try installing again.";
 "ox_py_isolation_runtime_unverified" = "The {platform} plugin sandbox is disabled until its OS security checks pass.";
 "ox_py_auto_isolation_disabled" = "Automatic OS isolation is turned off in plugin settings.";
+"ox_py_iso_android" = "Android interface and Java classes ({items}): the sandbox has no Android views";
+"ox_py_iso_telegram" = "Telegram app internals ({items})";
+"ox_py_iso_hooks" = "Intercepts client methods (hook_method)";
+"ox_py_iso_requests" = "Sends or intercepts raw Telegram API requests";
+"ox_py_iso_menu" = "Adds items to client menus";
+"ox_py_iso_internals" = "Client internals: {items}";
+"ox_py_iso_modules" = "Modules the sandbox does not provide: {items}";
+"ox_py_iso_dynamic" = "Runs code generated at run time (eval/exec)";
+"ox_py_iso_async" = "Uses asynchronous code";

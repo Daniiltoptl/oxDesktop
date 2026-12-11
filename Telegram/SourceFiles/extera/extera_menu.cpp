@@ -251,12 +251,13 @@ QuickRow::QuickRow(
 				// keyboard navigation skips it; enable it just to trigger.
 				const auto item = _items[pressed];
 				const auto weak = base::make_weak(this);
+				const auto hide = _hide;
 				if (item) {
 					item->setEnabled(true);
 					item->trigger();
 				}
 				if (weak) {
-					_hide();
+					hide();
 				}
 			}
 			return base::EventFilterResult::Cancel;
@@ -593,7 +594,7 @@ void CloseSubmenusOutside(not_null<Ui::PopupMenu*> menu) {
 		if (QRect(inner->mapToGlobal(QPoint()), inner->size()).contains(cursor)) {
 			return;
 		}
-		auto submenus = std::vector<Ui::PopupMenu*>();
+		auto submenus = std::vector<QPointer<Ui::PopupMenu>>();
 		for (const auto widget : QApplication::topLevelWidgets()) {
 			const auto popup = dynamic_cast<Ui::PopupMenu*>(widget);
 			if (!popup || popup == strong || !popup->isVisible()) {
@@ -604,8 +605,11 @@ void CloseSubmenusOutside(not_null<Ui::PopupMenu*> menu) {
 			}
 			submenus.push_back(popup);
 		}
-		for (const auto popup : submenus) {
-			popup->hideMenu(true);
+		// Hiding one popup may close or delete the others.
+		for (const auto &popup : submenus) {
+			if (popup && popup->isVisible()) {
+				popup->hideMenu(true);
+			}
 		}
 	});
 	timer->start(100);
@@ -665,9 +669,15 @@ void ApplyQuickActions(not_null<Ui::PopupMenu*> menu) {
 			if (!strong) {
 				return;
 			}
+			auto popups = std::vector<QPointer<Ui::PopupMenu>>();
 			for (const auto widget : QApplication::topLevelWidgets()) {
 				const auto popup = dynamic_cast<Ui::PopupMenu*>(widget);
 				if (popup && popup != strong && popup->isVisible()) {
+					popups.push_back(popup);
+				}
+			}
+			for (const auto &popup : popups) {
+				if (popup && popup->isVisible()) {
 					popup->hideMenu(true);
 				}
 			}
@@ -678,19 +688,22 @@ void ApplyQuickActions(not_null<Ui::PopupMenu*> menu) {
 	// lib_ui menus own their item widgets and expose no way to take a
 	// handler out of one, so matched items stay in the menu collapsed to
 	// zero height; the quick row triggers them.
+	//
+	// A fixed zero height is enforced by Qt on every later resize (the
+	// item resizes itself to its content height whenever the menu width
+	// changes), so a collapsed item can never reappear as a grey row or
+	// overlap its neighbours under the mouse. Hidden, it gets no events.
 	const auto collapsed = [](not_null<Ui::Menu::ItemBase*> item) {
 		return item->property("oxdQuickCollapsed").toBool();
 	};
 	for (const auto &entry : found) {
 		const auto item = entry.item;
 		item->setProperty("oxdQuickCollapsed", true);
+		item->setSelected(false);
 		item->setEnabled(false);
 		item->setMinWidth(0);
-		item->heightValue() | rpl::filter([](int height) {
-			return height > 0;
-		}) | rpl::on_next([=] {
-			item->resize(item->width(), 0);
-		}, item->lifetime());
+		item->setFixedHeight(0);
+		item->hide();
 	}
 	const auto &items = menu->items();
 	auto previousSeparator = true;

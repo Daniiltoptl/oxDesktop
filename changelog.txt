@@ -17,6 +17,7 @@ Ru:
 - Установка: AppImage и Linux-установщик, проверка свободного места, деинсталлятор спрашивает перед удалением данных. ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
 - Тихая отправка по умолчанию теперь использует встроенную настройку Telegram Desktop и один раз сбросится после обновления.
 - Исправлены ключи для временных DC, сборка FFmpeg 8.1 с патчами безопасности и другие ошибки.
+- Исправления по отчёту: запросы к GitHub и exteraGram всегда идут напрямую, пункты быстрого ряда больше не висят в меню серыми, OCR берёт 64-битную сборку, после зависания интерфейса запуск идёт в безопасном режиме плагинов, настройки восстанавливаются из резервной копии.
 
 En:
 - Telegram Desktop 7.5.1: oxDesktop is fully synced with official tdesktop 7.5.1, its own features are kept. ([TDesktop changes](https://github.com/telegramdesktop/tdesktop/compare/v7.3.3...v7.5.1))
@@ -35,6 +36,7 @@ En:
 - Install: AppImage and Linux installer, free space check, the uninstaller asks before removing user data. ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
 - Send silently by default now uses Telegram Desktop's built-in setting and resets once after updating.
 - Fixed keys for temporary DCs, FFmpeg 8.1 build with security patches and other bugs.
+- Report fixes: GitHub and exteraGram requests always go direct, quick row items no longer linger greyed out in the menu, OCR picks the 64-bit build, a launch after an interface hang starts plugins in safe mode, settings are restored from a backup.
 
 7.4.4 (21.11.2026)
 

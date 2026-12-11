@@ -51,6 +51,7 @@
 #include <string>
 #include <deque>
 #include <thread>
+#include <QtCore/QTimer>
 #include <QtCore/QDir>
 #include <QtCore/QFile>
 #include <QtCore/QStandardPaths>
@@ -116,7 +117,12 @@ struct State {
 };
 
 constexpr auto kHangTimeout = crl::time(10000);
+// The interface thread not answering for this long while plugins run counts
+// as a hang even outside a plugin call (a plugin thread holding the GIL or
+// blocking a native callback): the next launch starts in safe mode.
+constexpr auto kUiHangTimeout = crl::time(20000);
 std::atomic<crl::time> CallStarted = 0;
+std::atomic<crl::time> UiHeartbeat = 0;
 std::atomic<bool> HangReported = false;
 std::atomic<bool> WatchdogRunning = false;
 
@@ -470,17 +476,41 @@ void StartWatchdog() {
 		return;
 	}
 	const auto path = HangMarkerPath();
+	UiHeartbeat = crl::now();
+	const auto heartbeat = new QTimer(qApp);
+	QObject::connect(heartbeat, &QTimer::timeout, [=] {
+		if (!WatchdogRunning.load()) {
+			heartbeat->deleteLater();
+			return;
+		}
+		UiHeartbeat = crl::now();
+		// The interface answers again: a hang marker written for a long
+		// stall that ended by itself must not force safe mode next time.
+		if (HangReported.load() && !CallStarted.load()) {
+			HangReported = false;
+			QFile::remove(path);
+		}
+	});
+	heartbeat->start(1000);
 	std::thread([path] {
+		auto lastTick = crl::now();
 		while (WatchdogRunning.load()) {
 			std::this_thread::sleep_for(std::chrono::milliseconds(500));
+			const auto now = crl::now();
+			if (now - lastTick > 5000) {
+				// The computer slept: no thread ran, nothing hung.
+				UiHeartbeat = now;
+			}
+			lastTick = now;
 			const auto started = CallStarted.load();
-			if (started
-				&& !HangReported.load()
-				&& (crl::now() - started) > kHangTimeout) {
+			const auto callHang = started
+				&& (now - started) > kHangTimeout;
+			const auto uiHang = (now - UiHeartbeat.load()) > kUiHangTimeout;
+			if ((callHang || uiHang) && !HangReported.load()) {
 				HangReported = true;
 				auto marker = QFile(path);
 				if (marker.open(QIODevice::WriteOnly)) {
-					marker.write("1");
+					marker.write(uiHang ? "ui" : "call");
 				}
 			}
 		}
@@ -1780,6 +1810,8 @@ void StartNow() {
 	base::call_delayed(30000, [] {
 		QFile::remove(StartMarkerPath());
 	});
+	// Before "init": loading the plugins is where a broken one hangs.
+	StartWatchdog();
 	Call(u"init"_q, QJsonObject{
 		{ u"plugins"_q, DataPath() + u"plugins"_q },
 		{ u"settings"_q, DataPath() + u"settings"_q },
@@ -1815,7 +1847,6 @@ void StartNow() {
 		Call(u"auto_isolation"_q, QJsonObject{ { u"enabled"_q, enabled } });
 		Instance().listChanges.fire({});
 	}, state.lifetime);
-	StartWatchdog();
 	base::call_delayed(15000, [] {
 		VerifyInstalledPlugins();
 	});

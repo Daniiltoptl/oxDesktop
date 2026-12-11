@@ -74,18 +74,6 @@ jobs:
         with:
           python-version: "3.10"
 
-      - name: Restore offline OCR cache
-        id: cache-ocr
-        uses: actions/cache@v4
-        with:
-          path: ocr_runtime
-          key: oxdesktop-ocr-v1-win64-${{ hashFiles('tdesktop/tools/prepare_ocr.py') }}
-
-      - name: Prepare offline OCR runtime and models
-        if: steps.cache-ocr.outputs.cache-hit != 'true'
-        shell: cmd
-        run: python tdesktop\tools\prepare_ocr.py --platform win64 --out "%GITHUB_WORKSPACE%\ocr_runtime"
-
       - name: Check for C++ core changes
         id: diff_check
         working-directory: tdesktop
@@ -555,6 +543,10 @@ jobs:
           rem of the link; keep it for releases only. _LINK_ is appended to
           rem every link.exe command line.
           if not "%GITHUB_EVENT_NAME%"=="release" set "_LINK_=/OPT:NOICF"
+          rem The binary has no PDB (/DEBUG:NONE keeps sccache and the link
+          rem fast). A linker map is nearly free and turns the
+          rem "oxDesktop.exe+0x..." offsets of crash reports into functions.
+          set "_LINK_=%_LINK_% /MAP"
           set "SCCACHE_CACHE_SIZE=8G"
           sccache --start-server
           sccache --show-stats
@@ -770,6 +762,15 @@ jobs:
           }
           & gh release upload ci-cache $archive -R $env:GH_REPO --clobber
           if ($LASTEXITCODE -ne 0) { throw 'Failed to upload Cargo cache.' }
+
+      - name: Upload linker map for crash reports
+        if: steps.diff_check.outputs.skip_cpp_build != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: oxDesktop-windows-linker-map
+          path: tdesktop/out/Release/Telegram.map
+          if-no-files-found: warn
+          retention-days: 90
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
