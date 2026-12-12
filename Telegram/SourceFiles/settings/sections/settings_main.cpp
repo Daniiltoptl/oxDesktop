@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "settings/sections/settings_main.h"
 
 #include "settings/sections/settings_extera.h"
+#include "extera/extera_bot_account.h"
 #include "extera/extera_config.h"
 #include "extera/extera_icon_button.h"
 #include "extera/extera_icon_pack.h"
@@ -417,12 +418,17 @@ void BuildSectionButtons(SectionBuilder &builder) {
 		.keywords = { u"alerts"_q, u"sounds"_q, u"badge"_q },
 	});
 
-	builder.addSectionButton({
-		.title = tr::lng_settings_section_privacy(),
-		.targetSection = PrivacySecurityId(),
-		.icon = { &st::menuIconLock },
-		.keywords = { u"security"_q, u"passcode"_q, u"password"_q, u"2fa"_q },
-	});
+	// Bot sessions have no privacy rules, folders, active sessions list
+	// or Premium: those sections would only show errors.
+	const auto botAccount = Extera::BotAccount::Is(session);
+	if (!botAccount) {
+		builder.addSectionButton({
+			.title = tr::lng_settings_section_privacy(),
+			.targetSection = PrivacySecurityId(),
+			.icon = { &st::menuIconLock },
+			.keywords = { u"security"_q, u"passcode"_q, u"password"_q, u"2fa"_q },
+		});
+	}
 
 	builder.addSectionButton({
 		.title = tr::lng_settings_section_chat_settings(),
@@ -431,7 +437,7 @@ void BuildSectionButtons(SectionBuilder &builder) {
 		.keywords = { u"themes"_q, u"appearance"_q, u"stickers"_q },
 	});
 
-	{ // Folders
+	if (!botAccount) { // Folders
 		const auto preload = [=] {
 			session->data().chatsFilters().requestSuggested();
 		};
@@ -472,12 +478,14 @@ void BuildSectionButtons(SectionBuilder &builder) {
 		.keywords = { u"performance"_q, u"proxy"_q, u"experimental"_q },
 	});
 
-	builder.addSectionButton({
-		.title = tr::lng_settings_section_devices(),
-		.targetSection = CallsId(),
-		.icon = { &st::menuIconUnmute },
-		.keywords = { u"sessions"_q, u"calls"_q },
-	});
+	if (!botAccount) {
+		builder.addSectionButton({
+			.title = tr::lng_settings_section_devices(),
+			.targetSection = CallsId(),
+			.icon = { &st::menuIconUnmute },
+			.keywords = { u"sessions"_q, u"calls"_q },
+		});
+	}
 
 	builder.addButton({
 		.id = u"main/power"_q,
@@ -535,7 +543,7 @@ void BuildPremiumSection(SectionBuilder &builder) {
 	const auto controller = builder.controller();
 	const auto showOther = builder.showOther();
 
-	if (!session->premiumPossible()) {
+	if (!session->premiumPossible() || Extera::BotAccount::Is(session)) {
 		return;
 	}
 

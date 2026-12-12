@@ -811,3 +811,5 @@
 "lng_oxd_icon_packs_remove" = "Remove {name}";
 "lng_oxd_icon_packs_remove_confirm" = "Remove the icon pack {name}?";
 "lng_oxd_icon_packs_coverage" = "Packs apply to folder tabs and folder icon selection, composer controls, chat headers and profiles, media viewer actions, and some chat menu actions. Many other client icons are not replaced yet.";
+"lng_oxd_scale_restart" = "Interface scale: {percent}. Restart now to apply it? (Ctrl + = and Ctrl + - change the scale.)";
+"lng_oxd_scale_later" = "Later";

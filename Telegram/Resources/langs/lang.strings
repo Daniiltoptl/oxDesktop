@@ -10241,6 +10241,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "lng_oxd_toast_shot_copied" = "Message shot copied to clipboard";
 "lng_oxd_toast_shots_copied" = "Messages shot copied to clipboard";
 "lng_oxd_ghost_mode" = "Ghost Mode";
+"lng_oxd_scale_restart" = "Interface scale: {percent}. Restart now to apply it? (Ctrl + = and Ctrl + - change the scale.)";
+"lng_oxd_scale_later" = "Later";
 "lng_oxd_ghost_mode_about" = "Master switch to toggle stealth reading across all chats and channels.";
 
 "lng_oxd_sponsor_sub" = "@lusksquad • Sponsor";

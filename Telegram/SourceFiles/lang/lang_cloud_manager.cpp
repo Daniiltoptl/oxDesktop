@@ -15,6 +15,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "core/application.h"
 #include "main/main_account.h"
 #include "main/main_domain.h"
+#include "main/main_session.h"
+#include "mtproto/mtproto_config.h"
+#include "extera/extera_bot_account.h"
+#include "base/platform/base_platform_info.h"
 #include "ui/boxes/confirm_box.h"
 #include "ui/wrap/padding_wrap.h"
 #include "ui/widgets/labels.h"
@@ -163,14 +167,41 @@ CloudManager::CloudManager(Instance &langpack)
 	) | rpl::filter([=](Main::Account *account) {
 		return (account != nullptr);
 	}) | rpl::on_next_done([=](Main::Account *account) {
-		*mtpLifetime = account->mtpMainSessionValue(
-		) | rpl::on_next([=](not_null<MTP::Instance*> instance) {
-			_api.emplace(instance);
+		*mtpLifetime = rpl::combine(
+			account->mtpMainSessionValue(),
+			account->sessionValue()
+		) | rpl::on_next([=](
+				not_null<MTP::Instance*> instance,
+				Main::Session *session) {
+			const auto bot = session && Extera::BotAccount::Is(session);
+			if (bot) {
+				if (!_anonymousMtp) {
+					auto fields = MTP::Instance::Fields();
+					fields.config = std::make_unique<MTP::Config>(
+						instance->config());
+					fields.mainDcId = instance->mainDcId();
+					fields.deviceModel = Platform::DeviceModelPretty();
+					fields.systemVersion = Platform::SystemVersionPretty();
+					_api.reset();
+					_anonymousMtp = std::make_unique<MTP::Instance>(
+						MTP::Instance::Mode::Normal,
+						std::move(fields));
+				}
+				_api.emplace(_anonymousMtp.get());
+			} else {
+				_api.emplace(instance);
+				_anonymousMtp = nullptr;
+			}
 			resendRequests();
 		});
 	}, [=] {
 		_api.reset();
+		_anonymousMtp = nullptr;
 	}, _lifetime);
+}
+
+CloudManager::~CloudManager() {
+	_api.reset();
 }
 
 Pack CloudManager::packTypeFromId(const QString &id) const {

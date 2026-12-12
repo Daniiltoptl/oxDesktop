@@ -25,6 +25,7 @@ Language ParseLanguage(const MTPLangPackLanguage &data);
 class CloudManager : public base::has_weak_ptr {
 public:
 	explicit CloudManager(Instance &langpack);
+	~CloudManager();
 
 	using Languages = std::vector<Language>;
 
@@ -77,6 +78,9 @@ private:
 	void resendPendingValueRequests();
 	void resendRequests();
 
+	// Bots may not call langpack.*, but the methods work over an
+	// unauthenticated connection: bot sessions get their own one.
+	std::unique_ptr<MTP::Instance> _anonymousMtp;
 	std::optional<MTP::Sender> _api;
 	Instance &_langpack;
 	Languages _languages;
