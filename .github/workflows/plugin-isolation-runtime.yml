@@ -18,7 +18,7 @@ on:
         description: 'Run id of a successful "Windows build" (empty = skip Windows)'
         required: false
       source_repo:
-        description: 'Repository that owns the build runs'
+        description: 'Build source repository (must be this repository; the workflow token is repo-scoped)'
         required: false
 
 permissions:
@@ -35,21 +35,39 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: t
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          DISPATCH_LINUX_RUN_ID: ${{ inputs.linux_run_id }}
+          DISPATCH_WINDOWS_RUN_ID: ${{ inputs.windows_run_id }}
+          DISPATCH_SOURCE_REPO: ${{ inputs.source_repo }}
+          CURRENT_REPO: ${{ github.repository }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            {
-              echo "linux=${{ inputs.linux_run_id }}"
-              echo "windows=${{ inputs.windows_run_id }}"
-              echo "repo=${{ inputs.source_repo || github.repository }}"
-            } >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            linux="$DISPATCH_LINUX_RUN_ID"
+            windows="$DISPATCH_WINDOWS_RUN_ID"
+            repo="${DISPATCH_SOURCE_REPO:-$CURRENT_REPO}"
           else
             f=tools/plugin_isolation_tests/targets.json
-            {
-              echo "linux=$(jq -r '.linux // ""' "$f")"
-              echo "windows=$(jq -r '.windows // ""' "$f")"
-              echo "repo=$(jq -r '.repo // ""' "$f")"
-            } >> "$GITHUB_OUTPUT"
+            linux="$(jq -r '.linux // ""' "$f")"
+            windows="$(jq -r '.windows // ""' "$f")"
+            repo="$(jq -r '.repo // ""' "$f")"
           fi
+
+          # Inputs and targets are data. Validate before writing step outputs
+          # or passing values into later shell commands.
+          [[ -z "$linux" || "$linux" =~ ^[0-9]+$ ]] || { echo "Invalid Linux workflow run id" >&2; exit 1; }
+          [[ -z "$windows" || "$windows" =~ ^[0-9]+$ ]] || { echo "Invalid Windows workflow run id" >&2; exit 1; }
+          if [[ "$EVENT_NAME" == "workflow_dispatch" && -z "$linux" && -z "$windows" ]]; then
+            echo "Provide at least one successful build run id" >&2
+            exit 1
+          fi
+          [[ "$repo" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "Invalid source repository" >&2; exit 1; }
+          [[ "$repo" == "$CURRENT_REPO" ]] || { echo "Build artifacts must come from $CURRENT_REPO; this workflow token cannot read other repositories" >&2; exit 1; }
+          {
+            echo "linux=$linux"
+            echo "windows=$windows"
+            echo "repo=$repo"
+          } >> "$GITHUB_OUTPUT"
 
   linux:
     needs: targets

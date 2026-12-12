@@ -93,6 +93,7 @@ pub enum Screen {
 pub enum ButtonId {
     Banner,
     Install,
+    Verify,
     Cancel,
     Browse,
     Finish,
@@ -275,6 +276,10 @@ impl Layout {
     }
 
     #[inline]
+    pub fn verify_rect(width: i32, height: i32) -> Rect {
+        Rect::new(width - 394, height - 58, 144, ACTION_BTN_H)
+    }
+
     pub fn cancel_rect(width: i32, height: i32) -> Rect {
         Rect::new(width - 240, height - 58, CANCEL_BTN_W, ACTION_BTN_H)
     }
@@ -306,8 +311,10 @@ pub const INSTALLER_VERSION: &str = env!("OX_VERSION");
 
 pub struct InstallerApp {
     pub screen: Screen,
+    pub verifying: bool,
     pub target_dir: PathBuf,
     pub installed_version: Option<String>,
+    has_install: bool,
     pub is_same_version: bool,
     pub is_downgrade: bool,
     pub create_desktop_shortcut: bool,
@@ -324,35 +331,21 @@ pub struct InstallerApp {
 
 impl InstallerApp {
     pub fn new() -> Self {
-        let app_data = std::env::var("APPDATA").unwrap_or_else(|_| "C:\\".to_string());
-        let default_target = PathBuf::from(app_data).join("oxDesktop");
+        let default_target = crate::unpacker::default_target();
 
         let locale_idx = crate::i18n::LocaleStrings::default_system();
         let banner_img = GdiImage::from_bytes(Self::banner_bytes_for(locale_idx));
         let delta_bytes = include_bytes!("../assets/delta_avatar.png");
         let logo_img = GdiImage::from_bytes(delta_bytes);
 
-        let installed_version = crate::registry::get_installed_version();
-        let is_same_version = if let Some(ref cur) = installed_version {
-            let clean_cur = cur.strip_prefix('v').unwrap_or(cur).trim();
-            let clean_inst = INSTALLER_VERSION.strip_prefix('v').unwrap_or(INSTALLER_VERSION).trim();
-            clean_cur == clean_inst
-        } else {
-            false
-        };
-
-        let is_downgrade = if let Some(ref cur) = installed_version {
-            crate::version::is_downgrade_or_prerelease(cur, INSTALLER_VERSION)
-        } else {
-            false
-        };
-
-        Self {
+        let mut app = Self {
             screen: Screen::Welcome,
-            target_dir: default_target,
-            installed_version,
-            is_same_version,
-            is_downgrade,
+            verifying: false,
+            target_dir: PathBuf::new(),
+            installed_version: None,
+            has_install: false,
+            is_same_version: false,
+            is_downgrade: false,
             create_desktop_shortcut: true,
             create_start_menu_shortcut: true,
             launch_after_install: true,
@@ -363,7 +356,26 @@ impl InstallerApp {
             hovered_btn: None,
             cancel_flag: Arc::new(AtomicBool::new(false)),
             locale_idx,
-        }
+        };
+        app.set_target(default_target);
+        app
+    }
+
+    pub fn set_target(&mut self, target: PathBuf) {
+        self.has_install = target.join("install_manifest.txt").is_file()
+            || target.join("oxDesktop.exe").is_file();
+        self.installed_version = if self.has_install {
+            crate::registry::get_installed_version(&target)
+        } else {
+            None
+        };
+        self.is_same_version = self.installed_version.as_deref().is_some_and(|v| {
+            v.trim().trim_start_matches('v') == INSTALLER_VERSION.trim().trim_start_matches('v')
+        });
+        self.is_downgrade = self.installed_version.as_deref().is_some_and(|v| {
+            crate::version::is_downgrade_or_prerelease(v, INSTALLER_VERSION)
+        });
+        self.target_dir = target;
     }
 
     /// Localized banner images: Russian has its own artwork, every other
@@ -509,7 +521,7 @@ impl InstallerApp {
 
             let cur_val_str = match &self.installed_version {
                 Some(v) => format!("v{}", v.strip_prefix('v').unwrap_or(v)),
-                None => "нет".to_string(),
+                None => "—".to_string(),
             };
             let inst_val_str = format!("v{}", INSTALLER_VERSION.strip_prefix('v').unwrap_or(INSTALLER_VERSION));
 
@@ -583,7 +595,12 @@ impl InstallerApp {
             DrawTextW(hdc, gh.as_ptr(), -1, &mut r_gh, 0x00000000 | 0x00000004);
         }
 
-        // --- 6. Правый нижний угол: кнопки Отмена и Установить ---
+        if self.has_install {
+            self.draw_button(
+                hdc, graphics, ButtonId::Verify, Layout::verify_rect(width, height),
+                self.locale().verify, false,
+            );
+        }
         self.draw_button(
             hdc,
             graphics,
@@ -598,7 +615,7 @@ impl InstallerApp {
             graphics,
             ButtonId::Install,
             Layout::install_rect(width, height),
-            self.locale().install,
+            if self.is_same_version { self.locale().repair } else { self.locale().install },
             true,
         );
     }
@@ -620,12 +637,12 @@ impl InstallerApp {
             SelectObject(hdc, self.fonts.title);
             SetTextColor(hdc, argb_to_colorref(COLOR_TEXT_PRIMARY));
             let mut r_title = Rect::new(0, logo_y + logo_size + 18, width, 28).to_win32_rect();
-            let title_str = to_wide_null(self.locale().title_installing);
+            let title_str = to_wide_null(if self.verifying { self.locale().verify } else { self.locale().title_installing });
             DrawTextW(hdc, title_str.as_ptr(), -1, &mut r_title, 0x00000001 | 0x00000020);
 
             SelectObject(hdc, self.fonts.body);
             SetTextColor(hdc, argb_to_colorref(COLOR_TEXT_SECONDARY));
-            let status_msg = format!("{} {}%", self.locale().unpacking, self.progress_percent);
+            let status_msg = format!("{} {}%", if self.verifying { self.locale().checking } else { self.locale().unpacking }, self.progress_percent);
             let mut r_sub = Rect::new(0, logo_y + logo_size + 50, width, 20).to_win32_rect();
             let sub_str = to_wide_null(&status_msg);
             DrawTextW(hdc, sub_str.as_ptr(), -1, &mut r_sub, 0x00000001 | 0x00000020);
@@ -821,31 +838,39 @@ impl InstallerApp {
         };
 
         match btn {
-            ButtonId::Install => {
-                if let Some(ref installed) = self.installed_version {
-                    if crate::version::is_downgrade_or_prerelease(installed, INSTALLER_VERSION) {
-                        let title = self.locale().downgrade_title;
-                        let msg = self.locale().downgrade_msg;
+            ButtonId::Verify | ButtonId::Install => {
+                let verify_only = btn == ButtonId::Verify;
+                if !verify_only && self.is_downgrade {
+                    let title = self.locale().downgrade_title;
+                    let msg = self.locale().downgrade_msg;
 
-                        let title_wide = to_wide_null(title);
-                        let msg_wide = to_wide_null(msg);
-                        let ret = unsafe {
-                            MessageBoxW(
-                                hwnd,
-                                msg_wide.as_ptr(),
-                                title_wide.as_ptr(),
-                                MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2,
-                            )
-                        };
-                        if ret != IDYES {
-                            return false;
-                        }
+                    let title_wide = to_wide_null(title);
+                    let msg_wide = to_wide_null(msg);
+                    let ret = unsafe {
+                        MessageBoxW(
+                            hwnd,
+                            msg_wide.as_ptr(),
+                            title_wide.as_ptr(),
+                            MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2,
+                        )
+                    };
+                    if ret != IDYES {
+                        return false;
                     }
                 }
-
+                let mut components = crate::components::Components::load(&self.target_dir);
+                if !verify_only {
+                    let Some(chosen) = components.choose(hwnd, self.locale().code) else {
+                        return false;
+                    };
+                    components = chosen;
+                }
+                self.verifying = verify_only;
                 self.screen = Screen::Installing;
                 self.progress_percent = 0;
                 let options = InstallOptions {
+                    verify_only,
+                    components,
                     target_dir: self.target_dir.clone(),
                     locale_code: self.locale().code.to_string(),
                     create_desktop_shortcut: self.create_desktop_shortcut,
@@ -864,7 +889,7 @@ impl InstallerApp {
             }
             ButtonId::Browse => {
                 if let Some(selected) = self.browse_folder(hwnd) {
-                    self.target_dir = selected;
+                    self.set_target(selected);
                     true
                 } else {
                     false
@@ -963,6 +988,11 @@ impl InstallerApp {
                     return Some(ButtonId::Browse);
                 }
                 // Кнопки в правом нижнем углу
+                if Layout::verify_rect(w, h).contains(x, y)
+                    && self.has_install
+                {
+                    return Some(ButtonId::Verify);
+                }
                 if Layout::cancel_rect(w, h).contains(x, y) {
                     return Some(ButtonId::Cancel);
                 }
@@ -984,7 +1014,7 @@ impl InstallerApp {
     }
 
     fn browse_folder(&self, owner: HWND) -> Option<PathBuf> {
-        let title_wide = to_wide_null("Выберите папку для установки oxDesktop");
+        let title_wide = to_wide_null(&format!("oxDesktop — {}", self.locale().folder));
         let bi = BROWSEINFOW {
             hwnd_owner: owner,
             pidl_root: std::ptr::null(),

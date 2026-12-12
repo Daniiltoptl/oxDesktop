@@ -665,23 +665,33 @@ class _NativeProcess:
             if handle:
                 if not self._kernel32.CloseHandle(handle):
                     failures.append("process handle close")
-                setattr(self, handle_name, None)
+                else:
+                    setattr(self, handle_name, None)
         if self._profile_name:
             if self._userenv.DeleteAppContainerProfile(self._profile_name) != 0:
                 failures.append("AppContainer profile removal")
-            self._profile_name = None
+            else:
+                self._profile_name = None
         if self._sid:
             if self._advapi32.FreeSid(self._sid):
                 failures.append("AppContainer SID release")
-            self._sid = None
+            else:
+                self._sid = None
         if self._stage:
             shutil.rmtree(self._stage, ignore_errors=True)
             if os.path.exists(self._stage):
                 failures.append("private staging cleanup")
-            self._stage = None
+            else:
+                self._stage = None
         if failures:
+            # Keep ownership of any resource whose cleanup failed so callers
+            # can retry close(). Marking the object closed here would make
+            # subsequent calls silently skip cleanup and leak the Job,
+            # profile, SID, process handles, or staged runtime permanently.
+            self._closed = False
             raise WindowsIsolationUnavailable(
                 "worker cleanup incomplete: " + ", ".join(failures))
+        self._closed = True
 
 
 def launch(app_exe, plugin_source):
@@ -839,13 +849,18 @@ def launch(app_exe, plugin_source):
             parent_stdin.value, _os.O_WRONLY | _os.O_BINARY)
         pipe_handles = [handle for handle in pipe_handles if _handle_value(handle) != parent_stdin.value]
         try:
+            try:
+                stdin = _os.fdopen(stdin_fd, "wb", buffering=0)
+            except Exception:
+                _os.close(stdin_fd)
+                raise
             stdout_fd = msvcrt.open_osfhandle(
                 parent_stdout.value, _os.O_RDONLY | _os.O_BINARY)
         except Exception:
-            _os.close(stdin_fd)
+            if stdin is not None:
+                stdin.close()
             raise
         pipe_handles = [handle for handle in pipe_handles if _handle_value(handle) != parent_stdout.value]
-        stdin = _os.fdopen(stdin_fd, "wb", buffering=0)
         try:
             stdout = _os.fdopen(stdout_fd, "rb", buffering=0)
         except Exception:

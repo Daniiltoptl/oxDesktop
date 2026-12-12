@@ -3,8 +3,25 @@
 pub mod version;
 pub mod i18n;
 
+pub fn parse_components(list: &str) -> Option<[u8; 3]> {
+    let mut flags = *b"000";
+    if list != "none" {
+        for name in list.split(',') {
+            match name {
+                "ocr" => flags[0] = b'1',
+                "plugins" => flags[1] = b'1',
+                "proxy" => flags[2] = b'1',
+                _ => return None,
+            }
+        }
+    }
+    Some(flags)
+}
+
 #[cfg(windows)]
 mod app;
+#[cfg(windows)]
+mod components;
 #[cfg(windows)]
 mod gdi;
 #[cfg(windows)]
@@ -173,7 +190,15 @@ unsafe extern "system" fn wnd_proc(
         WM_APP_FINISHED => {
             if let Some(app) = app {
                 app.progress_percent = 100;
-                app.screen = Screen::Finished;
+                if app.verifying {
+                    app.screen = Screen::Welcome;
+                    app.verifying = false;
+                    let message = to_wide_null(app.locale().verify_ok);
+                    let title = to_wide_null(app.locale().verify);
+                    MessageBoxW(hwnd, message.as_ptr(), title.as_ptr(), MB_OK | MB_ICONINFORMATION);
+                } else {
+                    app.screen = Screen::Finished;
+                }
                 InvalidateRect(hwnd, std::ptr::null(), 0);
             }
             0
@@ -186,9 +211,14 @@ unsafe extern "system" fn wnd_proc(
             let err_title = to_wide_null(locale.error_title);
             let err_msg = to_wide_null(&unpacker::take_install_error().message(locale));
             MessageBoxW(hwnd, err_msg.as_ptr(), err_title.as_ptr(), MB_ICONERROR);
-            PostQuitMessage(1);
+            if let Some(app) = app {
+                app.verifying = false;
+                app.screen = Screen::Welcome;
+                InvalidateRect(hwnd, std::ptr::null(), 0);
+            }
             0
         }
+        WM_CLOSE if app.as_ref().is_some_and(|app| app.screen == Screen::Installing) => 0,
         WM_NCDESTROY => {
             if let Some(app) = app {
                 app.cancel_flag.store(true, Ordering::Relaxed);
@@ -243,6 +273,20 @@ fn load_embedded_icon() -> HICON {
 }
 
 #[cfg(windows)]
+fn wait_for_parent(pid: u32) -> bool {
+    use windows_sys::Win32::System::Threading::{OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE};
+    unsafe {
+        let handle = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
+        if handle.is_null() {
+            return GetLastError() == ERROR_INVALID_PARAMETER;
+        }
+        let exited = WaitForSingleObject(handle, 60_000) == WAIT_OBJECT_0;
+        CloseHandle(handle);
+        exited
+    }
+}
+
+#[cfg(windows)]
 fn main() {
     let args: Vec<String> = std::env::args().collect();
 
@@ -268,19 +312,33 @@ fn main() {
         let l = a.to_lowercase();
         l == "/silent" || l == "/verysilent" || l == "--silent" || l == "-s" || l == "/s"
     });
-    if is_silent {
-        let app_data = std::env::var("APPDATA").unwrap_or_else(|_| "C:\\".to_string());
-        let default_target = std::path::PathBuf::from(app_data).join("oxDesktop");
-        let target_dir = args
-            .iter()
-            .find_map(|arg| {
-                arg.strip_prefix("/DIR=")
-                    .or_else(|| arg.strip_prefix("--prefix="))
-            })
-            .filter(|path| !path.is_empty())
-            .map(std::path::PathBuf::from)
-            .unwrap_or(default_target);
+    let verify_only = args.iter().any(|arg| arg.eq_ignore_ascii_case("/VERIFY"));
+    let repair = args.iter().any(|arg| arg.eq_ignore_ascii_case("/REPAIR"));
+    let mut selected = None;
+    for list in args.iter().filter_map(|arg| {
+        arg.strip_prefix("--components=").or_else(|| arg.strip_prefix("/COMPONENTS="))
+    }) {
+        if selected.is_some() || !is_silent || verify_only || repair {
+            std::process::exit(2);
+        }
+        selected = Some(parse_components(list).unwrap_or_else(|| std::process::exit(2)));
+    }
+    if verify_only && repair {
+        std::process::exit(2);
+    }
+    let target_dir = args.iter().find_map(|arg| {
+        arg.strip_prefix("/DIR=").or_else(|| arg.strip_prefix("--prefix="))
+    }).map(std::path::PathBuf::from).unwrap_or_else(unpacker::default_target);
+    if is_silent || verify_only || repair {
+        if let Some(raw) = args.iter().find_map(|arg| arg.strip_prefix("/WAITPID=")) {
+            if !raw.parse::<u32>().is_ok_and(|pid| pid != 0 && wait_for_parent(pid)) {
+                std::process::exit(1);
+            }
+        }
         let options = unpacker::InstallOptions {
+            components: selected.map(components::Components)
+                .unwrap_or_else(|| components::Components::load(&target_dir)),
+            verify_only,
             target_dir,
             locale_code: crate::i18n::AVAILABLE_LOCALES
                 .get(crate::i18n::LocaleStrings::default_system())
@@ -293,7 +351,16 @@ fn main() {
         };
         let cancel = std::sync::atomic::AtomicBool::new(false);
         match unpacker::run_install(&options, &cancel) {
-            Ok(()) => std::process::exit(0),
+            Ok(()) => {
+                if !verify_only && args.iter().any(|arg| arg.eq_ignore_ascii_case("/RESTARTAPPLICATIONS")) {
+                    if std::process::Command::new(options.target_dir.join("oxDesktop.exe"))
+                        .current_dir(&options.target_dir).spawn().is_err()
+                    {
+                        std::process::exit(1);
+                    }
+                }
+                std::process::exit(0);
+            }
             Err(error) => {
                 use windows_sys::Win32::System::Console::{
                     AttachConsole, GetStdHandle, ATTACH_PARENT_PROCESS, STD_ERROR_HANDLE,
@@ -360,7 +427,7 @@ fn main() {
         let pos_x = (screen_w - real_w) / 2;
         let pos_y = (screen_h - real_h) / 2;
 
-        let window_title = to_wide_null("Установка oxDesktop");
+        let window_title = to_wide_null("oxDesktop");
 
         let hwnd = CreateWindowExW(
             0,
@@ -381,7 +448,10 @@ fn main() {
             return;
         }
 
-        let app_box = Box::new(InstallerApp::new());
+        let mut app_box = Box::new(InstallerApp::new());
+        if app_box.target_dir != target_dir {
+            app_box.set_target(target_dir);
+        }
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(app_box) as isize);
 
         if !hicon.is_null() {
@@ -397,6 +467,8 @@ fn main() {
             4,
         );
 
+        use windows_sys::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
+        let com = CoInitializeEx(std::ptr::null(), COINIT_APARTMENTTHREADED as u32);
         ShowWindow(hwnd, SW_SHOW);
         UpdateWindow(hwnd);
 
@@ -404,6 +476,9 @@ fn main() {
         while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
+        }
+        if com >= 0 {
+            CoUninitialize();
         }
     }
 }

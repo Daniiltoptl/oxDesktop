@@ -1,0 +1,117 @@
+name: Installer checks
+
+on:
+  push:
+    branches: [main]
+    paths: &inputs
+      - 'tools/ox_installer/**'
+      - 'install.ps1'
+      - 'install.sh'
+      - '.github/workflows/installer.yml'
+      - '.github/workflows/windows-build.yml'
+      - '.github/workflows/linux-build.yml'
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: tools/ox_installer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create a small offline payload
+        shell: bash
+        run: |
+          mkdir -p payload
+          cp ../../version.txt payload/version.txt
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            mkdir -p payload/python/extera payload/ocr/models
+            for file in oxDesktop.exe oxWsProxy.exe python/python311.dll python/python.manifest \
+                python/python311.zip python/extera/extera_host.py ocr/RapidOcrOnnx.exe \
+                ocr/models/{det,cls,cyr_rec,latin_rec}.onnx ocr/models/{cyr,latin}_keys.txt; do
+              echo "installer fixture: $file" > "payload/$file"
+            done
+            OX_UNINSTALLER_ONLY=1 cargo build --locked --release --bin ox_uninstaller
+            cp target/release/ox_uninstaller.exe payload/uninstall.exe
+            test "$(wc -c < payload/uninstall.exe)" -lt 5242880
+          else
+            bash -n ../../install.sh
+            echo 'installer fixture' > payload/oxDesktop.AppImage
+          fi
+      - name: Compile the installer
+        run: cargo build --locked --release --bin ox_installer
+      - name: Verify install, rollback, repair and removal on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          [void][scriptblock]::Create((Get-Content ../../install.ps1 -Raw))
+          $dest = Join-Path $env:RUNNER_TEMP 'client with spaces'
+          function Invoke-Setup([string]$mode, [int]$expected = 0) {
+            $proc = Start-Process -FilePath '.\target\release\ox_installer.exe' -ArgumentList $mode, ('/DIR="' + $dest + '"') -Wait -PassThru -WindowStyle Hidden
+            if ($proc.ExitCode -ne $expected) { throw "$mode exited with $($proc.ExitCode), expected $expected" }
+          }
+          Invoke-Setup '/SILENT /COMPONENTS=ocr,proxy'
+          Invoke-Setup /VERIFY
+          if ((Get-Content (Join-Path $dest 'ox-components.ini')) -ne '101') { throw 'Wrong component selection' }
+          $profileFile = Join-Path $dest 'tdata\keep.txt'
+          New-Item -ItemType Directory -Path (Split-Path $profileFile) -Force
+          Set-Content $profileFile 'keep'
+          $client = Join-Path $dest 'oxDesktop.exe'
+          Set-Content $client 'damaged'
+          Invoke-Setup /VERIFY 1
+          if ((Get-Content $client) -ne 'damaged') { throw 'Verify modified the application' }
+          $lock = [IO.File]::OpenRead((Join-Path $dest 'python\python311.dll'))
+          try {
+            Invoke-Setup /REPAIR 1
+            if ((Get-Content $client) -ne 'damaged') { throw 'Rollback did not restore client' }
+          } finally {
+            $lock.Dispose()
+          }
+          Invoke-Setup /REPAIR
+          Invoke-Setup /VERIFY
+          $other = Join-Path $dest 'ocr\keep.txt'
+          Set-Content $other 'keep'
+          Invoke-Setup '/SILENT /COMPONENTS=proxy'
+          if (Test-Path (Join-Path $dest 'ocr\RapidOcrOnnx.exe')) { throw 'OCR was not removed' }
+          Invoke-Setup /VERIFY
+          $uninstall = Start-Process -FilePath (Join-Path $dest 'uninstall.exe') -ArgumentList '/SILENT' -Wait -PassThru -WindowStyle Hidden
+          if ($uninstall.ExitCode -ne 0 -or (Test-Path $client)) { throw 'Uninstall failed' }
+          if ((Get-Content $other) -ne 'keep') { throw 'Lost unmanaged file' }
+          if ((Get-Content $profileFile) -ne 'keep') { throw 'Lost user data' }
+      - name: Verify install, corruption detection, repair and removal on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          export XDG_DATA_HOME="$RUNNER_TEMP/data"
+          dest="$RUNNER_TEMP/client with spaces"
+          setup() { target/release/ox_installer --prefix="$dest" "$@"; }
+          setup --silent --components=ocr,proxy
+          setup --verify
+          test -x "$dest/oxDesktop.AppImage"
+          mkdir -p "$dest/tdata"
+          echo keep > "$dest/tdata/profile"
+          echo damaged > "$dest/oxDesktop.AppImage"
+          if setup --verify; then exit 1; fi
+          grep -qx damaged "$dest/oxDesktop.AppImage"
+          setup --silent --repair
+          setup --verify
+          grep -qx 101 "$dest/ox-components.ini"
+          setup --uninstall
+          test ! -e "$dest/oxDesktop.AppImage"
+          grep -qx keep "$dest/tdata/profile"

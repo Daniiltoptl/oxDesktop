@@ -1,5 +1,12 @@
 {
   "code": "es",
+  "verify": "Verificar",
+  "repair": "Reparar",
+  "checking": "Verificando archivos…",
+  "verify_ok": "Todos los archivos coinciden con este instalador.",
+  "verify_failed": "Falta un archivo, no se puede leer o no coincide con esta versión: {path}.\nPulsa Reparar o Instalar.",
+  "rollback_failed": "No se pudieron restaurar todos los archivos. Copias de seguridad en {path}.",
+  "integration_failed": "Se instalaron los archivos, pero no se pudieron crear los accesos directos o la entrada de desinstalación.",
   "error_title": "Error de instalación",
   "error_install": "No se pudieron extraer los archivos del cliente o acceder a la carpeta de instalación.",
   "error_space_query": "No se pudo comprobar el espacio libre en {path} (error de Windows: {error}). La instalación se ha detenido.",

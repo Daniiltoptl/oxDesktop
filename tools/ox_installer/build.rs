@@ -1,6 +1,6 @@
 use std::env;
 use std::fs::{self, File};
-use std::io::{Read, Write};
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use zip::write::SimpleFileOptions;
 use zip::ZipWriter;
@@ -39,21 +39,40 @@ fn main() {
         .unix_permissions(0o755);
 
     let payload_dir = Path::new("payload");
-    if payload_dir.exists() {
-        add_dir_to_zip(&mut zip, payload_dir, payload_dir, options);
+    // Debug builds may be used for layout previews without a release package.
+    if env::var("PROFILE").as_deref() == Ok("release") {
+        let required: &[&str] = match env::var("CARGO_CFG_TARGET_OS").unwrap().as_str() {
+            "windows" => &["oxDesktop.exe", "uninstall.exe", "python/python311.dll",
+                "python/python.manifest", "python/python311.zip", "python/extera/extera_host.py",
+                "oxWsProxy.exe", "ocr/RapidOcrOnnx.exe", "ocr/models/det.onnx",
+                "ocr/models/cls.onnx", "ocr/models/cyr_rec.onnx", "ocr/models/latin_rec.onnx",
+                "ocr/models/cyr_keys.txt", "ocr/models/latin_keys.txt"],
+            "linux" => &["oxDesktop.AppImage", "version.txt"],
+            other => panic!("Unsupported installer target: {other}"),
+        };
+        for name in required {
+            let path = payload_dir.join(name);
+            assert!(path.metadata().is_ok_and(|m| m.is_file() && m.len() > 0),
+                "Missing or empty installer component: {}", path.display());
+        }
+    }
+    if payload_dir.try_exists().expect("Cannot inspect installer payload") {
+        add_dir_to_zip(&mut zip, payload_dir, payload_dir, options)
+            .expect("Failed to package installer payload");
     }
     zip.finish().expect("Failed to finalize payload.zip");
 
     #[cfg(windows)]
     {
         let mut res = winres::WindowsResource::new();
+        res.append_rc_content(include_str!("assets/components.rc"));
         res.set_icon("assets/icon.ico");
         res.set("ProductName", "oxDesktop");
         res.set("FileDescription", "oxDesktop Installer");
         res.set("ProductVersion", &version);
         res.set("FileVersion", &version);
         res.set("LegalCopyright", "Copyright (C) 2026 oxDesktop");
-        let _ = res.compile();
+        res.compile().expect("Failed to embed installer resources");
     }
 }
 
@@ -62,30 +81,29 @@ fn add_dir_to_zip<W: Write + std::io::Seek>(
     base_dir: &Path,
     current_dir: &Path,
     options: SimpleFileOptions,
-) {
-    if let Ok(entries) = fs::read_dir(current_dir) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            let relative = path
-                .strip_prefix(base_dir)
-                .unwrap_or(&path)
-                .to_string_lossy()
-                .replace('\\', "/");
-
-            if path.is_dir() {
-                let _ = zip.add_directory(format!("{}/", relative), options);
-                add_dir_to_zip(zip, base_dir, &path, options);
-            } else if path.is_file() {
-                if let Ok(mut f) = File::open(&path) {
-                    let mut buffer = Vec::new();
-                    if f.read_to_end(&mut buffer).is_ok() {
-                        let _ = zip.start_file(relative, options);
-                        let _ = zip.write_all(&buffer);
-                    }
-                }
+) -> zip::result::ZipResult<()> {
+    let mut entries = fs::read_dir(current_dir)?.collect::<io::Result<Vec<_>>>()?;
+    entries.sort_by_key(|entry| entry.file_name());
+    for entry in entries {
+        let path = entry.path();
+        let relative = path.strip_prefix(base_dir).unwrap().to_str()
+            .expect("Invalid payload filename").replace('\\', "/");
+        let kind = entry.file_type()?;
+        if kind.is_dir() {
+            zip.add_directory(format!("{relative}/"), options)?;
+            add_dir_to_zip(zip, base_dir, &path, options)?;
+        } else if kind.is_file() {
+            let mut input = File::open(&path)?;
+            let size = input.metadata()?.len();
+            zip.start_file(relative, options)?;
+            if io::copy(&mut input, zip)? != size {
+                panic!("Payload changed during packaging: {}", path.display());
             }
+        } else {
+            panic!("Unexpected installer entry: {}", path.display());
         }
     }
+    Ok(())
 }
 
 fn extract_json_val(content: &str, key: &str) -> String {
@@ -157,6 +175,13 @@ fn generate_locales(out_dir: &Path) {
                             extract_json_val(&content, "error_space_query"),
                             extract_json_val(&content, "error_space_size"),
                             extract_json_val(&content, "error_space_insufficient"),
+                            extract_json_val(&content, "verify"),
+                            extract_json_val(&content, "repair"),
+                            extract_json_val(&content, "checking"),
+                            extract_json_val(&content, "verify_ok"),
+                            extract_json_val(&content, "verify_failed"),
+                            extract_json_val(&content, "rollback_failed"),
+                            extract_json_val(&content, "integration_failed"),
                         ));
                     }
                 }
@@ -204,6 +229,13 @@ fn generate_locales(out_dir: &Path) {
     code.push_str("    pub error_space_query: &'static str,\n");
     code.push_str("    pub error_space_size: &'static str,\n");
     code.push_str("    pub error_space_insufficient: &'static str,\n");
+    code.push_str("    pub verify: &'static str,\n");
+    code.push_str("    pub repair: &'static str,\n");
+    code.push_str("    pub checking: &'static str,\n");
+    code.push_str("    pub verify_ok: &'static str,\n");
+    code.push_str("    pub verify_failed: &'static str,\n");
+    code.push_str("    pub rollback_failed: &'static str,\n");
+    code.push_str("    pub integration_failed: &'static str,\n");
     code.push_str("}\n\n");
 
     code.push_str("pub static AVAILABLE_LOCALES: &[LocaleStrings] = &[\n");
@@ -234,6 +266,13 @@ fn generate_locales(out_dir: &Path) {
         code.push_str(&format!("        error_space_query: {:?},\n", loc.22));
         code.push_str(&format!("        error_space_size: {:?},\n", loc.23));
         code.push_str(&format!("        error_space_insufficient: {:?},\n", loc.24));
+        code.push_str(&format!("        verify: {:?},\n", loc.25));
+        code.push_str(&format!("        repair: {:?},\n", loc.26));
+        code.push_str(&format!("        checking: {:?},\n", loc.27));
+        code.push_str(&format!("        verify_ok: {:?},\n", loc.28));
+        code.push_str(&format!("        verify_failed: {:?},\n", loc.29));
+        code.push_str(&format!("        rollback_failed: {:?},\n", loc.30));
+        code.push_str(&format!("        integration_failed: {:?},\n", loc.31));
         code.push_str("    },\n");
     }
     code.push_str("];\n");

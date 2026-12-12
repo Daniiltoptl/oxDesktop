@@ -30,7 +30,9 @@ public:
 		const QString &key) const;
 	[[nodiscard]] rpl::producer<QString> changes() const;
 
-	[[nodiscard]] QByteArray exportJson() const;
+	static constexpr auto kMaxBackupBytes = 1024 * 1024;
+	[[nodiscard]] bool exportToFile(const QString &destination) const;
+	[[nodiscard]] static bool CanImportJson(const QByteArray &data);
 	bool importJson(const QByteArray &data);
 	void reset();
 	bool saveNow();

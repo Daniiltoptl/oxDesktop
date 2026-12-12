@@ -1,4 +1,5 @@
 #include "settings/sections/settings_extera.h"
+#include "base/weak_ptr.h"
 #include "ui/new_badges.h"
 #include "ui/painter.h"
 
@@ -991,7 +992,7 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 				4,
 				kModelSize,
 				kModelSize);
-		}, arrowWidget->lifetime());
+		}, header->lifetime());
 		arrowWidget->show();
 
 		header->paintRequest() | rpl::on_next([=] {
@@ -2772,7 +2773,7 @@ void PartOther2(SectionBuilder &builder) {
 }
 
 void PartOther3(SectionBuilder &builder) {
-	[[maybe_unused]] const auto controller = builder.controller();
+	const auto controller = builder.controller();
 
 	builder.addSkip();
 	builder.addSubsectionTitle(tr::lng_extera_backup());
@@ -2786,14 +2787,14 @@ void PartOther3(SectionBuilder &builder) {
 					Core::App().getFileDialogParent(),
 					tr::lng_extera_export(tr::now),
 					u"JSON (*.json)"_q,
-					u"extera-settings.json"_q,
-					[=](QString &&path) {
-						auto file = QFile(path);
-						if (file.open(QIODevice::WriteOnly)) {
-							file.write(Config().exportJson());
-							controller->showToast(
-								tr::lng_extera_exported(tr::now));
+					u"oxDesktop-settings.json"_q,
+					[weak = base::make_weak(controller)](QString &&path) {
+						if (!weak || path.isEmpty()) {
+							return;
 						}
+						weak->showToast(Config().exportToFile(path)
+							? tr::lng_extera_exported(tr::now)
+							: tr::lng_extera_backup_write_failed(tr::now));
 					});
 			},
 		});
@@ -2806,17 +2807,40 @@ void PartOther3(SectionBuilder &builder) {
 					Core::App().getFileDialogParent(),
 					tr::lng_extera_import(tr::now),
 					u"JSON (*.json)"_q,
-					[=](FileDialog::OpenResult &&result) {
+					[weak = base::make_weak(controller)](FileDialog::OpenResult &&result) {
+						if (!weak || (result.paths.isEmpty() && result.remoteContent.isEmpty())) {
+							return;
+						}
 						auto data = result.remoteContent;
 						if (data.isEmpty() && !result.paths.isEmpty()) {
 							auto file = QFile(result.paths.front());
-							if (file.open(QIODevice::ReadOnly)) {
-								data = file.readAll();
+							if (file.open(QIODevice::ReadOnly) && !file.isSequential()) {
+								data = file.read(Extera::Config::kMaxBackupBytes + 1);
+								if (file.error() != QFileDevice::NoError || !file.atEnd()) {
+									data.clear();
+								}
 							}
 						}
-						controller->showToast(Config().importJson(data)
-							? tr::lng_extera_imported(tr::now)
-							: tr::lng_extera_import_failed(tr::now));
+						if (!Extera::Config::CanImportJson(data)) {
+							weak->showToast(tr::lng_extera_import_failed(tr::now));
+							return;
+						}
+						weak->show(Ui::MakeConfirmBox({
+							.text = tr::lng_extera_import_confirm(),
+							.confirmed = [=](Fn<void()> close) {
+								close();
+								if (!weak) {
+									return;
+								}
+								const auto saved = Config().importJson(data);
+								if (weak) {
+									weak->showToast(saved
+										? tr::lng_extera_imported(tr::now)
+										: tr::lng_extera_backup_write_failed(tr::now));
+								}
+							},
+							.confirmText = tr::lng_extera_import(),
+						}));
 					});
 			},
 		});
@@ -2837,6 +2861,7 @@ void PartOther3(SectionBuilder &builder) {
 			},
 		});
 	});
+	AddAbout(builder, tr::lng_extera_backup_about());
 }
 
 void PartMain2(SectionBuilder &builder) {

@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 use std::fs;
+use std::os::windows::fs::MetadataExt;
 use std::os::windows::process::CommandExt;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
@@ -10,7 +11,10 @@ use crate::uninstaller_texts::{texts_for_code, wide};
 pub fn run_uninstaller(args: &[String]) {
     let language = args
         .iter()
-        .find_map(|arg| arg.strip_prefix("--lang=").or_else(|| arg.strip_prefix("/lang=")))
+        .find_map(|arg| {
+            arg.strip_prefix("--lang=")
+                .or_else(|| arg.strip_prefix("/lang="))
+        })
         .map(str::to_owned)
         .or_else(crate::registry::get_install_language);
     let texts = texts_for_code(language.as_deref());
@@ -26,10 +30,11 @@ pub fn run_uninstaller(args: &[String]) {
         .as_ref()
         .and_then(|p| p.parent().map(|p| p.to_path_buf()));
 
-    let install_dir = if let Some(dir) = current_dir
-        .as_ref()
-        .filter(|d| d.join("oxDesktop.exe").exists() || d.join("changelog.txt").exists() || d.join("install_manifest.txt").exists())
-    {
+    let install_dir = if let Some(dir) = current_dir.as_ref().filter(|d| {
+        d.join("oxDesktop.exe").exists()
+            || d.join("changelog.txt").exists()
+            || d.join("install_manifest.txt").exists()
+    }) {
         dir.clone()
     } else if let Some(reg_dir) = crate::registry::get_install_location() {
         PathBuf::from(reg_dir)
@@ -42,7 +47,11 @@ pub fn run_uninstaller(args: &[String]) {
     // 2. User confirmation
     if !is_silent {
         let title = wide(texts.title);
-        let msg = wide(&texts.confirm.replace("{path}", &install_dir.display().to_string()));
+        let msg = wide(
+            &texts
+                .confirm
+                .replace("{path}", &install_dir.display().to_string()),
+        );
         unsafe {
             let res = MessageBoxW(
                 std::ptr::null_mut(),
@@ -56,36 +65,47 @@ pub fn run_uninstaller(args: &[String]) {
         }
     }
 
-    // Never recurse into a drive root, a top-level directory, or the user's
-    // profile by mistake. A shared install path may contain unrelated files.
-    let component_count = install_dir.components().count();
-    let profile_dir = std::env::var_os("USERPROFILE").map(PathBuf::from);
-    let normalize_for_compare = |path: &Path| {
-        path.canonicalize()
-            .unwrap_or_else(|_| path.to_path_buf())
-            .to_string_lossy()
-            .trim_end_matches(|c| c == '\\' || c == '/')
-            .to_lowercase()
-    };
-    let is_user_profile = profile_dir
-        .as_deref()
-        .map_or(false, |profile| {
-            normalize_for_compare(&install_dir) == normalize_for_compare(profile)
-        });
-    if component_count < 4 || is_user_profile {
+    let fail = |message: &str| -> ! {
         if !is_silent {
-            let title = wide(texts.title);
-            let msg = wide(texts.unsafe_path);
             unsafe {
                 MessageBoxW(
                     std::ptr::null_mut(),
-                    msg.as_ptr(),
-                    title.as_ptr(),
+                    wide(message).as_ptr(),
+                    wide(texts.title).as_ptr(),
                     MB_OK | MB_ICONERROR,
                 );
             }
         }
-        return;
+        std::process::exit(1)
+    };
+
+    let install_root = install_dir
+        .canonicalize()
+        .unwrap_or_else(|_| fail(texts.unsafe_path));
+    let identity = |path: &Path| {
+        path.as_os_str()
+            .eq_ignore_ascii_case(install_root.as_os_str())
+    };
+    let protected = ["USERPROFILE", "APPDATA", "LOCALAPPDATA", "SystemRoot"]
+        .iter()
+        .filter_map(std::env::var_os)
+        .filter_map(|path| fs::canonicalize(path).ok())
+        .any(|path| identity(&path));
+    let manifest_path = install_root.join("install_manifest.txt");
+    if install_root.parent().is_none()
+        || protected
+        || !fs::symlink_metadata(&manifest_path)
+            .is_ok_and(|m| m.is_file() && m.file_attributes() & 0x400 == 0)
+    {
+        fail(texts.unsafe_path);
+    }
+    let content = fs::read_to_string(&manifest_path).unwrap_or_else(|_| fail(texts.unsafe_path));
+    if !["oxDesktop.exe", "uninstall.exe"].iter().all(|name| {
+        content
+            .lines()
+            .any(|line| line.trim().eq_ignore_ascii_case(name))
+    }) {
+        fail(texts.unsafe_path);
     }
 
     // 3. User data confirmation. These folders contain session/profile data
@@ -110,151 +130,107 @@ pub fn run_uninstaller(args: &[String]) {
         false
     };
 
-    // 4. Terminate running oxDesktop processes
-    const CREATE_NO_WINDOW: u32 = 0x08000000;
-    let _ = Command::new("taskkill")
-        .args(&["/F", "/IM", "oxDesktop.exe", "/IM", "oxWsProxy.exe", "/IM", "RapidOcrOnnx.exe"])
-        .creation_flags(CREATE_NO_WINDOW)
-        .output();
-
-    std::thread::sleep(std::time::Duration::from_millis(400));
-
-    // 5. Remove shortcuts
-    if let Ok(user_profile) = std::env::var("USERPROFILE") {
-        let desktop_lnk = Path::new(&user_profile).join("Desktop").join("oxDesktop.lnk");
-        let _ = fs::remove_file(desktop_lnk);
-    }
-    if let Ok(app_data) = std::env::var("APPDATA") {
-        let start_menu_ox = Path::new(&app_data)
-            .join("Microsoft")
-            .join("Windows")
-            .join("Start Menu")
-            .join("Programs")
-            .join("oxDesktop");
-        let _ = fs::remove_dir_all(&start_menu_ox);
-    }
-
-    // 6. Clean registry
-    crate::registry::unregister_uninstall();
-
-    // 7. Delete installed files from manifest. The manifest is mutable on disk,
-    // so treat it as untrusted input: only accept unique relative file paths
-    // whose resolved parents remain inside this installation directory.
-    let manifest_path = install_dir.join("install_manifest.txt");
-    let install_root = install_dir.canonicalize().unwrap_or_else(|_| install_dir.clone());
-    let mut owned_manifest_files = HashSet::new();
-    let mut owned_manifest_dirs = HashSet::new();
-    if let Ok(content) = fs::read_to_string(&manifest_path) {
-        let mut removed = HashSet::new();
-        for line in content.lines() {
-            let rel = line.trim();
-            let first_component = Path::new(rel)
-                .components()
-                .next()
-                .and_then(|component| match component {
-                    Component::Normal(name) => Some(name.to_string_lossy()),
-                    _ => None,
-                });
-            let is_user_data = first_component.as_deref().map_or(false, |name| {
-                user_data_dirs
-                    .iter()
-                    .any(|directory| name.eq_ignore_ascii_case(directory))
-            });
-            if is_user_data && !delete_user_data {
-                continue;
-            }
-            let Some(target) = manifest_file_path(&install_root, rel, &mut removed) else {
-                continue;
-            };
-            if target.file_name().map_or(false, |name| {
-                name.to_string_lossy().eq_ignore_ascii_case("uninstall.exe")
-            }) {
-                continue;
-            }
-            owned_manifest_files.insert(rel.replace('/', "\\").to_lowercase());
-            if let Some(Component::Normal(first)) = Path::new(rel).components().next() {
-                owned_manifest_dirs.insert(first.to_string_lossy().to_lowercase());
-            }
-            if target != current_exe.as_deref().unwrap_or(Path::new("")) {
-                let _ = fs::remove_file(&target);
-            }
-        }
-        let _ = fs::remove_file(&manifest_path);
-    }
-
-    // Known files
-    let known_files = [
-        "oxDesktop.exe",
-        "oxWsProxy.exe",
-        "RapidOcrOnnx.exe",
-        "onnxruntime.dll",
-        "changelog.txt",
-        "install_manifest.json",
-        "install_manifest.txt",
-        "d3dcompiler_47.dll",
-        "dxil.dll",
-        "dxcompiler.dll",
-        "opengl32sw.dll",
-        "modules.json",
-        "updater.exe",
-        "log.txt",
-        "ox_ws_proxy.log",
-    ];
-    for f in &known_files {
-        let normalized = f.to_lowercase();
-        if !owned_manifest_files.contains(&normalized)
-            && *f != "log.txt"
-            && *f != "ox_ws_proxy.log"
+    // Never terminate another installation or remove unlisted files from shared directories.
+    let mut seen = HashSet::new();
+    let mut parents = HashSet::new();
+    let mut files = Vec::new();
+    for line in content.lines() {
+        let rel = line.trim();
+        let top = rel.split(['\\', '/']).next().unwrap_or("");
+        if user_data_dirs.iter().any(|d| top.eq_ignore_ascii_case(d))
+            || rel.eq_ignore_ascii_case("uninstall.exe")
         {
             continue;
         }
-        let p = install_dir.join(f);
-        if p != current_exe.as_deref().unwrap_or(Path::new("")) {
-            let _ = fs::remove_file(&p);
-        }
-    }
-
-    // Known directories
-    // These directories contain installed runtime components, not tdata. They
-    // must be removed even when the user keeps Telegram session data.
-    let known_dirs = [
-        "models", "log", "dump", "ocr", "modules", "python",
-    ];
-    for d in &known_dirs {
-        let p = install_dir.join(d);
-        if owned_manifest_dirs.contains(&d.to_lowercase()) {
-            if let Some(safe) = safe_directory(&install_root, &p) {
-                let _ = fs::remove_dir_all(safe);
+        let Some(target) = manifest_file_path(&install_root, rel, &mut seen) else {
+            if install_root.join(rel).try_exists().unwrap_or(true) {
+                fail(texts.unsafe_path);
             }
-        } else if matches!(*d, "log" | "dump") && safe_directory(&install_root, &p).is_some() {
-            // These are runtime-created directories, not packaged payload. Do
-            // not recursively erase files unless the install manifest owned
-            // them; remove them only if already empty.
-            let _ = fs::remove_dir(&p);
+            continue;
+        };
+        if !target.try_exists().unwrap_or(true) {
+            continue;
+        }
+        if !target.is_file() {
+            fail(texts.unsafe_path);
+        }
+        files.push(target);
+    }
+    files.sort_by_key(|file| file != &install_root.join("oxDesktop.exe"));
+    for file in files {
+        if fs::remove_file(&file).is_err() {
+            fail(texts.failed);
+        }
+        let mut parent = file.parent();
+        while let Some(dir) = parent {
+            if dir == install_root || !dir.starts_with(&install_root) {
+                break;
+            }
+            parents.insert(dir.to_owned());
+            parent = dir.parent();
         }
     }
-
+    let mut parents = parents.into_iter().collect::<Vec<_>>();
+    parents.sort_by_key(|dir| std::cmp::Reverse(dir.components().count()));
+    for dir in parents {
+        if let Some(safe) = safe_directory(&install_root, &dir) {
+            let _ = fs::remove_dir(safe);
+        }
+    }
     if delete_user_data {
         for directory in &user_data_dirs {
-            let path = install_dir.join(directory);
-            if let Some(safe) = safe_directory(&install_root, &path) {
-                let _ = fs::remove_dir_all(safe);
+            let path = install_root.join(directory);
+            if path.exists() {
+                let safe =
+                    safe_directory(&install_root, &path).unwrap_or_else(|| fail(texts.unsafe_path));
+                if fs::remove_dir_all(safe).is_err() {
+                    fail(texts.failed);
+                }
             }
         }
+    }
+
+    if crate::registry::get_install_location()
+        .and_then(|path| fs::canonicalize(path).ok())
+        .is_some_and(|path| identity(&path))
+    {
+        if let Some(profile) = std::env::var_os("USERPROFILE") {
+            let _ = fs::remove_file(Path::new(&profile).join("Desktop/oxDesktop.lnk"));
+        }
+        if let Some(app_data) = std::env::var_os("APPDATA") {
+            let group =
+                Path::new(&app_data).join("Microsoft/Windows/Start Menu/Programs/oxDesktop");
+            let _ = fs::remove_file(group.join("oxDesktop.lnk"));
+            let _ = fs::remove_dir(group);
+        }
+        crate::registry::unregister_uninstall();
+    }
+
+    let remover = install_root.join("uninstall.exe");
+    let running_remover = current_exe
+        .as_ref()
+        .and_then(|exe| exe.canonicalize().ok())
+        .is_some_and(|exe| exe.as_os_str().eq_ignore_ascii_case(remover.as_os_str()));
+    if !running_remover
+        && remover.try_exists().unwrap_or(true)
+        && fs::remove_file(&remover).is_err()
+    {
+        fail(texts.failed);
     }
 
     // 8. Deferred self-deletion of uninstall.exe and containing directory.
     // Use a fixed PowerShell script with paths passed as escaped single-quoted
     // literals. Interpolating a user-selected install path into `cmd /c` lets
     // `%VAR%` expansion alter the command before deletion.
-    if let Some(exe) = current_exe.as_ref() {
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+    if let Some(exe) = current_exe.as_ref().filter(|_| running_remover) {
         let parent_pid = std::process::id();
         let exe_literal = powershell_literal(&exe.to_string_lossy());
         let dir_literal = powershell_literal(&install_dir.to_string_lossy());
         let script = format!(
-            "$parent = {parent_pid}; try {{ Wait-Process -Id $parent -ErrorAction SilentlyContinue }} catch {{}}; Remove-Item -LiteralPath {exe_literal} -Force -ErrorAction SilentlyContinue; Remove-Item -LiteralPath {dir_literal} -Force -ErrorAction SilentlyContinue"
+            "$parent = {parent_pid}; try {{ Wait-Process -Id $parent -ErrorAction SilentlyContinue }} catch {{}}; Remove-Item -LiteralPath {exe_literal} -Force -ErrorAction SilentlyContinue; try {{ [System.IO.Directory]::Delete({dir_literal}, $false) }} catch {{}}"
         );
-        let _ = Command::new("powershell.exe")
+        if Command::new("powershell.exe")
             .args([
                 "-NoProfile",
                 "-NonInteractive",
@@ -264,7 +240,17 @@ pub fn run_uninstaller(args: &[String]) {
                 script.as_str(),
             ])
             .creation_flags(CREATE_NO_WINDOW)
-            .spawn();
+            .spawn()
+            .is_err()
+        {
+            fail(texts.failed);
+        }
+    }
+    if fs::remove_file(&manifest_path).is_err() {
+        fail(texts.failed);
+    }
+    if !running_remover {
+        let _ = fs::remove_dir(&install_root);
     }
 
     // 9. Completion notice
@@ -293,9 +279,9 @@ fn manifest_file_path(
 ) -> Option<PathBuf> {
     let relative_path = Path::new(relative);
     if relative.is_empty()
-        || relative_path.components().any(|component| {
-            !matches!(component, Component::Normal(_))
-        })
+        || relative_path
+            .components()
+            .any(|component| !matches!(component, Component::Normal(_)))
         || relative_path.components().any(|component| match component {
             Component::Normal(part) => part.to_string_lossy().contains(':'),
             _ => false,
@@ -310,6 +296,13 @@ fn manifest_file_path(
     }
 
     let candidate = install_root.join(relative_path);
+    let mut check = candidate.as_path();
+    while check != install_root {
+        if fs::symlink_metadata(check).is_ok_and(|meta| meta.file_attributes() & 0x400 != 0) {
+            return None;
+        }
+        check = check.parent()?;
+    }
     let parent = candidate.parent()?.canonicalize().ok()?;
     if !parent.starts_with(install_root) {
         return None;
@@ -324,7 +317,7 @@ fn manifest_file_path(
 
 fn safe_directory(install_root: &Path, candidate: &Path) -> Option<PathBuf> {
     let metadata = fs::symlink_metadata(candidate).ok()?;
-    if metadata.file_type().is_symlink() {
+    if !metadata.is_dir() || metadata.file_attributes() & 0x400 != 0 {
         return None;
     }
     let resolved = candidate.canonicalize().ok()?;

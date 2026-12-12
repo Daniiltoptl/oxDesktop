@@ -1809,6 +1809,12 @@ void StartNow() {
 		Call(u"unknown_sources"_q, QJsonObject{ { u"enabled"_q, enabled } });
 		Instance().listChanges.fire({});
 	}, state.lifetime);
+	Extera::Config::Instance().boolChanges(
+		u"plugins_auto_isolation_v2"_q
+	) | rpl::on_next([](bool enabled) {
+		Call(u"auto_isolation"_q, QJsonObject{ { u"enabled"_q, enabled } });
+		Instance().listChanges.fire({});
+	}, state.lifetime);
 	StartWatchdog();
 	base::call_delayed(15000, [] {
 		VerifyInstalledPlugins();

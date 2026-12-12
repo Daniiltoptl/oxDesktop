@@ -2154,6 +2154,22 @@ def _set_safe_mode(args):
     return [r.info() for r in _records.values()]
 
 
+def _set_auto_isolation(args):
+    global _auto_isolation
+    enabled = bool(args.get("enabled"))
+    if enabled == _auto_isolation:
+        return [r.info() for r in _records.values()]
+    _auto_isolation = enabled
+    # The disabled-setting explanation shares the public status field with
+    # classifier failures. Clear only that synthetic explanation so a plugin
+    # restarted after enabling isolation is classified again.
+    disabled_reason = _text("ox_py_auto_isolation_disabled")
+    for record in _records.values():
+        if record.isolation_reasons == [disabled_reason]:
+            record.isolation_reasons = None
+    return [r.info() for r in _records.values()]
+
+
 def _reload(args):
     record = _records.get(args["id"])
     if not record:
@@ -2177,6 +2193,7 @@ _METHODS = {
     "shutdown": _shutdown,
     "reload": _reload,
     "safe_mode": _set_safe_mode,
+    "auto_isolation": _set_auto_isolation,
     "language_changed": _set_language,
     "trust": _trust,
     "is_trusted": _is_trusted,
