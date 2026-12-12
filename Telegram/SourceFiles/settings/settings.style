@@ -951,6 +951,21 @@ exteraInstallDescription: FlatLabel(defaultFlatLabel) {
 		font: font(14px);
 	}
 }
+exteraBadgeCenteredDescription: FlatLabel(exteraInstallDescription) {
+	align: align(top);
+}
+exteraBadgeCenteredNotice: FlatLabel(boxDividerLabel) {
+	align: align(top);
+}
+exteraBadgeCenteredLabel: FlatLabel(boxLabel) {
+	align: align(top);
+}
+exteraBadgeCenteredTitle: FlatLabel(boxTitle) {
+	align: align(top);
+}
+exteraBadgeCenteredSubtitle: FlatLabel(exteraSubtitle) {
+	align: align(top);
+}
 exteraInstallButton: RoundButton(defaultActiveButton) {
 	height: 46px;
 	textTop: 14px;

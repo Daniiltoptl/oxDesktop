@@ -654,7 +654,7 @@ TopBar::TopBar(
 						object_ptr<Ui::FlatLabel>(
 							box,
 							rpl::single(subtitle),
-							st::exteraSubtitle),
+							st::exteraBadgeCenteredSubtitle),
 						style::margins(22, 4, 22, 8),
 						style::al_top);
 					if (!roleLabel.isEmpty()) {
@@ -704,7 +704,7 @@ TopBar::TopBar(
 						object_ptr<Ui::FlatLabel>(
 							card,
 							rpl::single(text),
-							st::exteraInstallDescription),
+							st::exteraBadgeCenteredDescription),
 						st::exteraInstallCardPadding);
 					box->addRow(
 						object_ptr<Ui::FlatLabel>(
@@ -712,7 +712,7 @@ TopBar::TopBar(
 							(ours
 								? tr::lng_oxd_badge_notice()
 								: tr::lng_extera_badge_notice()),
-							st::boxDividerLabel),
+							st::exteraBadgeCenteredNotice),
 						style::margins(22, 10, 22, 0));
 
 					const auto buy = ours && (number == 0);
