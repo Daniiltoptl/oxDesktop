@@ -1,74 +1,40 @@
 7.5.1 (10.12.2026)
 
 Ru:
-- Бот-режим: смена языка работает (языковые пакеты загружаются через отдельное соединение без авторизации, ботам Telegram их не отдаёт).
-- Бот-режим: скрыты пункты, недоступные ботам: создание групп и каналов, контакты, звонки, избранное, лента, кошелёк, новости, режим призрака, конфиденциальность, папки, устройства и Premium.
-- Масштаб интерфейса: Ctrl + = и Ctrl + - меняют его на 10 % и предлагают перезапуск.
-- Плагины: хук StarGiftSheet.set срабатывает при открытии окна подарка, строки из TableView.addRow (с кнопкой, например «копировать») добавляются в таблицу окна. Плагин Gift ID показывает ID подарка. Добавлены BulletinHelper.show_copied_to_clipboard и show_link_copied.
-- Плагины: рефлексия по классам Telegram для Android (getClass().getDeclaredMethods(), getSuperclass() и вся цепочка, _java_name, вложенные интерфейсы) по базе из исходников Telegram и exteraGram (10 тыс. классов). Добавлены Animator, ValueAnimator, ObjectAnimator, AnimatorSet и их слушатели, ViewTreeObserver (OnPreDrawListener, OnGlobalLayoutListener), View.OnAttachStateChangeListener, AlertDialog.OnButtonClickListener, интерполяторы (Linear, Accelerate, CubicBezierInterpolator.EASE_OUT/EASE_OUT_QUINT и др.), AccountInstance, java.util.Objects.
-- Изоляция плагинов: обычные плагины (.plugin), которым хватает хуков отправки и новых сообщений, настроек и уведомлений, теперь автоматически запускаются в песочнице ОС (AppContainer в Windows, bwrap+seccomp в Linux) без доступа к аккаунту, файлам и сети. Остальные помечены «Работает без изоляции» с причинами. Переключатель «Изолировать совместимые плагины» в настройках движка плагинов.
-- Производительность: Python для плагинов не запускается, пока не установлен хотя бы один плагин; без активных плагинов новые сообщения не передаются в Python; размытие прозрачных панелей MD3 считается в 16 раз меньшем разрешении; в фоне клиент возвращает системе неиспользуемую память (через минуту после сворачивания и затем каждые 10 минут).
-- Плагины: окна подтверждения действий (диалоги плагинов и установка из неизвестного источника) расширяются под кнопки, а если кнопки всё равно не помещаются — выстраиваются столбиком; кнопки больше не уходят за край окна.
-- Производительность: настройки oxDesktop читаются из хэш-индекса вместо линейного поиска по JSON при каждой отрисовке сообщения, а проверка UI-переопределений плагинов не берёт блокировку, пока их нет.
-- Плеер: иконки в контекстном меню текста песни больше не наезжают на пункты; в описании бейджа поддержки убрано упоминание TgWsProxy.
-- MD3: шапка чата, панели закрепа и бота и поле ввода стали по-настоящему прозрачными — прокрученные под них сообщения видны с размытием, как в exteraGram на телефоне. ([Оформление](tg://settings/extera/appearance?=material_design))
-- Бейджи: в окне бейджа oxDesktop теперь вращается 3D-модель дельты oxDesktop вместо стрелки exteraGram. ([Бейджи](tg://settings/extera/other?=badges))
-- Сбои: клиент сам записывает нативный сбой (код, модуль, стек, minidump) в `tdata/last_crash.txt` и `tdata/dumps`, а окно после сбоя показывает причину и открывает папку с логами вместо ссылки на официальный Telegram Desktop. Ошибки Python-плагинов пишутся в `python_faults.log`.
-- Аккаунт бота: чаты появляются в списке, работает поиск по сообщениям; сообщения, пользователи и чаты кэшируются локально, переиспользуются при запуске и перезаписываются свежими данными с сервера, а более старая история подгружается по id.
-- Плагины: `UserConfig.MAX_ACCOUNT_COUNT` (и связанные методы) и `view.getContext()` в обработчиках нажатий настроек. ([Плагины](tg://settings/extera/plugins?=plugins))
-- oxWsProxy: если подряд не сработал ни один маршрут, включая прямой TCP, в лог пишется подсказка про файрвол/антивирус или VPN. ([Прокси](tg://settings/proxy))
-- Плагины: подстраницы настроек (`create_sub_fragment`), строки `ui.settings.Custom` и `applicationContext.getResources()`/`getIdentifier`; тонкие разделители в настройках; сломанная строка или бесконечный список настроек больше не роняют клиент. ([Плагины](tg://settings/extera/plugins?=plugins))
-- Плагины: описание в MD3 свёрнуто в раскрывающуюся карточку; окно ошибки API показывает список вызовов и кнопку запроса поддержки; экспорт вынесен в отдельную карточку и предупреждает, если плагинов нет; повторная установка из неизвестных источников без 30-секундного ожидания.
-- MD3: сообщения видны сквозь шапку чата, панели закрепа/бота и поле ввода при включённых «Свечение и полупрозрачность». ([Оформление](tg://settings/extera/appearance?=material_design))
-- Бейджи: в окне бейджа — цветная плашка роли (владелец, разработчик, официальный, багхантер, донатер); исправлены тексты бейджей exteraGram и поддержки проекта.
-- oxWsProxy: прямые TCP-подключения идут на IP своего дата-центра, а сбой одного адреса больше не отключает прямой TCP для всех DC. ([Прокси](tg://settings/proxy))
-- Исправлен assertion `Application::Instance` при показе окна о прошлом сбое.
-- Плагины: починены действия и кнопки карточек; улучшены установка зависимостей `.plugin`/`.elyx`, проверка совместимости пакетов и поддержка ID премиум-эмодзи в `.icons`. ([Плагины](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
-- Чаты и бейджи: восстановлен рендер бейджей; добавлено отдельное управление цитатой локально сохранённого удалённого сообщения; экспорт истории завершается до подтверждения удаления для собеседника. ([Бейджи](tg://settings/extera/other?=badges), [Чаты](tg://settings/extera/chats))
-- Чаты: двойной щелчок по ссылке больше не срабатывает повторно; перетаскивание и переход по ссылке после раскрытия спойлера работают корректно.
-- Внешний вид и инструменты: прозрачные элементы MD3, применение акцента темы в навигации, OCR для фото без подписи, выбор сервиса/модели ИИ-чата и исправленное позиционирование подсказки. ([Оформление](tg://settings/extera/appearance?=material_design), [OCR](tg://settings/extera/chats?=ocr_enabled), [ИИ-чат](tg://settings/extera/aichat?=ai_service))
-- Установщики и сеть: AppImage и Linux-инсталлятор; Linux-пакет включает нужные OpenSSL-библиотеки, CI проверяет зависимости, а установщик — свободное место. Исправлено восстановление папки загрузок; деинсталлятор спрашивает перед удалением пользовательских данных. oxWsProxy на Rust пишет причины сбоев relay и повторяет неудачный запуск. ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases), [Прокси](tg://settings/proxy))
-- Звонки, медиа и сообщения: исправлены состояния звонков, захват звука при демонстрации экрана, загрузки и перемотка; защита скриншотов сохраняется в PiP, улучшено обновление клавиатуры ботов. ([Звонки](tg://settings/calls), [Чаты](tg://settings/extera/chats))
-- Кошелёк: при отказе TON Connect очищается неподтверждённая операция; проверенный TON-адрес можно скопировать из контекстного меню. ([Операции](https://github.com/telegramdesktop/tdesktop/commit/b7c7cee247532b463ca951a0829cb09346a38f62), [Копирование адреса](https://github.com/telegramdesktop/tdesktop/commit/a545b52a8b069decfb45cb22b2500c3343da8632))
-- Telegram Desktop 7.5.1: oxDesktop полностью синхронизирован с официальным tdesktop 7.5.1 (трёхсторонним слиянием от 7.3.3); собственные функции oxDesktop сохранены. ([Изменения TDesktop](https://github.com/telegramdesktop/tdesktop/compare/v7.3.3...v7.5.1))
-- Тихая отправка по умолчанию теперь использует встроенную настройку Telegram Desktop; при обновлении она один раз сбрасывается.
-- Сетевые ключи: временный ID дата-центра нормализуется перед созданием auth key, чтобы ключ создавался для реального DC. ([TDesktop fix](https://github.com/telegramdesktop/tdesktop/commit/263923de8815))
-- Исправлена компиляция окна запланированной отправки и OCR-перевода; FFmpeg 8.1 закреплён на сборке официального Telegram Desktop 7.5.1 с его патчами безопасности, а ключи кэшей Windows-библиотек и Linux Docker-образа учитывают входы сборки.
+- Telegram Desktop 7.5.1: oxDesktop полностью синхронизирован с официальным tdesktop 7.5.1, собственные функции сохранены. ([Изменения TDesktop](https://github.com/telegramdesktop/tdesktop/compare/v7.3.3...v7.5.1))
+- Бот-режим: работает смена языка, чаты видны в списке, работает поиск, история кэшируется локально; скрыты пункты, недоступные ботам (группы и каналы, контакты, звонки, избранное, кошелёк, конфиденциальность, папки, устройства, Premium).
+- Масштаб интерфейса: Ctrl + = и Ctrl + - меняют его на 10 % с предложением перезапуска.
+- Изоляция плагинов: простые плагины автоматически запускаются в песочнице ОС без доступа к аккаунту, файлам и сети, остальные помечены с причинами. ([Плагины](tg://settings/extera/plugins?=plugins))
+- Плагины: хуки окна подарка (плагин Gift ID показывает ID подарка), рефлексия по классам Telegram для Android, аниматоры и интерполяторы, подстраницы настроек, `ui.settings.Custom` и другие API; исправлены зависимости `.plugin`/`.elyx`, окна подтверждения и карточки. ([SDK](tg://settings/extera/plugins?=plugins_install))
+- Производительность: Python запускается только при установленных плагинах, настройки читаются через хэш-индекс, размытие MD3 в 16 раз дешевле, в фоне клиент отдаёт память системе.
+- MD3: шапка чата, панели закрепа и бота и поле ввода стали прозрачными, сообщения под ними размываются. ([Оформление](tg://settings/extera/appearance?=material_design))
+- Бейджи: 3D-модель oxDesktop, цветная плашка роли, всё в окнах бейджей выровнено по центру. ([Бейджи](tg://settings/extera/other?=badges))
+- Сбои: клиент сам пишет отчёт в `tdata/last_crash.txt`, окно после сбоя показывает причину.
+- oxWsProxy: прямой TCP идёт на IP своего дата-центра, в логе есть подсказки про файрвол и VPN. ([Прокси](tg://settings/proxy))
+- Чаты: отдельная настройка цитаты удалённых сообщений, OCR для фото без подписи, выбор сервиса и модели ИИ, двойной щелчок по ссылке не срабатывает дважды. ([Чаты](tg://settings/extera/chats), [ИИ-чат](tg://settings/extera/aichat?=ai_service))
+- Звонки и медиа: исправлены состояния звонков, звук демонстрации экрана, загрузки и перемотка.
+- Кошелёк: отказ в TON Connect сбрасывает операцию, TON-адрес можно скопировать.
+- Установка: AppImage и Linux-установщик, проверка свободного места, деинсталлятор спрашивает перед удалением данных. ([Загрузки](https://github.com/nanodevmc/oxDesktop/releases))
+- Тихая отправка по умолчанию теперь использует встроенную настройку Telegram Desktop и один раз сбросится после обновления.
+- Исправлены ключи для временных DC, сборка FFmpeg 8.1 с патчами безопасности и другие ошибки.
 
 En:
-- Bot mode: changing the language works (language packs load over a separate unauthorized connection, Telegram does not serve them to bots).
-- Bot mode: items bots cannot use are hidden: new groups and channels, contacts, calls, saved messages, feed, wallet, news, ghost mode, privacy, folders, devices and Premium.
+- Telegram Desktop 7.5.1: oxDesktop is fully synced with official tdesktop 7.5.1, its own features are kept. ([TDesktop changes](https://github.com/telegramdesktop/tdesktop/compare/v7.3.3...v7.5.1))
+- Bot mode: language switching works, chats show up in the list, search works, history is cached locally; items bots cannot use are hidden (groups and channels, contacts, calls, saved messages, wallet, privacy, folders, devices, Premium).
 - Interface scale: Ctrl + = and Ctrl + - change it by 10% and offer a restart.
-- Plugins: StarGiftSheet.set hooks run when the gift info box opens; rows from TableView.addRow (with a button such as "copy") are added to the box's table. The Gift ID plugin shows the gift ID. Added BulletinHelper.show_copied_to_clipboard and show_link_copied.
-- Plugins: reflection over Telegram for Android classes (getClass().getDeclaredMethods(), getSuperclass() and the whole chain, _java_name, nested interfaces) from a database built from the Telegram and exteraGram sources (10k classes). Added Animator, ValueAnimator, ObjectAnimator, AnimatorSet and their listeners, ViewTreeObserver (OnPreDrawListener, OnGlobalLayoutListener), View.OnAttachStateChangeListener, AlertDialog.OnButtonClickListener, interpolators (Linear, Accelerate, CubicBezierInterpolator.EASE_OUT/EASE_OUT_QUINT and more), AccountInstance, java.util.Objects.
-- Plugin isolation: ordinary plugins (.plugin) that only need send/new-message hooks, settings and notifications now run automatically in the OS sandbox (Windows AppContainer, Linux bwrap+seccomp) with no access to the account, files or network. The rest are marked "Runs without isolation" with the reasons. Toggle: "Isolate compatible plugins" in the plugin engine settings.
-- Performance: the plugin Python runtime starts only once a plugin is installed; with no active plugins new messages are not sent to Python; the MD3 see-through blur renders at 1/16 of the pixels; in the background the client returns unused memory to the system (a minute after it is deactivated, then every 10 minutes).
-- Plugins: action confirmation dialogs (plugin dialogs and unknown-source installs) widen to fit their buttons and stack them when they still don't fit; buttons no longer run off the window.
-- Performance: oxDesktop settings are read from a hash index instead of a linear JSON lookup on every message paint, and the plugin UI override check takes no lock while there are none.
-- Player: the lyrics context menu icons no longer overlap the items; the support badge perk no longer mentions TgWsProxy.
-- MD3: the chat header, pinned and bot bars and the composer are now truly see-through: messages scrolled under them show blurred, as in exteraGram on phones. ([Appearance](tg://settings/extera/appearance?=material_design))
-- Badges: the oxDesktop badge box now spins a 3D oxDesktop delta model instead of the exteraGram arrow. ([Badges](tg://settings/extera/other?=badges))
-- Crashes: the client records native crashes itself (code, module, stack, minidump) in `tdata/last_crash.txt` and `tdata/dumps`, and the after-crash window shows the cause and opens the log folder instead of linking to the official Telegram Desktop. Python plugin faults go to `python_faults.log`.
-- Bot accounts: chats show up in the list and message search works; messages, users and chats are cached locally, reused on launch and overwritten with fresh server data, and older history is fetched by id.
-- Plugins: `UserConfig.MAX_ACCOUNT_COUNT` (with related methods) and `view.getContext()` in settings click handlers. ([Plugins](tg://settings/extera/plugins?=plugins))
-- oxWsProxy: when every route, direct TCP included, keeps failing, the log adds a hint about the firewall/antivirus or a VPN. ([Proxy](tg://settings/proxy))
-- Plugins: settings subpages (`create_sub_fragment`), `ui.settings.Custom` rows and `applicationContext.getResources()`/`getIdentifier`; thin settings dividers; a broken row or an endless settings list no longer crashes the client. ([Plugins](tg://settings/extera/plugins?=plugins))
-- Plugins: MD3 folds the description into an expandable card; the API error box lists the calls and has a support request button; export has its own card and warns when no plugins are installed; reinstalling from unknown sources skips the 30-second wait.
-- MD3: messages show through the chat header, pinned/bot bars and composer with "Glow and Translucency" on. ([Appearance](tg://settings/extera/appearance?=material_design))
-- Badges: the badge box shows a coloured role chip (owner, developer, official, bughunter, donor); fixed exteraGram badge and project support texts.
-- oxWsProxy: direct TCP uses the IPs of its own data center, and one failing address no longer disables direct TCP for every DC. ([Proxy](tg://settings/proxy))
-- Fixed the `Application::Instance` assertion when the previous-crash notice is shown.
-- Fixed compilation of the scheduled-message window and OCR translation; FFmpeg 8.1 now uses the official Telegram Desktop 7.5.1 pin with its security patches, and keyed the Windows library and Linux Docker image caches to build inputs.
-- Plugins: fixed settings actions and card controls; improved `.plugin`/`.elyx` dependency handling, package compatibility checks and premium emoji IDs in `.icons`. ([Plugins](tg://settings/extera/plugins?=plugins_install), [SDK](tg://settings/extera/plugins?=plugins))
-- Chats and badges: restored badge rendering; added separate control for quoting locally saved deleted-message text; chat-history export completes before confirming deletion for the other participant. ([Badges](tg://settings/extera/other?=badges), [Chats](tg://settings/extera/chats))
-- Chats: double-clicking a link no longer activates it twice; dragging and opening a link after revealing a spoiler still work.
-- Appearance and tools: translucent MD3 surfaces, theme accents in navigation, OCR for photos without captions, AI provider/model selection, and corrected tooltip positioning. ([Appearance](tg://settings/extera/appearance?=material_design), [OCR](tg://settings/extera/chats?=ocr_enabled), [AI chat](tg://settings/extera/aichat?=ai_service))
-- Installers and networking: AppImage and Linux installer; Linux packages include required OpenSSL libraries, CI audits dependencies and the installer checks free space. Fixed missing download-folder recovery; the uninstaller asks before removing user data. Rust oxWsProxy logs relay failures and retries failed process starts. ([Downloads](https://github.com/nanodevmc/oxDesktop/releases), [Proxy](tg://settings/proxy))
-- Calls, media and messages: fixed call states, screen-share audio capture, downloads and seeking; screenshot protection carries into PiP and bot keyboard updates are improved. ([Calls](tg://settings/calls), [Chats](tg://settings/extera/chats))
-- Wallet: rejected TON Connect handoffs now clear the pending transfer; validated TON addresses can be copied from their context menu. ([Transfer](https://github.com/telegramdesktop/tdesktop/commit/b7c7cee247532b463ca951a0829cb09346a38f62), [Address copy](https://github.com/telegramdesktop/tdesktop/commit/a545b52a8b069decfb45cb22b2500c3343da8632))
-- Telegram Desktop 7.5.1: oxDesktop is fully synced with official tdesktop 7.5.1 (three-way merge from 7.3.3); oxDesktop's own features are kept. ([TDesktop changes](https://github.com/telegramdesktop/tdesktop/compare/v7.3.3...v7.5.1))
-- Send-silently-by-default now uses Telegram Desktop's built-in setting; it resets once after updating.
-- Network keys: temporary data-center IDs are normalized before auth-key creation, so the key is created for the real DC. ([TDesktop fix](https://github.com/telegramdesktop/tdesktop/commit/263923de8815))
+- Plugin isolation: simple plugins run automatically in the OS sandbox with no access to the account, files or network; the rest are marked with the reasons. ([Plugins](tg://settings/extera/plugins?=plugins))
+- Plugins: gift box hooks (the Gift ID plugin shows the gift ID), reflection over Telegram for Android classes, animators and interpolators, settings subpages, `ui.settings.Custom` and more APIs; fixed `.plugin`/`.elyx` dependencies, confirmation dialogs and cards. ([SDK](tg://settings/extera/plugins?=plugins_install))
+- Performance: Python starts only once a plugin is installed, settings are read from a hash index, the MD3 blur is 16 times cheaper, and the client returns memory to the system in the background.
+- MD3: the chat header, pinned and bot bars and the composer are see-through, with messages blurred under them. ([Appearance](tg://settings/extera/appearance?=material_design))
+- Badges: 3D oxDesktop model, coloured role chip, everything in badge boxes is centred. ([Badges](tg://settings/extera/other?=badges))
+- Crashes: the client writes its own report to `tdata/last_crash.txt`, and the after-crash window shows the cause.
+- oxWsProxy: direct TCP uses its own data center's IPs, and the log hints at firewall or VPN issues. ([Proxy](tg://settings/proxy))
+- Chats: separate setting for quoting deleted messages, OCR for photos without captions, AI service and model choice, a double click no longer opens a link twice. ([Chats](tg://settings/extera/chats), [AI chat](tg://settings/extera/aichat?=ai_service))
+- Calls and media: fixed call states, screen-share audio, downloads and seeking.
+- Wallet: a rejected TON Connect request clears the transfer, TON addresses can be copied.
+- Install: AppImage and Linux installer, free space check, the uninstaller asks before removing user data. ([Downloads](https://github.com/nanodevmc/oxDesktop/releases))
+- Send silently by default now uses Telegram Desktop's built-in setting and resets once after updating.
+- Fixed keys for temporary DCs, FFmpeg 8.1 build with security patches and other bugs.
 
 7.4.4 (21.11.2026)
 

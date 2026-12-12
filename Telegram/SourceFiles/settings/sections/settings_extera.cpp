@@ -951,6 +951,7 @@ void PaintGesturesPreview(
 
 void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 	controller->show(Box([=](not_null<Ui::GenericBox*> box) {
+		box->setStyle(st::exteraInstallBox);
 		box->setWidth(st::boxWideWidth);
 		box->setTitle(tr::lng_oxd_badge_title());
 		box->addTopButton(st::boxTitleClose, [=] { box->closeBox(); });
@@ -1025,7 +1026,7 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 			object_ptr<Ui::FlatLabel>(
 				box,
 				tr::lng_oxd_badge_support_about(),
-				st::boxLabel),
+				st::exteraBadgeCenteredLabel),
 			style::margins(16, 2, 16, 6));
 
 		const auto card = box->addRow(
@@ -1046,26 +1047,31 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 				const QString &desc) {
 			const auto item = card->add(
 				object_ptr<Ui::VerticalLayout>(card),
-				style::margins(14, 5, 14, 5));
+				style::margins(14, 8, 14, 8));
+			const auto iconRow = item->add(
+				object_ptr<Ui::FixedHeightWidget>(item, icon->height()),
+				style::margins(0, 0, 0, 4));
+			iconRow->paintRequest() | rpl::on_next([=] {
+				auto p = QPainter(iconRow);
+				icon->paint(
+					p,
+					(iconRow->width() - icon->width()) / 2,
+					0,
+					iconRow->width(),
+					st::windowActiveTextFg->c);
+			}, iconRow->lifetime());
 			item->add(
 				object_ptr<Ui::FlatLabel>(
 					item,
 					rpl::single(title),
-					st::boxTitle),
-				style::margins(28, 0, 0, 2));
+					st::exteraBadgeCenteredTitle),
+				style::margins(0, 0, 0, 2));
 			item->add(
 				object_ptr<Ui::FlatLabel>(
 					item,
 					rpl::single(desc),
-					st::boxLabel),
-				style::margins(28, 0, 0, 0));
-			const auto iconWidget = Ui::CreateChild<Ui::RpWidget>(item);
-			iconWidget->resize(icon->width(), icon->height());
-			iconWidget->paintRequest() | rpl::on_next([=] {
-				auto p = QPainter(iconWidget);
-				icon->paint(p, 0, 0, iconWidget->width(), st::windowActiveTextFg->c);
-			}, iconWidget->lifetime());
-			iconWidget->moveToLeft(0, 2);
+					st::exteraBadgeCenteredLabel),
+				style::margins(0, 0, 0, 0));
 		};
 
 		addPerk(
@@ -1087,7 +1093,7 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 			object_ptr<Ui::FlatLabel>(
 				box,
 				rpl::single(QString()),
-				st::exteraSubtitle),
+				st::exteraBadgeCenteredSubtitle),
 			style::margins(16, 4, 16, 4));
 		nowPlayingLabel->hide();
 		const auto boxWeak = QPointer<Ui::GenericBox>(box.get());
@@ -1107,14 +1113,38 @@ void ShowBadgeInfoBox(not_null<Window::SessionController*> controller) {
 			labelWeak->show();
 		});
 
-		box->addButton(
-			isPurchased ? tr::lng_oxd_badge_details() : tr::lng_oxd_badge_buy_in_bot(),
-			[=] {
-				UrlClickHandler::Open(isPurchased
-					? u"https://t.me/oxsup_bot?start=support"_q
-					: u"https://t.me/oxsup_bot?start=buy"_q);
-			});
-		box->addButton(tr::lng_close(), [=] { box->closeBox(); });
+		// Full-width buttons, centred like the rest of the box.
+		const auto action = box->addRow(
+			object_ptr<Ui::RoundButton>(
+				box,
+				(isPurchased
+					? tr::lng_oxd_badge_details()
+					: tr::lng_oxd_badge_buy_in_bot()),
+				st::exteraInstallButton),
+			st::exteraInstallButtonMargin);
+		const auto close = box->addRow(
+			object_ptr<Ui::RoundButton>(
+				box,
+				tr::lng_close(),
+				st::exteraInstallCancel),
+			st::exteraInstallCancelMargin);
+		for (const auto button : { action, close }) {
+			button->setFullRadius(true);
+			button->setTextTransform(
+				Ui::RoundButtonTextTransform::NoTransform);
+		}
+		action->setClickedCallback([=] {
+			UrlClickHandler::Open(isPurchased
+				? u"https://t.me/oxsup_bot?start=support"_q
+				: u"https://t.me/oxsup_bot?start=buy"_q);
+		});
+		close->setClickedCallback([=] { box->closeBox(); });
+		box->widthValue() | rpl::on_next([=](int width) {
+			const auto margin = st::exteraInstallButtonMargin;
+			action->setFullWidth(width - margin.left() - margin.right());
+			const auto cancel = st::exteraInstallCancelMargin;
+			close->setFullWidth(width - cancel.left() - cancel.right());
+		}, action->lifetime());
 	}));
 }
 
