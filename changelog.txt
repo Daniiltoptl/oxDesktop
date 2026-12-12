@@ -1,6 +1,9 @@
 7.5.1 (10.12.2026)
 
 Ru:
+- Бот-режим: смена языка работает (языковые пакеты загружаются через отдельное соединение без авторизации, ботам Telegram их не отдаёт).
+- Бот-режим: скрыты пункты, недоступные ботам: создание групп и каналов, контакты, звонки, избранное, лента, кошелёк, новости, режим призрака, конфиденциальность, папки, устройства и Premium.
+- Масштаб интерфейса: Ctrl + = и Ctrl + - меняют его на 10 % и предлагают перезапуск.
 - Плагины: хук StarGiftSheet.set срабатывает при открытии окна подарка, строки из TableView.addRow (с кнопкой, например «копировать») добавляются в таблицу окна. Плагин Gift ID показывает ID подарка. Добавлены BulletinHelper.show_copied_to_clipboard и show_link_copied.
 - Плагины: рефлексия по классам Telegram для Android (getClass().getDeclaredMethods(), getSuperclass() и вся цепочка, _java_name, вложенные интерфейсы) по базе из исходников Telegram и exteraGram (10 тыс. классов). Добавлены Animator, ValueAnimator, ObjectAnimator, AnimatorSet и их слушатели, ViewTreeObserver (OnPreDrawListener, OnGlobalLayoutListener), View.OnAttachStateChangeListener, AlertDialog.OnButtonClickListener, интерполяторы (Linear, Accelerate, CubicBezierInterpolator.EASE_OUT/EASE_OUT_QUINT и др.), AccountInstance, java.util.Objects.
 - Изоляция плагинов: обычные плагины (.plugin), которым хватает хуков отправки и новых сообщений, настроек и уведомлений, теперь автоматически запускаются в песочнице ОС (AppContainer в Windows, bwrap+seccomp в Linux) без доступа к аккаунту, файлам и сети. Остальные помечены «Работает без изоляции» с причинами. Переключатель «Изолировать совместимые плагины» в настройках движка плагинов.
@@ -33,6 +36,9 @@ Ru:
 - Исправлена компиляция окна запланированной отправки и OCR-перевода; FFmpeg 8.1 закреплён на сборке официального Telegram Desktop 7.5.1 с его патчами безопасности, а ключи кэшей Windows-библиотек и Linux Docker-образа учитывают входы сборки.
 
 En:
+- Bot mode: changing the language works (language packs load over a separate unauthorized connection, Telegram does not serve them to bots).
+- Bot mode: items bots cannot use are hidden: new groups and channels, contacts, calls, saved messages, feed, wallet, news, ghost mode, privacy, folders, devices and Premium.
+- Interface scale: Ctrl + = and Ctrl + - change it by 10% and offer a restart.
 - Plugins: StarGiftSheet.set hooks run when the gift info box opens; rows from TableView.addRow (with a button such as "copy") are added to the box's table. The Gift ID plugin shows the gift ID. Added BulletinHelper.show_copied_to_clipboard and show_link_copied.
 - Plugins: reflection over Telegram for Android classes (getClass().getDeclaredMethods(), getSuperclass() and the whole chain, _java_name, nested interfaces) from a database built from the Telegram and exteraGram sources (10k classes). Added Animator, ValueAnimator, ObjectAnimator, AnimatorSet and their listeners, ViewTreeObserver (OnPreDrawListener, OnGlobalLayoutListener), View.OnAttachStateChangeListener, AlertDialog.OnButtonClickListener, interpolators (Linear, Accelerate, CubicBezierInterpolator.EASE_OUT/EASE_OUT_QUINT and more), AccountInstance, java.util.Objects.
 - Plugin isolation: ordinary plugins (.plugin) that only need send/new-message hooks, settings and notifications now run automatically in the OS sandbox (Windows AppContainer, Linux bwrap+seccomp) with no access to the account, files or network. The rest are marked "Runs without isolation" with the reasons. Toggle: "Isolate compatible plugins" in the plugin engine settings.

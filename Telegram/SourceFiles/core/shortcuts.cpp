@@ -146,6 +146,8 @@ const auto CommandByName = base::flat_map<QString, Command>{
 	{ u"archive_chat"_q                  , Command::ArchiveChat },
 	{ u"record_round"_q                  , Command::RecordRound },
 	{ u"show_admin_log"_q                , Command::ShowAdminLog },
+	{ u"interface_scale_up"_q            , Command::InterfaceScaleUp },
+	{ u"interface_scale_down"_q          , Command::InterfaceScaleDown },
 	//
 };
 
@@ -587,6 +589,10 @@ void Manager::fillDefaults() {
 	set(u"ctrl+r"_q                  , Command::RecordVoice);
 
 	set(u"ctrl+s"_q                  , Command::StashMessage);
+
+	set(u"ctrl+="_q                  , Command::InterfaceScaleUp);
+	set(u"ctrl+shift+="_q            , Command::InterfaceScaleUp);
+	set(u"ctrl+-"_q                  , Command::InterfaceScaleDown);
 
 	_defaults = keysCurrents();
 }

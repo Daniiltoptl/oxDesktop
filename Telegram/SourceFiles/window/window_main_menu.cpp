@@ -7,6 +7,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "window/window_main_menu.h"
 
+#include "extera/extera_bot_account.h"
 #include "extera/extera_changelog.h"
 #include "extera/extera_config.h"
 #include "extera/extera_feed.h"
@@ -944,7 +945,11 @@ void MainMenu::setupMenu() {
 				Info::Stories::MakeMyProfile(controller->session().user()));
 		});
 		tag("profile");
-
+	}
+	// Bot sessions (bot token login) cannot create chats, list contacts,
+	// make calls or keep saved messages; hide what would only fail.
+	const auto botAccount = Extera::BotAccount::Is(&_controller->session());
+	if (!_controller->session().supportMode() && !botAccount) {
 		SetupMenuBots(
 			_menu,
 			controller,
@@ -998,7 +1003,9 @@ void MainMenu::setupMenu() {
 			controller->showPeerHistory(controller->session().user());
 		});
 		tag("saved");
-		if (Extera::Bool(u"feed_in_menu"_q)) {
+	}
+	if (!_controller->session().supportMode()) {
+		if (!botAccount && Extera::Bool(u"feed_in_menu"_q)) {
 			const auto feed = addAction(
 				tr::lng_extera_feed(),
 				{ &st::menuIconChannel });
@@ -1045,6 +1052,8 @@ void MainMenu::setupMenu() {
 			UrlClickHandler::Open(u"tg://settings/extera/plugins"_q);
 		});
 		tag("plugins");
+	}
+	if (!_controller->session().supportMode() && !botAccount) {
 		const auto session = &controller->session();
 		addBadgedAction(
 			tr::lng_wallet_menu(),
@@ -1070,7 +1079,7 @@ void MainMenu::setupMenu() {
 			controller->openNews();
 			controller->removeLayerBlackout();
 		});
-	} else {
+	} else if (_controller->session().supportMode()) {
 		addAction(
 			tr::lng_profile_add_contact(),
 			{ &st::menuIconProfile }
@@ -1102,18 +1111,20 @@ void MainMenu::setupMenu() {
 	});
 	tag("settings");
 
-	addAction(
-		tr::lng_oxd_ghost_mode(),
-		{ &st::menuIconStealth }
-	)->toggleOn(
-		Extera::Config::Instance().boolChanges(u"ghost_mode"_q)
-	)->toggledChanges(
-	) | rpl::filter([](bool enabled) {
-		return enabled != Extera::Bool(u"ghost_mode"_q);
-	}) | rpl::on_next([](bool enabled) {
-		Extera::Config::Instance().setBool(u"ghost_mode"_q, enabled);
-	}, lifetime());
-	tag("ghost");
+	if (!botAccount) {
+		addAction(
+			tr::lng_oxd_ghost_mode(),
+			{ &st::menuIconStealth }
+		)->toggleOn(
+			Extera::Config::Instance().boolChanges(u"ghost_mode"_q)
+		)->toggledChanges(
+		) | rpl::filter([](bool enabled) {
+			return enabled != Extera::Bool(u"ghost_mode"_q);
+		}) | rpl::on_next([](bool enabled) {
+			Extera::Config::Instance().setBool(u"ghost_mode"_q, enabled);
+		}, lifetime());
+		tag("ghost");
+	}
 
 	addAction(
 		tr::lng_extera_streamer_mode(),

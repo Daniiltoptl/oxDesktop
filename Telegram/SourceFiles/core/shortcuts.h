@@ -90,6 +90,9 @@ enum class Command {
 
 	ShowAdminLog,
 
+	InterfaceScaleUp,
+	InterfaceScaleDown,
+
 	SupportReloadTemplates,
 	SupportToggleMuted,
 	SupportScrollToCurrent,

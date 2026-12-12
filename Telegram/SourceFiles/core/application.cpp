@@ -109,6 +109,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "storage/storage_databases.h"
 #include "storage/storage_folder_archive.h"
 #include "storage/localstorage.h"
+#include "settings.h"
 #include "payments/payments_checkout_process.h"
 #include "tgw/tgw_runtime.h"
 #include "export/export_manager.h"
@@ -2389,6 +2390,41 @@ void Application::startShortcuts() {
 				return true;
 			}
 			return false;
+		});
+		// Interface scale needs a restart: the new value is saved at
+		// once, so repeated presses add up, and a restart is offered.
+		const auto changeScale = [=](int delta) {
+			const auto window = activeWindow();
+			if (!window) {
+				return false;
+			}
+			const auto ratio = style::DevicePixelRatio();
+			const auto current = cEvalScale(cConfigScale());
+			const auto next = std::clamp(
+				current + delta,
+				style::kScaleMin,
+				style::MaxScaleForRatio(ratio));
+			if (next != current) {
+				cSetConfigScale(next);
+				Local::writeSettings();
+			}
+			const auto shown = Platform::IsMac() ? next : (next * ratio);
+			window->show(Ui::MakeConfirmBox({
+				.text = tr::lng_oxd_scale_restart(
+					tr::now,
+					lt_percent,
+					QString::number(shown) + '%'),
+				.confirmed = [] { Restart(); },
+				.confirmText = tr::lng_settings_restart_now(),
+				.cancelText = tr::lng_oxd_scale_later(),
+			}), Ui::LayerOption::CloseOther);
+			return true;
+		};
+		request->check(Command::InterfaceScaleUp) && request->handle([=] {
+			return changeScale(10);
+		});
+		request->check(Command::InterfaceScaleDown) && request->handle([=] {
+			return changeScale(-10);
 		});
 		request->check(Command::Minimize) && request->handle([=] {
 			return minimizeActiveWindow();
