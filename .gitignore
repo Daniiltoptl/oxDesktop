@@ -81,8 +81,6 @@ bin/
 /scripts/
 PROJECT_STATE.md
 CHANGELOG_POST.md
-docs/tiktok
-docs/tiktok/*
 
 builds/
 BUILD_LOG.md
@@ -92,9 +90,6 @@ BUILD_LOG.md
 .agents/*
 .codex-attachments/
 *.personal.md
-TODO.md
-TEST_READY.md
-TEST_INFRA.md
 scratch/
 scratch/*
 
@@ -103,14 +98,22 @@ scratch/*
 *.bak
 /ocr_runtime/
 *.bak.*
+/Telegram/SourceFiles/extera/rust/ox_ws_proxy_v2/target/
+/*.patch
 
-# The Telegram bot is an independent private repository deployed to the VPS.
+
+# The oxDesktop official bot. NOT Open-source
 /bot/
 
 # Open-source projects
-/exteragram/
+# github.com/ExteraSquad/ExteraGram
+/exteragram/ 
+# github.com/AyuGram/AyuGramDesktop
 /ayugramdesktop/
-/ElyxPlugins/
+# github.com/Flowseal/tg-ws-proxy
 /tg-ws-proxy-upstream/
-/Telegram/SourceFiles/extera/rust/ox_ws_proxy_v2/target/
-/*.patch
+
+# Github Actions artefacts
+/oxDesktop-windows-installer
+/oxDesktop-windows-portable
+/oxWsProxy-windows-x64

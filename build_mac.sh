@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# System macOS isn't supported
+
 # oxDesktop macOS Native Build & Validation Script with Compiler Cache
 set -eo pipefail
 
