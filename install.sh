@@ -282,62 +282,109 @@ if [ "$IS_LINUX" = 1 ]; then
 	mkdir -p "$TMP/unpack"
 	tar -xzf "$PKG_FILE" -C "$TMP/unpack"
 
-	APP_SRC=""
-	if [ -x "$TMP/unpack/oxDesktop/oxDesktop" ]; then
-		APP_SRC="$TMP/unpack/oxDesktop"
-	elif [ -x "$TMP/unpack/exDesktop/exDesktop" ]; then
-		APP_SRC="$TMP/unpack/exDesktop"
-	else
-		# Search binary in unpacked tree
-		APP_SRC="$(dirname "$(find "$TMP/unpack" -type f -name "*Desktop" -perm -111 | head -n 1)")"
-	fi
+	APP_BIN_SRC="$(find "$TMP/unpack" -type f \( -name oxDesktop-bin -o -name oxDesktop -o -name exDesktop \) -perm /111 -print | head -n 1)"
+	[ -n "$APP_BIN_SRC" ] && [ -s "$APP_BIN_SRC" ] \
+		|| log_fail "Package archive is damaged or missing binary" "Архив повреждён или не содержит исполняемого файла"
+	APP_SRC="$(dirname "$APP_BIN_SRC")"
+	APP_NAME=""
+	for _bin in oxDesktop-bin oxDesktop exDesktop; do
+		_candidate="$APP_SRC/$_bin"
+		if [ -f "$_candidate" ] && [ ! -L "$_candidate" ] && [ -s "$_candidate" ] && [ -x "$_candidate" ]; then
+			if head -c 2 "$_candidate" | grep -q '^#!'; then
+				continue
+			fi
+			APP_NAME="$_bin"
+			break
+		fi
+	done
+	[ -n "$APP_NAME" ] || log_fail "Client binary missing from package" "В пакете нет исполняемого файла клиента"
 
-	[ -n "$APP_SRC" ] || log_fail "Package archive is damaged or missing binary" "Архив повреждён или не содержит исполняемого файла"
-	
-	# Never erase an arbitrary --prefix (or a user's extra files in an old app
-	# directory). Keep the previous installation in a sibling backup.
-	BACKUP_DIR=""
+	case "$PREFIX" in
+		/*) ;;
+		*) PREFIX="$PWD/$PREFIX" ;;
+	esac
+	PREFIX="${PREFIX%/}"
+	case "$PREFIX" in
+		""|*/.|*/..) log_fail "Invalid install path" "Недопустимый путь установки" ;;
+	esac
+	mkdir -p "$(dirname "$PREFIX")"
+	PARENT="$(CDPATH= cd -- "$(dirname "$PREFIX")" && pwd -P)"
+	PREFIX="$PARENT/$(basename "$PREFIX")"
+	if printf '%s' "$PREFIX$HOME" | LC_ALL=C grep -q '[[:cntrl:]]' || [ "$(printf '%s' "$PREFIX$HOME" | wc -l)" -gt 0 ]; then
+		log_fail "Invalid install path" "Недопустимый путь установки"
+	fi
+	[ "$PREFIX" != "$(CDPATH= cd -- "$HOME" && pwd -P)" ] \
+		|| log_fail "Cannot replace your home directory" "Нельзя заменять домашний каталог"
 	if [ -e "$PREFIX" ] || [ -L "$PREFIX" ]; then
-		[ ! -L "$PREFIX" ] && [ -d "$PREFIX" ] \
-			|| log_fail "Install path is not a regular directory: $PREFIX" "Путь установки не является обычным каталогом: $PREFIX"
-		[ -f "$PREFIX/version.txt" ] \
+		[ ! -L "$PREFIX" ] && [ -d "$PREFIX" ] && [ -f "$PREFIX/version.txt" ] \
 			&& { [ -x "$PREFIX/oxDesktop" ] || [ -x "$PREFIX/oxDesktop-bin" ] || [ -x "$PREFIX/exDesktop" ]; } \
 			|| log_fail "Install path is not managed by oxDesktop: $PREFIX" "Каталог установки не принадлежит oxDesktop: $PREFIX"
-		BACKUP_DIR="$(mktemp -d "$(dirname "$PREFIX")/.oxDesktop-backup.XXXXXXXX")"
-		mv "$PREFIX" "$BACKUP_DIR/app"
-	fi
-	mkdir -p "$(dirname "$PREFIX")"
-	if ! mv "$APP_SRC" "$PREFIX"; then
-		if [ -n "$BACKUP_DIR" ]; then
-			mv "$BACKUP_DIR/app" "$PREFIX"
-			rmdir "$BACKUP_DIR"
-		fi
-		log_fail "Failed to install application" "Не удалось установить приложение"
-	fi
-	if [ -n "$BACKUP_DIR" ]; then
-		log_step "Previous installation saved in $BACKUP_DIR/app" "Предыдущая установка сохранена в $BACKUP_DIR/app"
 	fi
 
-	# Move any siblings of the app directory that came in the archive
-	# (e.g. ocr/). Otherwise they stay in $TMP and are wiped by the EXIT trap.
-	if [ -d "$TMP/unpack" ]; then
-		for _sib in "$TMP/unpack"/* "$TMP/unpack"/.[!.]*; do
-			[ -e "$_sib" ] || continue
-			_name="$(basename "$_sib")"
-			if [ -e "$PREFIX/$_name" ]; then
-				# Collision: merge directories, otherwise skip
-				if [ -d "$_sib" ] && [ -d "$PREFIX/$_name" ]; then
-					cp -a "$_sib/." "$PREFIX/$_name/"
-					rm -rf "$_sib"
+	# Prepare everything on the target volume before moving a working installation.
+	INSTALL_DIR="$PREFIX"
+	STAGE="$(mktemp -d "$PARENT/.oxDesktop-stage.XXXXXXXX")"
+	PREFIX="$STAGE/new"
+	COMMITTED=0
+	cleanup_linux() {
+		result=$?
+		trap - EXIT INT TERM
+		set +e
+		for _slot in icon mime desktop launcher; do
+			[ -f "$STAGE/$_slot" ] || continue
+			_work="$(cat "$STAGE/$_slot")"
+			[ -n "$_work" ] && [ -f "$_work/dest" ] || continue
+			_dest="$(cat "$_work/dest")"
+			[ -n "$_dest" ] || continue
+			if [ "$COMMITTED" = 0 ]; then
+				if [ -f "$_work/old" ]; then
+					if [ ! "$_work/old" -ef "$_dest" ] && ! mv -T "$_work/old" "$_dest"; then
+						printf 'Restore %s from %s\n' "$_dest" "$_work/old" >&2
+						continue
+					fi
+				elif [ -f "$_work/created" ] && [ ! -e "$_work/new" ]; then
+					rm -f "$_dest"
 				fi
-			else
-				mv "$_sib" "$PREFIX/"
 			fi
+			rm -f "$_work/old" "$_work/new" "$_work/created" "$_work/dest" "$STAGE/$_slot"
+			rmdir "$_work"
 		done
+		if [ "$COMMITTED" = 0 ]; then
+			if [ -d "$STAGE/previous" ]; then
+				if [ ! -d "$STAGE/new" ] && [ -d "$INSTALL_DIR" ]; then
+					mv -T "$INSTALL_DIR" "$STAGE/new"
+				fi
+				if ! mv -T "$STAGE/previous" "$INSTALL_DIR"; then
+					printf 'Restore the previous installation from %s\n' "$STAGE/previous" >&2
+				fi
+			elif [ ! -d "$STAGE/new" ] && [ -f "$STAGE/publishing" ]; then
+				mv -T "$INSTALL_DIR" "$STAGE/new"
+			fi
+		fi
+		rm -rf "$STAGE/new" "$TMP"
+		rm -f "$STAGE/publishing"
+		rmdir "$STAGE" 2>/dev/null || true
+		exit "$result"
+	}
+	trap cleanup_linux EXIT
+	trap 'exit 1' INT TERM
+	mv "$APP_SRC" "$PREFIX"
+	if [ -d "$TMP/unpack/ocr" ] && [ ! -e "$PREFIX/ocr" ]; then
+		mv "$TMP/unpack/ocr" "$PREFIX/ocr"
 	fi
-	
+	for _dir in tdata profiles old_logs TelegramForcePortable; do
+		if [ -d "$INSTALL_DIR/$_dir" ] && [ ! -L "$INSTALL_DIR/$_dir" ]; then
+			[ ! -e "$PREFIX/$_dir" ] && [ ! -L "$PREFIX/$_dir" ] \
+				|| log_fail "Package conflicts with user data" "Конфликт пакета с данными пользователя"
+			cp -a "$INSTALL_DIR/$_dir" "$PREFIX/$_dir"
+		fi
+	done
+
 	# Persist version for future upgrade checks (no GUI invocation needed)
-	NEW_VER="$(printf '%s\n' "$FILENAME" | grep -oE '[0-9]+(\.[0-9]+)+' | head -n 1 || true)"
+	NEW_VER="${FILENAME#oxDesktop-linux-x64.}"
+	NEW_VER="${NEW_VER%.tar.gz}"
+	[ ! -L "$PREFIX/version.txt" ] && [ ! -L "$PREFIX/lib" ] \
+		|| log_fail "Package contains an unsafe link" "Недопустимая ссылка в пакете"
 	[ -n "$NEW_VER" ] || NEW_VER="unknown"
 	printf '%s\n' "$NEW_VER" > "$PREFIX/version.txt"
 	
@@ -399,26 +446,21 @@ if [ "$IS_LINUX" = 1 ]; then
 	fi
 	# --- end OpenSSL 1.1 compatibility ---
 	
-	# Determine the real executable (packaged wrapper or raw binary)
-	APP_BIN="$PREFIX/oxDesktop-bin"
-	[ -x "$APP_BIN" ] || APP_BIN="$PREFIX/oxDesktop"
-	[ -x "$APP_BIN" ] || APP_BIN="$PREFIX/exDesktop"
-	[ -x "$APP_BIN" ] || log_fail "Executable not found in $PREFIX" "Исполняемый файл не найден в $PREFIX"
-
-	# Generate a self-contained launcher in ~/.local/bin
+	# Stage launchers first. Use a quoted literal so a custom prefix stays data.
 	mkdir -p "$HOME/.local/bin"
 	LAUNCHER="$HOME/.local/bin/oxdesktop"
-	cat > "$LAUNCHER" <<EOF
+	QUOTED_PREFIX="$(printf '%s' "$INSTALL_DIR" | sed "s/'/'\\\\''/g")"
+	cat > "$TMP/launcher" <<EOF
 #!/bin/sh
-APP="$PREFIX"
+APP='$QUOTED_PREFIX'
 export LD_LIBRARY_PATH="\$APP/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
 if [ -d "\$APP/python311" ]; then
 	export PYTHONHOME="\$APP/python311"
 fi
-exec "$APP_BIN" "\$@"
+exec "\$APP/$APP_NAME" "\$@"
 EOF
-	chmod +x "$LAUNCHER"
-	BIN_PATH="$LAUNCHER"
+	chmod +x "$TMP/launcher"
+	BIN_PATH="$(printf '%s' "$LAUNCHER" | sed 's/["$`\\]/\\&/g; s/\\/\\\\/g; s/%/%%/g')"
 
 	# Desktop entry and MIME integration
 	APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
@@ -429,10 +471,10 @@ EOF
 	ICON_SRC="$PREFIX/oxDesktop.png"
 	[ -f "$ICON_SRC" ] || ICON_SRC="$PREFIX/exDesktop.png"
 	if [ -f "$ICON_SRC" ]; then
-		cp -f "$ICON_SRC" "$ICONS_DIR/oxdesktop.png"
+		cp -f "$ICON_SRC" "$TMP/oxdesktop.png"
 	fi
 
-	cat > "$APPS_DIR/oxdesktop.desktop" <<EOF
+	cat > "$TMP/oxdesktop.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=oxDesktop
@@ -445,7 +487,7 @@ MimeType=x-scheme-handler/tg;application/x-oxdesktop-plugin;
 StartupWMClass=oxDesktop
 EOF
 
-	cat > "$MIME_DIR/oxdesktop-plugin.xml" <<EOF
+	cat > "$TMP/oxdesktop-plugin.xml" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-oxdesktop-plugin">
@@ -454,6 +496,47 @@ EOF
   </mime-type>
 </mime-info>
 EOF
+
+	publish_file() {
+		_source="$1"
+		_dest="$2"
+		_slot="$3"
+		if [ -L "$_dest" ] || { [ -e "$_dest" ] && [ ! -f "$_dest" ]; }; then
+			log_fail "Cannot replace $_dest" "Не удалось заменить $_dest"
+		fi
+		_work="$(mktemp -d "$(dirname "$_dest")/.oxDesktop.XXXXXXXX")"
+		printf '%s\n' "$_work" > "$STAGE/$_slot"
+		printf '%s\n' "$_dest" > "$_work/dest"
+		cp -p "$_source" "$_work/new"
+		if [ -e "$_dest" ]; then
+			ln "$_dest" "$_work/old"
+		else
+			touch "$_work/created"
+		fi
+		mv -T "$_work/new" "$_dest"
+	}
+
+	if [ -e "$INSTALL_DIR" ]; then
+		mv -T "$INSTALL_DIR" "$STAGE/previous"
+	fi
+	touch "$STAGE/publishing"
+	mv -T "$PREFIX" "$INSTALL_DIR"
+	PREFIX="$INSTALL_DIR"
+	publish_file "$TMP/launcher" "$LAUNCHER" launcher
+	publish_file "$TMP/oxdesktop.desktop" "$APPS_DIR/oxdesktop.desktop" desktop
+	publish_file "$TMP/oxdesktop-plugin.xml" "$MIME_DIR/oxdesktop-plugin.xml" mime
+	if [ -f "$TMP/oxdesktop.png" ]; then
+		publish_file "$TMP/oxdesktop.png" "$ICONS_DIR/oxdesktop.png" icon
+	fi
+	BACKUP_DIR=""
+	if [ -d "$STAGE/previous" ]; then
+		BACKUP_DIR="$(mktemp -d "$PARENT/.oxDesktop-backup.XXXXXXXX")"
+		mv -T "$STAGE/previous" "$BACKUP_DIR/app"
+	fi
+	COMMITTED=1
+	if [ -n "$BACKUP_DIR" ]; then
+		log_step "Previous installation saved in $BACKUP_DIR/app" "Предыдущая установка сохранена в $BACKUP_DIR/app"
+	fi
 
 	command -v update-mime-database >/dev/null 2>&1 && update-mime-database "${XDG_DATA_HOME:-$HOME/.local/share}/mime" >/dev/null 2>&1 || true
 	command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS_DIR" >/dev/null 2>&1 || true

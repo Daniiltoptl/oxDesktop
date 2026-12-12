@@ -145,6 +145,9 @@
 "lng_extera_exported" = "Ajustes exportados.";
 "lng_extera_imported" = "Ajustes importados.";
 "lng_extera_import_failed" = "El archivo no contiene la configuración de oxDesktop.";
+"lng_extera_backup_about" = "Solo se transfieren las preferencias de apariencia, chats y reproducción. Las cuentas, las claves de API y los ajustes del proxy y los complementos se quedan en este dispositivo.";
+"lng_extera_import_confirm" = "¿Aplicar los ajustes del archivo? Se reemplazarán los ajustes correspondientes. Algunos cambios requieren reiniciar oxDesktop.";
+"lng_extera_backup_write_failed" = "No se pudieron guardar los ajustes. Comprueba los permisos de escritura y el espacio disponible.";
 "lng_extera_ai_chat" = "Chat IA";
 "lng_extera_ai_model" = "Modelo de chat de IA";
 "lng_extera_ai_about" = "El chat de IA utiliza tu propia clave de Google AI Studio. Los mensajes se envían a Google.";

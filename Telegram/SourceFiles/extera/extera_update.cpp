@@ -8,6 +8,7 @@
 #include <QtCore/QCryptographicHash>
 #include <QtCore/QDir>
 #include <QtCore/QFile>
+#include <QtCore/QSaveFile>
 #include <QtCore/QJsonArray>
 #include <QtCore/QProcess>
 
@@ -53,7 +54,9 @@ struct State {
 	QString url;
 	QString assetUrl;
 	QString assetName;
+	QString assetDigest;
 	QString downloaded;
+	QByteArray downloadedHash;
 	bool downloading = false;
 	bool installAfterDownload = false;
 	std::unique_ptr<base::Timer> timer;
@@ -120,6 +123,7 @@ void RunInstaller(const QString &path) {
 	const auto started = QProcess::startDetached(path, {
 		u"/SILENT"_q,
 		u"/DIR="_q + QCoreApplication::applicationDirPath(),
+		u"/WAITPID="_q + QString::number(QCoreApplication::applicationPid()),
 		u"/SUPPRESSMSGBOXES"_q,
 		u"/NORESTART"_q,
 		u"/CLOSEAPPLICATIONS"_q,
@@ -130,21 +134,33 @@ void RunInstaller(const QString &path) {
 	}
 }
 
-void Download(bool install) {
+void Download(bool confirmed) {
 	auto &state = Instance();
 	if (!Installed() || state.assetUrl.isEmpty() || state.assetName.isEmpty()) {
 		return;
 	}
-	state.installAfterDownload = state.installAfterDownload || install;
 	if (!state.downloaded.isEmpty() && QFile::exists(state.downloaded)) {
-		if (state.installAfterDownload) {
-			RunInstaller(state.downloaded);
+		if (!confirmed && Extera::Int(u"auto_update"_q) != 0) {
+			return;
 		}
-		return;
-	} else if (state.downloading) {
+		auto cached = QFile(state.downloaded);
+		auto hash = QCryptographicHash(QCryptographicHash::Sha256);
+		if (cached.open(QIODevice::ReadOnly)
+			&& hash.addData(&cached)
+			&& hash.result() == state.downloadedHash) {
+			RunInstaller(state.downloaded);
+			return;
+		}
+		state.downloaded.clear();
+	}
+	if (state.downloading) {
+		state.installAfterDownload |= confirmed;
 		return;
 	}
+	state.installAfterDownload = confirmed;
 	state.downloading = true;
+	const auto assetUrl = state.assetUrl;
+	const auto assetDigest = state.assetDigest;
 	if (!state.manager) {
 		state.manager = new QNetworkAccessManager(qApp);
 		state.manager->setProxy(QNetworkProxy(QNetworkProxy::NoProxy));
@@ -159,24 +175,35 @@ void Download(bool install) {
 		reply->deleteLater();
 		auto &state = Instance();
 		state.downloading = false;
+		const auto confirmed = state.installAfterDownload;
+		state.installAfterDownload = false;
+		if (state.assetUrl != assetUrl || state.assetDigest != assetDigest) {
+			if (state.available.current() && (confirmed || Extera::Int(u"auto_update"_q) <= 1)) {
+				Download(confirmed);
+			}
+			return;
+		}
 		if (reply->error() != QNetworkReply::NoError) {
 			return;
 		}
 		const auto bytes = reply->readAll();
-		if (bytes.size() < 1024) {
+		const auto hash = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
+		if (bytes.size() < 1024 || (!assetDigest.isEmpty()
+				&& assetDigest != u"sha256:"_q + QString::fromLatin1(hash.toHex()))) {
 			return;
 		}
 		const auto folder = QDir::tempPath() + u"/oxDesktop/update"_q;
 		QDir().mkpath(folder);
 		const auto path = folder + '/' + state.assetName;
-		auto file = QFile(path);
-		if (!file.open(QIODevice::WriteOnly)) {
+		auto file = QSaveFile(path);
+		if (!file.open(QIODevice::WriteOnly)
+			|| file.write(bytes) != bytes.size()
+			|| !file.commit()) {
 			return;
 		}
-		file.write(bytes);
-		file.close();
 		state.downloaded = path;
-		if (state.installAfterDownload) {
+		state.downloadedHash = hash;
+		if (confirmed || Extera::Int(u"auto_update"_q) == 0) {
 			RunInstaller(path);
 		}
 	});
@@ -285,6 +312,9 @@ void Check(Fn<void(CheckResult)> done = nullptr) {
 		state.version = tag;
 		state.changelog = object.value(u"body"_q).toString();
 		state.url = object.value(u"html_url"_q).toString();
+		const auto oldUrl = state.assetUrl;
+		const auto oldDigest = state.assetDigest;
+		state.assetDigest = QString();
 		state.assetUrl = QString();
 		state.assetName = QString();
 		auto proxyAssetUrl = QString();
@@ -294,9 +324,13 @@ void Check(Fn<void(CheckResult)> done = nullptr) {
 			const auto info = asset.toObject();
 			const auto name = info.value(u"name"_q).toString();
 #if defined Q_OS_WIN
+			if (name.contains('/') || name.contains('\\') || name.contains(':')) {
+				continue;
+			}
 			if (name.contains(u"setup"_q, Qt::CaseInsensitive)
 				&& name.endsWith(u".exe"_q)) {
 				state.assetName = name;
+				state.assetDigest = info.value(u"digest"_q).toString();
 				state.assetUrl = info.value(
 					u"browser_download_url"_q).toString();
 			} else if (name.startsWith(u"oxWsProxy"_q, Qt::CaseInsensitive) && name.endsWith(u".exe"_q)) {
@@ -324,6 +358,10 @@ void Check(Fn<void(CheckResult)> done = nullptr) {
 			}
 #endif
 		}
+		if (state.assetUrl != oldUrl || state.assetDigest != oldDigest) {
+			state.downloaded.clear();
+			state.installAfterDownload = false;
+		}
 		const auto remoteVer = Parse(tag);
 		const auto currentVer = Current();
 		const auto appVer = Parse(QString::fromLatin1(APP_VERSION));
@@ -336,7 +374,7 @@ void Check(Fn<void(CheckResult)> done = nullptr) {
 		if (state.available.current()) {
 			const auto mode = Extera::Int(u"auto_update"_q);
 			if (mode == 0 || mode == 1) {
-				Download(mode == 0);
+				Download(false);
 			}
 		}
 		if (done) {

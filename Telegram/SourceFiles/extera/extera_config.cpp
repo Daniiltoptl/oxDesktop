@@ -1,5 +1,6 @@
 #include "extera/extera_config.h"
 
+#include <QtCore/QCoreApplication>
 #include <QtCore/QJsonDocument>
 #include <QtCore/QFile>
 #include <QtCore/QSaveFile>
@@ -221,6 +222,125 @@ constexpr auto kSaveDelay = crl::time(1000);
 	return result;
 }
 
+// Only explicitly portable preferences belong in a file users may share.
+struct PortableOption {
+	QString key;
+	int min = 0;
+	int max = 0;
+	int step = 1;
+
+	[[nodiscard]] bool accepts(const QJsonValue &value) const {
+		if (key == u"video_seek_step"_q) {
+			const auto seconds = value.toInt();
+			return seconds == 5 || seconds == 10 || seconds == 15 || seconds == 30;
+		}
+		if (!max) {
+			return value.isBool();
+		}
+		const auto number = value.toInt(-1);
+		return number >= min && number <= max && (number - min) % step == 0;
+	}
+};
+
+const PortableOption kPortableOptions[] = {
+	{ u"disable_number_rounding"_q },
+	{ u"time_with_seconds"_q },
+	{ u"filter_zalgo"_q },
+	{ u"relative_last_seen"_q },
+	{ u"lastseen_local"_q },
+	{ u"monet_colors"_q },
+	{ u"hide_archive"_q },
+	{ u"avatar_corners"_q, 0, 28 },
+	{ u"single_corner_radius"_q },
+	{ u"hide_status"_q },
+	{ u"hide_stories"_q },
+	{ u"sender_mini_avatars"_q },
+	{ u"folder_title_style"_q, 0, 2 },
+	{ u"folder_counter"_q, 0, 1 },
+	{ u"folder_unmuted_only"_q },
+	{ u"hide_all_chats"_q },
+	{ u"feed_in_menu"_q },
+	{ u"feed_wide_posts"_q },
+	{ u"wide_posts_group"_q },
+	{ u"feed_unread_counter"_q },
+	{ u"ox_md3_chats"_q },
+	{ u"ox_md3_glow"_q },
+	{ u"sticker_size"_q, 4, 20 },
+	{ u"sticker_time"_q, 0, 2 },
+	{ u"unlimited_recent_stickers"_q },
+	{ u"hide_reactions_private"_q },
+	{ u"hide_reactions_groups"_q },
+	{ u"hide_reactions_channels"_q },
+	{ u"double_click_incoming"_q, 0, 5 },
+	{ u"double_click_outgoing"_q, 0, 5 },
+	{ u"disable_greeting_sticker"_q },
+	{ u"disable_markdown"_q },
+	{ u"comma_after_mention"_q },
+	{ u"hide_copy_toast"_q },
+	{ u"chars_counter"_q },
+	{ u"select_service"_q },
+	{ u"name_accent"_q },
+	{ u"inline_math"_q },
+	{ u"remove_message_tail"_q },
+	{ u"edited_icon"_q },
+	{ u"online_indicator"_q },
+	{ u"forward_count"_q },
+	{ u"hide_share_button"_q },
+	{ u"menu_copy_photo"_q },
+	{ u"menu_save"_q },
+	{ u"menu_repeat"_q },
+	{ u"menu_quick_row"_q },
+	{ u"menu_history"_q },
+	{ u"menu_details"_q },
+	{ u"menu_clean_link"_q },
+	{ u"show_report_button"_q },
+	{ u"video_seek_step"_q },
+	{ u"pause_on_minimize_video"_q },
+	{ u"pause_on_minimize_voice"_q },
+	{ u"pause_on_minimize_round"_q },
+	{ u"md3_switches"_q },
+	{ u"md3_sliders"_q },
+	{ u"material_design"_q },
+	{ u"custom_chat_themes"_q },
+	{ u"bottom_button"_q, 0, 2 },
+	{ u"wide_posts"_q },
+	{ u"mini_player_always_on_top"_q },
+	{ u"mini_player_compact"_q },
+	{ u"gapless_playback"_q },
+	{ u"lyrics_quote_card"_q },
+	{ u"hud_quick_switcher"_q },
+	{ u"audio_looper_enabled"_q },
+	{ u"pitch_preserved_speed"_q },
+	{ u"deleted_opacity"_q, 0, 80, 10 },
+	{ u"amoled_pure_black"_q },
+};
+
+[[nodiscard]] QJsonObject ReadBackup(const QByteArray &data) {
+	if (data.size() > Config::kMaxBackupBytes) {
+		return {};
+	}
+	const auto root = QJsonDocument::fromJson(data).object();
+	auto values = root;
+	if (root.contains(u"format"_q)) {
+		if (root.value(u"format"_q).toString() != u"oxDesktop-settings"_q
+			|| root.value(u"version"_q).toInt() != 1) {
+			return {};
+		}
+		values = root.value(u"settings"_q).toObject();
+	}
+	auto result = QJsonObject();
+	for (const auto &option : kPortableOptions) {
+		const auto value = values.value(option.key);
+		if (!value.isUndefined()) {
+			if (!option.accepts(value)) {
+				return {};
+			}
+			result.insert(option.key, value);
+		}
+	}
+	return result;
+}
+
 } // namespace
 
 Config &Config::Instance() {
@@ -254,16 +374,53 @@ void Config::load() {
 	_loaded = true;
 	_values = Defaults();
 	auto file = QFile(path());
-	if (!file.open(QIODevice::ReadOnly)) {
-		return;
-	}
-	const auto document = QJsonDocument::fromJson(file.readAll());
-	if (document.isObject()) {
+	const auto existing = file.exists();
+	if (existing) {
+		if (!file.open(QIODevice::ReadOnly)) {
+			return;
+		}
+		const auto document = QJsonDocument::fromJson(file.readAll());
+		file.close();
+		if (!document.isObject()) {
+			return;
+		}
 		const auto loaded = document.object();
 		for (auto i = loaded.constBegin(); i != loaded.constEnd(); ++i) {
 			_values.insert(i.key(), i.value());
 		}
 	}
+#if defined Q_OS_WIN || defined Q_OS_LINUX
+#ifdef Q_OS_WIN
+	const auto installDir = QCoreApplication::applicationDirPath();
+#else
+	const auto image = qEnvironmentVariable("APPIMAGE");
+	const auto installDir = QDir::isAbsolutePath(image)
+		? QFileInfo(image).absolutePath()
+		: QString();
+#endif
+	auto components = QFile(QDir(installDir).filePath(u"ox-components.ini"_q));
+	if (!installDir.isEmpty() && components.open(QIODevice::ReadOnly)) {
+		const auto choices = components.read(8).trimmed();
+		const auto marker = u"installer_components"_q;
+		const auto previous = _values.value(marker).toString().toLatin1();
+		if (choices.size() == 3 && choices != previous
+			&& choices.count('0') + choices.count('1') == 3) {
+			const auto apply = [&](int index, const QString &key) {
+				const auto enabled = choices[index] == '1';
+				if (!existing || (previous.size() == 3
+						? previous[index] != choices[index]
+						: !enabled)) {
+					_values.insert(key, enabled);
+				}
+			};
+			apply(0, u"ocr_enabled"_q);
+			apply(1, u"plugins_enabled"_q);
+			apply(2, u"ws_proxy_auto"_q);
+			_values.insert(marker, QString::fromLatin1(choices));
+			saveNow();
+		}
+	}
+#endif
 	_index.clear();
 	_index.reserve(_values.size());
 	for (auto i = _values.constBegin(); i != _values.constEnd(); ++i) {
@@ -365,22 +522,63 @@ rpl::producer<QString> Config::changes() const {
 	return _changes.events();
 }
 
-QByteArray Config::exportJson() const {
-	const_cast<Config*>(this)->load();
-	return QJsonDocument(_values).toJson(QJsonDocument::Indented);
+bool Config::exportToFile(const QString &destination) const {
+	const auto target = QFileInfo(destination);
+	const auto config = QFileInfo(path());
+	if (destination.isEmpty()
+		|| target.absoluteFilePath() == config.absoluteFilePath()
+		|| (config.exists() && target == config)) {
+		return false;
+	}
+	auto settings = QJsonObject();
+	for (const auto &option : kPortableOptions) {
+		const auto current = value(option.key);
+		if (option.accepts(current)) {
+			settings.insert(option.key, current);
+		}
+	}
+	const auto data = QJsonDocument(QJsonObject{
+		{ u"format"_q, u"oxDesktop-settings"_q },
+		{ u"version"_q, 1 },
+		{ u"settings"_q, settings },
+	}).toJson(QJsonDocument::Indented);
+	auto file = QSaveFile(destination);
+	return file.open(QIODevice::WriteOnly)
+		&& file.write(data) == data.size()
+		&& file.commit();
+}
+
+bool Config::CanImportJson(const QByteArray &data) {
+	return !ReadBackup(data).isEmpty();
 }
 
 bool Config::importJson(const QByteArray &data) {
-	const auto document = QJsonDocument::fromJson(data);
-	if (!document.isObject()) {
+	const auto imported = ReadBackup(data);
+	if (imported.isEmpty()) {
 		return false;
 	}
 	load();
-	const auto imported = document.object();
-	for (auto i = imported.begin(); i != imported.end(); ++i) {
-		if (Defaults().contains(i.key())) {
-			set(i.key(), i.value());
+	const auto previous = _values;
+	auto changed = QStringList();
+	for (auto i = imported.constBegin(); i != imported.constEnd(); ++i) {
+		if (value(i.key()) != i.value()) {
+			_values.insert(i.key(), i.value());
+			changed.push_back(i.key());
 		}
+	}
+	if (changed.isEmpty()) {
+		return true;
+	}
+	if (!saveNow()) {
+		_values = previous;
+		_saveTimer.callOnce(kSaveDelay);
+		return false;
+	}
+	for (const auto &key : changed) {
+		_index.insert(key, _values.value(key));
+	}
+	for (const auto &key : changed) {
+		_changes.fire_copy(key);
 	}
 	return true;
 }
@@ -389,6 +587,9 @@ void Config::reset() {
 	load();
 	const auto keys = _values.keys();
 	for (const auto &key : keys) {
+		if (key == u"installer_components"_q) {
+			continue;
+		}
 		set(key, Defaults().value(key));
 	}
 }

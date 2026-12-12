@@ -372,9 +372,16 @@ $tempDir = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), [System.Gu
 New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
 
 try {
+    if ($asset.name -match '[\\/:]') { throw "Invalid release asset name." }
     $outPath = Join-Path $tempDir $asset.name
     Write-Step "Загрузка $($asset.name)..." "Downloading $($asset.name)..."
     Download-File $asset.browser_download_url $outPath
+    if ($asset.digest) {
+        $digest = (Get-FileHash -LiteralPath $outPath -Algorithm SHA256).Hash
+        if ("sha256:$digest" -ne $asset.digest) {
+            throw "Downloaded file does not match the SHA-256 digest published for this release."
+        }
+    }
 
     if ($Portable) {
         $candidateDir = if ($Prefix) { $Prefix } else { Join-Path $env:LOCALAPPDATA "oxDesktop" }
@@ -399,17 +406,24 @@ try {
             $extractSubDir = Join-Path $tempDir "extracted"
             Expand-Archive -Path $outPath -DestinationPath $extractSubDir -Force
             $foundExe = Get-ChildItem -Path $extractSubDir -Filter "*.exe" -Recurse | Select-Object -First 1
-            if ($foundExe) {
-                $installerPath = $foundExe.FullName
-            }
+            if (-not $foundExe) { throw "Windows setup executable missing from the release archive." }
+            $installerPath = $foundExe.FullName
         }
 
         Write-Step "Запуск тихого установщика Windows..." "Launching Windows silent installer..."
-        $proc = Start-Process -FilePath $installerPath -ArgumentList "/SILENT", "/NORESTART", "/SP-" -Wait -PassThru
+        $setupArgs = @("/SILENT", "/NORESTART", "/SP-")
+        if ($Prefix) {
+            $destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Prefix)
+            if ($destination.TrimEnd('\', '/') -eq [IO.Path]::GetPathRoot($destination).TrimEnd('\', '/') -or $destination.Contains('"')) {
+                throw "Invalid installation directory."
+            }
+            $setupArgs += ('"/DIR=' + $destination.TrimEnd('\', '/') + '"')
+        }
+        $proc = Start-Process -FilePath $installerPath -ArgumentList $setupArgs -Wait -PassThru -WindowStyle Hidden
         if ($proc.ExitCode -eq 0) {
             Write-Step "Установка oxDesktop успешно завершена!" "oxDesktop installation successfully completed!"
         } else {
-            Write-Warn "Код завершения установщика: $($proc.ExitCode)" "Installer exit code: $($proc.ExitCode)"
+            throw "oxDesktop installer failed (exit code $($proc.ExitCode))."
         }
     }
 } finally {

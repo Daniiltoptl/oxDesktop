@@ -152,6 +152,9 @@
 "lng_extera_exported" = "Settings exported.";
 "lng_extera_imported" = "Settings imported.";
 "lng_extera_import_failed" = "The file does not contain oxDesktop settings.";
+"lng_extera_backup_about" = "Only appearance, chat and playback preferences are transferred. Accounts, API keys, proxy and plugin settings stay on this device.";
+"lng_extera_import_confirm" = "Apply the preferences from this file? Matching settings will be replaced. Some changes take effect after you restart oxDesktop.";
+"lng_extera_backup_write_failed" = "Could not save settings. Check the folder permissions and available space.";
 "lng_extera_ai_chat" = "AI Chat";
 "lng_extera_ai_model" = "AI Chat Model";
 "lng_extera_ai_model_flash" = "Gemini 2.5 Flash";

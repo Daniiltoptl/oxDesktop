@@ -55,7 +55,9 @@ pub fn create_shortcut(
     working_dir: &Path,
 ) -> bool {
     unsafe {
-        let _ = CoInitializeEx(null_mut(), COINIT_APARTMENTTHREADED);
+        if CoInitializeEx(null_mut(), COINIT_APARTMENTTHREADED) < 0 {
+            return false;
+        }
 
         let mut shell_link_ptr: *mut c_void = null_mut();
         let hr = CoCreateInstance(

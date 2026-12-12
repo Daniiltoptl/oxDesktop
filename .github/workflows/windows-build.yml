@@ -680,8 +680,6 @@ jobs:
           if (Test-Path (Join-Path $release 'modules')) {
             Copy-Item (Join-Path $release 'modules') $portable -Recurse -Force
           }
-          # OCR runtime is downloaded on first use from the published release
-          # components, so the installer no longer embeds the 40 MB of models.
           if (Test-Path (Join-Path $release 'Updater.exe')) { Copy-Item (Join-Path $release 'Updater.exe') $portable -Force }
           $cl = Join-Path $env:GITHUB_WORKSPACE 'tdesktop\changelog.txt'
           if (Test-Path $cl) {
@@ -703,6 +701,7 @@ jobs:
           if (Test-Path $payloadDir) { Remove-Item -Recurse -Force $payloadDir }
           New-Item -ItemType Directory -Path $payloadDir -Force | Out-Null
           Copy-Item (Join-Path $portable '*') $payloadDir -Recurse -Force
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'ocr_runtime') -Destination (Join-Path $payloadDir 'ocr') -Recurse
 
           Push-Location $installerDir
           try {

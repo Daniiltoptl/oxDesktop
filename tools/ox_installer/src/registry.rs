@@ -3,7 +3,7 @@ use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 
 type HKEY = *mut c_void;
-const HKEY_CURRENT_USER: HKEY = 0x80000001usize as HKEY;
+const HKEY_CURRENT_USER: HKEY = -2147483647isize as HKEY;
 const KEY_SET_VALUE: u32 = 0x0002;
 const KEY_READ: u32 = 0x20019;
 const REG_SZ: u32 = 1;
@@ -58,7 +58,7 @@ fn to_wide_null(s: &str) -> Vec<u16> {
     OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
 }
 
-pub fn register_uninstall(install_dir: &Path, target_exe: &Path, version: &str, language: &str) {
+pub fn register_uninstall(install_dir: &Path, target_exe: &Path, version: &str, language: &str) -> bool {
     unsafe {
         let subkey = to_wide_null("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\oxDesktop");
         let mut hkey: HKEY = std::ptr::null_mut();
@@ -76,53 +76,56 @@ pub fn register_uninstall(install_dir: &Path, target_exe: &Path, version: &str, 
             &mut disposition,
         ) == 0
         {
+            let mut ok = true;
             let set_str = |key_name: &str, val: &str| {
                 let name_wide = to_wide_null(key_name);
                 let val_wide = to_wide_null(val);
-                let _ = RegSetValueExW(
+                RegSetValueExW(
                     hkey,
                     name_wide.as_ptr(),
                     0,
                     REG_SZ,
                     val_wide.as_ptr() as *const u8,
                     (val_wide.len() * 2) as u32,
-                );
+                ) == 0
             };
 
             let set_dword = |key_name: &str, val: u32| {
                 let name_wide = to_wide_null(key_name);
-                let _ = RegSetValueExW(
+                RegSetValueExW(
                     hkey,
                     name_wide.as_ptr(),
                     0,
                     REG_DWORD,
                     &val as *const u32 as *const u8,
                     4,
-                );
+                ) == 0
             };
 
-            set_str("DisplayName", "oxDesktop");
-            set_str("DisplayVersion", version);
-            set_str("InstallLanguage", language);
-            set_str("Publisher", "NanoDev");
-            set_str("InstallLocation", &install_dir.to_string_lossy());
-            set_str("DisplayIcon", &target_exe.to_string_lossy());
+            ok &= set_str("DisplayName", "oxDesktop");
+            ok &= set_str("DisplayVersion", version);
+            ok &= set_str("InstallLanguage", language);
+            ok &= set_str("Publisher", "NanoDev");
+            ok &= set_str("InstallLocation", &install_dir.to_string_lossy());
+            ok &= set_str("DisplayIcon", &target_exe.to_string_lossy());
             let uninstall_exe = install_dir.join("uninstall.exe");
-            set_str(
+            ok &= set_str(
                 "UninstallString",
                 &format!("\"{}\"", uninstall_exe.to_string_lossy()),
             );
-            set_str(
+            ok &= set_str(
                 "QuietUninstallString",
                 &format!("\"{}\" --silent", uninstall_exe.to_string_lossy()),
             );
-            set_str("URLInfoAbout", "https://github.com/nanodevmc/oxDesktop");
-            set_dword("NoModify", 1);
-            set_dword("NoRepair", 1);
+            ok &= set_str("URLInfoAbout", "https://github.com/nanodevmc/oxDesktop");
+            ok &= set_dword("NoModify", 1);
+            ok &= set_dword("NoRepair", 1);
 
             RegCloseKey(hkey);
+            return ok;
         }
     }
+    false
 }
 
 pub fn get_install_language() -> Option<String> {
@@ -195,7 +198,7 @@ pub fn get_install_location() -> Option<String> {
     None
 }
 
-pub fn get_installed_version() -> Option<String> {
+fn registered_version() -> Option<String> {
     unsafe {
         let subkey = to_wide_null("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\oxDesktop");
         let mut hkey: HKEY = std::ptr::null_mut();
@@ -223,20 +226,21 @@ pub fn get_installed_version() -> Option<String> {
         }
     }
 
-    if let Ok(app_data) = std::env::var("APPDATA") {
-        let changelog = Path::new(&app_data).join("oxDesktop").join("changelog.txt");
-        if let Ok(content) = std::fs::read_to_string(changelog) {
-            for line in content.lines() {
-                let trimmed = line.trim();
-                if !trimmed.is_empty() {
-                    let v = trimmed.strip_prefix("oxDesktop").unwrap_or(trimmed).trim();
-                    let v = v.strip_prefix('v').unwrap_or(v).trim();
-                    if !v.is_empty() {
-                        return Some(v.to_string());
-                    }
-                }
-            }
+    None
+}
+
+pub fn get_installed_version(target: &Path) -> Option<String> {
+    let root = target.canonicalize().ok()?;
+    if get_install_location()
+        .and_then(|path| std::fs::canonicalize(path).ok())
+        .is_some_and(|path| path.as_os_str().eq_ignore_ascii_case(root.as_os_str()))
+    {
+        if let Some(version) = registered_version() {
+            return Some(version);
         }
     }
-    None
+    let content = std::fs::read_to_string(root.join("changelog.txt")).ok()?;
+    let header = content.lines().map(str::trim).find(|line| !line.is_empty())?;
+    let version = header.strip_prefix("oxDesktop").unwrap_or(header).trim().trim_start_matches('v');
+    version.starts_with(|c: char| c.is_ascii_digit()).then(|| version.to_owned())
 }
